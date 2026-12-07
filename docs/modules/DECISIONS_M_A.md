@@ -1,0 +1,20 @@
+# Decisions for Stage M-a (choices the prompt did not fix)
+
+1. **Workspace was empty.** It contained only the starter app. The Appendix B reference files (angles, parse, matrix, cogo, types, helpers) were created word for word. `src/App.tsx`, `src/ui/*` and `src/calculators/index.ts` (marked stand-in) were created only so that the calculators can be seen and `npm run build` produces a working page. They are not part of the merge.
+2. **Vitest was not installed.** It was added with `npm install -D vitest` (a dev tool, no runtime dependency). `package.json` and the lock file changed because of that only.
+3. **Single checkpoint run.** All five calculators were built in one pass because there was room; the two-checkpoint split was not needed.
+4. **Sounding reduction convention** (as specified): depth below surface = reading + draft + squat + settlement − heave; reduced depth = that − tide; seabed height = −reduced depth. Squat, settlement and draft must be zero or more (a negative value is refused with a plain sentence, because they are entered as sinkage). Observed depth must be zero or more.
+5. **Missing tide:** a blank or `-` tide cell means "not known". The row stays in the table with "missing" and the reduced depth "–"; it is not silently reduced with tide 0. A warning lists the soundings. A missing 3rd cell counts as missing; a 4th cell blank means heave 0.
+6. **Drying:** negative reduced depth is allowed but warned about.
+7. **Sounding-reduction plot:** the plot shows north = −(reduced depth) = seabed height above CD against row number (so deeper is lower on the screen). The block title says so. Only rows that have a tide are plotted.
+8. **Tide times:** `hh:mm` or `hh:mm:ss`, 24-hour clock, one day (no midnight roll-over); gauge times must increase.
+9. **Co-tidal lag:** lag is "minutes by which the tide at gauge B is later than at A". The point's curve is the A curve delayed by f × lag, so h(t) = (1 − f)·hA(t − f·lag) + f·hB(t + (1 − f)·lag). Lag 0 gives the plain space interpolation. Extrapolation applies to these shifted times.
+10. **Position of the survey point:** fraction f from A towards B; from distances f = dA / (dA + dB). Outside 0 to 1 is refused (that would be extrapolating in space).
+11. **Extrapolation** means continuing the first or last straight gauge segment beyond the record. Rows that were extrapolated are marked "yes" and a warning is shown.
+12. **Datum conversion:** two typed offsets (CD → MSL and MSL → local), rule new = old + offset. Any pair of datums among CD, MSL and local can be converted; the net offset is shown. The example values are illustrative only; the program has no built-in datum values.
+13. **Profile mean sound speed:** layer speed = mean of the two end speeds. If the first depth is below 0, a surface point with the first speed is added (stated on screen). Depths must strictly increase; speeds must be greater than zero.
+14. **Mackenzie:** an optional first column (id) is accepted; three numbers per row also work. Warns outside −2 to 30 °C, 30 to 40 ppt, 0 to 8000 m (paper abstract). Negative salinity or depth is refused.
+15. **Bar check:** all three numbers must be greater than zero. The note reminds the user to measure both depths from the same level (transducer face).
+16. **S-44:** four orders as in the select (Exclusive, Special, 1a/1b, 2). Order 1a and 1b are one option because they share all limits. THU for Exclusive and Special has no depth part (0 %). Depth zero is allowed; negative depth is refused. Achieved TVU/THU are optional; when blank, the checks block is replaced by a hint.
+17. **Cross-line limit depth:** the limit at a crossing is evaluated at the mean of the main and cross depths (symmetric, so swapping main and cross changes only the bias sign). Standard deviation uses n − 1, so at least two crossings are needed. A crossing passes when |difference| ≤ limit (equal passes). The √2 checkbox multiplies the limit and is off by default.
+18. **Rounding:** all rounding is only in `ctx.f` at display time.

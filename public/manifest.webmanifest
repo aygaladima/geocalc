@@ -1,0 +1,11 @@
+{
+  "name": "GeoCalc",
+  "short_name": "GeoCalc",
+  "description": "Free, open-source survey and geospatial calculators that work offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E6EDE0",
+  "theme_color": "#2B5D8C",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
