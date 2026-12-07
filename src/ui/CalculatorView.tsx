@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useState } from "react";
+import type { Calculator, Ctx, Field, Result, Values } from "../calculators/types";
+import { Results } from "./Results";
+import { ImportDialog } from "./Dialogs";
+import { resultToCsv, resultToText } from "./exporters";
+import { download } from "./storage";
+
+interface Props {
+  calc: Calculator;
+  values: Values;
+  setValues: (v: Values) => void;
+  ctx: Ctx;
+  fav: boolean;
+  toggleFav: () => void;
+}
+
+export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }: Props) {
+  const [out, setOut] = useState<{ result?: Result; error?: string }>({});
+  const [tab, setTab] = useState<"calc" | "working">("calc");
+  const [dirty, setDirty] = useState(false);
+  const [imp, setImp] = useState<Field | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const run = useCallback(
+    (v: Values) => {
+      try {
+        setOut({ result: calc.compute(v, ctx) });
+      } catch (e) {
+        const m = e instanceof Error ? e.message : String(e);
+        setOut({ error: m.charAt(0).toUpperCase() + m.slice(1) + (/[.!?]$/.test(m) ? "" : ".") });
+      }
+      setDirty(false);
+    },
+    [calc, ctx]
+  );
+
+  // Every calculator opens pre-filled and shows its result immediately.
+  useEffect(() => {
+    run(values);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calc.id, ctx]);
+
+  const change = (key: string, val: string | boolean) => {
+    setValues({ ...values, [key]: val });
+    setDirty(true);
+  };
+
+  const loadExample = () => {
+    setValues({ ...calc.example });
+    run({ ...calc.example });
+  };
+  const clear = () => {
+    const v: Values = { ...values };
+    calc.fields.forEach((f) => {
+      if (f.type === "text" || f.type === "textarea") v[f.key] = "";
+      if (f.type === "checkbox") v[f.key] = false;
+    });
+    setValues(v);
+    setOut({});
+    setDirty(false);
+  };
+
+  const copy = async () => {
+    if (!out.result) return;
+    const text = resultToText(calc.title, out.result);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const importField = calc.fields.find((f) => f.importColumns && (!f.showIf || f.showIf(values)));
+
+  return (
+    <article>
+      <div className="titlebar">
+        <div>
+          <h1 className="page">{calc.title}</h1>
+          <p className="hint">{calc.hint}</p>
+        </div>
+        <button className="star no-print" aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} title="Favourite" onClick={toggleFav}>{fav ? "★" : "☆"}</button>
+      </div>
+
+      <div className="tabs no-print" role="tablist">
+        <button role="tab" aria-selected={tab === "calc"} onClick={() => setTab("calc")}>Calculator</button>
+        <button role="tab" aria-selected={tab === "working"} onClick={() => setTab("working")}>Show working</button>
+      </div>
+
+      <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
+        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values); }}>
+          <h2>Inputs</h2>
+          <p className="sub">One record per line. Separate columns with commas. The example is already loaded.</p>
+          <div className="fields">
+            {calc.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => {
+              const id = `f-${calc.id}-${f.key}`;
+              const val = values[f.key];
+              const cls = f.half ? "" : "full";
+              if (f.type === "checkbox")
+                return (
+                  <div key={f.key} className={cls || "full"}>
+                    <label className="check"><input type="checkbox" checked={!!val} onChange={(e) => change(f.key, e.target.checked)} /> {f.label}</label>
+                  </div>
+                );
+              return (
+                <div key={f.key} className={cls}>
+                  <label className="lbl" htmlFor={id}>{f.label}</label>
+                  {f.type === "select" ? (
+                    <select id={id} value={String(val ?? "")} onChange={(e) => change(f.key, e.target.value)}>
+                      {f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  ) : f.type === "textarea" ? (
+                    <textarea id={id} rows={f.rows ?? 5} value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
+                  ) : (
+                    <input id={id} type="text" value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="row no-print">
+            <button type="submit" className="btn">Compute</button>
+            <button type="button" className="btn ghost" onClick={loadExample}>Load example</button>
+            <button type="button" className="btn ghost" onClick={clear}>Clear</button>
+            {importField && <button type="button" className="btn ghost" onClick={() => setImp(importField)}>Import CSV…</button>}
+            {dirty && <span className="stale" role="status">Inputs changed: press Compute.</span>}
+          </div>
+        </form>
+
+        {out.error && <div className="error" role="alert">{out.error}</div>}
+        {!out.error && !out.result && <div className="note">Enter your data and press Compute.</div>}
+        {out.result && !out.error && (
+          <>
+            <Results blocks={out.result.blocks} />
+            <div className="row no-print" style={{ marginBottom: 14 }}>
+              <button className="btn ghost" onClick={copy}>{copied ? "Copied ✓" : "Copy results"}</button>
+              <button className="btn ghost" onClick={() => download(`${calc.id}.csv`, resultToCsv(calc.title, out.result!), "text/csv")}>Export CSV</button>
+              <button className="btn ghost" onClick={() => window.print()}>Print or save as PDF</button>
+            </div>
+          </>
+        )}
+      </div>
+
+      <section className={`card working ${tab === "working" ? "open" : ""}`} aria-label="Working">
+        <h2 style={{ fontFamily: "var(--text)" }}>Working</h2>
+        <p className="sub" style={{ fontFamily: "var(--text)", textIndent: 0, paddingLeft: 0 }}>Formulas with your numbers substituted.</p>
+        {out.result?.working?.length ? out.result.working.map((w, i) => <p key={i}>{w}</p>) : <p style={{ paddingLeft: 0, textIndent: 0 }}>Compute a result first to see the working.</p>}
+      </section>
+
+      <section className="card print-only" aria-hidden="true">
+        <h3>Inputs used</h3>
+        {calc.fields.filter((f) => f.type !== "checkbox" && (!f.showIf || f.showIf(values))).map((f) => (
+          <div key={f.key} style={{ marginBottom: 6 }}>
+            <div style={{ fontWeight: 700 }}>{f.label}</div>
+            <pre style={{ margin: 0, fontFamily: "var(--mono)", fontSize: "0.8rem", whiteSpace: "pre-wrap" }}>{f.type === "select" ? f.options?.find((o) => o.value === values[f.key])?.label : String(values[f.key] ?? "")}</pre>
+          </div>
+        ))}
+        <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
+      </section>
+
+      {imp && <ImportDialog roles={imp.importColumns!} onClose={() => setImp(null)} onApply={(text) => { const v = { ...values, [imp.key]: text }; setValues(v); run(v); }} />}
+    </article>
+  );
+}

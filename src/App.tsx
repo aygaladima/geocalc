@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CALCULATORS, byId, grouped, search } from "./calculators";
+import type { Values } from "./calculators/types";
+import { CalculatorView } from "./ui/CalculatorView";
+import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
+import { DEFAULT_SETTINGS, makeCtx, useStored, type Project, type Settings } from "./ui/storage";
+
+const idFromHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+
+export default function App() {
+  const [settings, setSettings] = useStored<Settings>("sc.settings", DEFAULT_SETTINGS, true);
+  const [all, setAll] = useStored<Record<string, Values>>("sc.values", {});
+  const [favs, setFavs] = useStored<string[]>("sc.favs", []);
+  const [recent, setRecent] = useStored<string[]>("sc.recent", []);
+  const [projects, setProjects] = useStored<Project[]>("sc.projects", []);
+  const [last, setLast] = useStored<string>("sc.last", CALCULATORS[0].id);
+  const [currentId, setCurrentId] = useState(() => (byId(idFromHash()) ? idFromHash() : byId(last) ? last : CALCULATORS[0].id));
+  const [query, setQuery] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [dialog, setDialog] = useState<null | "settings" | "projects">(null);
+  const [rev, setRev] = useState(0);
+
+  const calc = byId(currentId) ?? CALCULATORS[0];
+  const ctx = useMemo(() => makeCtx(settings), [settings]);
+
+  useEffect(() => {
+    const t = settings.theme;
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+  }, [settings.theme]);
+
+  useEffect(() => {
+    const onHash = () => {
+      const id = idFromHash();
+      if (byId(id)) setCurrentId(id);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    document.title = `${calc.title} · GeoCalc`;
+    setLast(calc.id);
+    setRecent((r) => [calc.id, ...r.filter((x) => x !== calc.id)].slice(0, 5));
+  }, [calc.id, calc.title, setLast, setRecent]);
+
+  const go = useCallback((id: string) => {
+    location.hash = "/" + id;
+    setCurrentId(id);
+    setMenu(false);
+    setQuery("");
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const values: Values = useMemo(() => ({ ...calc.example, ...(all[calc.id] ?? {}) }), [calc, all]);
+  const setValues = useCallback((v: Values) => setAll((a) => ({ ...a, [calc.id]: v })), [calc.id, setAll]);
+
+  const results = query.trim() ? search(query) : null;
+  const item = (id: string) => {
+    const c = byId(id);
+    return c ? (
+      <button key={id} className="item" aria-current={id === calc.id ? "page" : undefined} onClick={() => go(id)}>{c.title}</button>
+    ) : null;
+  };
+
+  const saveProject = (name: string) =>
+    setProjects([{ name, saved: new Date().toISOString(), values: all, current: calc.id }, ...projects.filter((p) => p.name !== name)]);
+  const loadProject = (p: Project) => {
+    setAll(p.values);
+    setRev((r) => r + 1);
+    if (byId(p.current)) go(p.current);
+  };
+
+  return (
+    <>
+      <a className="skip" href="#main">Skip to the calculator</a>
+      <header className="topbar no-print">
+        <button className="btn ghost small menu-btn" aria-label="Open calculator menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰ Menu</button>
+        <div className="brand">GeoCalc</div>
+        <div className="search">
+          <input type="search" aria-label="Search calculators" placeholder="Search: bowditch, curve, UTM…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        <button className="btn ghost small" onClick={() => setDialog("projects")}>Projects</button>
+        <button className="btn ghost small" onClick={() => setDialog("settings")}>Settings</button>
+      </header>
+
+      <div className="shell">
+        <nav className={`rail no-print ${menu ? "open" : ""}`} aria-label="Calculators">
+          {results ? (
+            <>
+              <h3>{results.length} found</h3>
+              {results.map((c) => item(c.id))}
+              {results.length === 0 && <p style={{ margin: "8px 14px", color: "var(--muted)" }}>Nothing matches. Try “traverse”, “level”, “area” or “UTM”.</p>}
+            </>
+          ) : (
+            <>
+              {favs.length > 0 && (<><h3>Favourites</h3>{favs.map(item)}</>)}
+              {recent.length > 1 && (<><h3>Recently used</h3>{recent.slice(0, 4).map(item)}</>)}
+              {grouped().map((g) => (
+                <div key={g.group}>
+                  <h3>{g.group}</h3>
+                  {g.items.map((c) => item(c.id))}
+                </div>
+              ))}
+            </>
+          )}
+        </nav>
+        {menu && <div className="no-print" style={{ position: "fixed", inset: 0, zIndex: 35 }} onClick={() => setMenu(false)} aria-hidden="true" />}
+
+        <main id="main" className="main" tabIndex={-1}>
+          <CalculatorView
+            key={calc.id + ":" + rev}
+            calc={calc}
+            values={values}
+            setValues={setValues}
+            ctx={ctx}
+            fav={favs.includes(calc.id)}
+            toggleFav={() => setFavs((f) => (f.includes(calc.id) ? f.filter((x) => x !== calc.id) : [...f, calc.id]))}
+          />
+        </main>
+      </div>
+
+      <footer className="footer">
+        <p><strong>Disclaimer.</strong> GeoCalc is for education and checking. Professional or legal work must be verified by a licensed surveyor. Results come with no warranty.</p>
+        <p className="no-print">Free and open source (MIT). Everything runs in your browser: no account, no server, no tracking. Your inputs stay on this device.</p>
+      </footer>
+
+      {dialog === "settings" && <SettingsDialog settings={settings} set={setSettings} onClose={() => setDialog(null)} />}
+      {dialog === "projects" && <ProjectsDialog projects={projects} setProjects={setProjects} onSave={saveProject} onLoad={loadProject} onClose={() => setDialog(null)} />}
+    </>
+  );
+}
