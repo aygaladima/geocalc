@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import App from "../src/App";
+import { CALCULATORS } from "../src/calculators";
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe("app shell", () => {
+  it("opens every calculator pre-filled with a result and no error", async () => {
+    window.scrollTo = () => undefined;
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<App />));
+    expect(host.textContent).toContain("GeoCalc");
+    expect(host.textContent).toContain("Disclaimer");
+    const buttons = () => Array.from(host.querySelectorAll<HTMLButtonElement>("nav button.item"));
+    expect(buttons().length).toBe(CALCULATORS.length);
+    for (const c of CALCULATORS) {
+      const b = buttons().find((x) => x.textContent === c.title)!;
+      expect(b, c.title).toBeTruthy();
+      await act(async () => b.click());
+      expect(host.querySelector("h1.page")?.textContent).toBe(c.title);
+      expect(host.querySelector(".error"), `${c.title}: ${host.querySelector(".error")?.textContent}`).toBeNull();
+      expect(host.querySelectorAll("section.card").length, c.title).toBeGreaterThan(1);
+    }
+    // saved inputs survive a re-render
+    expect(localStorage.getItem("sc.last")).toBeTruthy();
+    root.unmount();
+  }, 60_000);
+  it("shows a plain-sentence error for bad input", async () => {
+    localStorage.clear();
+    location.hash = "/cogo-join-polar";
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<App />));
+    const ta = host.querySelector<HTMLTextAreaElement>("textarea")!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(ta, "A, abc, 5\nB, 1, 2");
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => host.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
+    expect(host.querySelector(".error")?.textContent).toMatch(/Line 1: Easting "abc" is not a number/);
+    root.unmount();
+  });
+});
