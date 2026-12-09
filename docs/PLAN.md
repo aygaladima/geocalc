@@ -30,8 +30,8 @@ See `docs/sources.md`. Outstanding: Clarke 1866, Bessel 1841, Airy 1830, Interna
 | Module | Status | Notes |
 | --- | --- | --- |
 | Priority 1 Coordinate geometry | ✔ | join, polar, chain/radiation, intersections, offsets |
-| Priority 2 Traverse | ◐ | Bowditch, Transit, ±c√n, 1:n, CSV import with column mapping; Crandall, omitted measurements, side shots table not built |
-| Priority 3 Levelling | ✔ | both methods, checks, ±c√K, distribution; CSV import |
+| Priority 2 Traverse | ◐ | Bowditch, Transit, ±c√n, 1:n, data import with column mapping; Crandall, omitted measurements, side shots table not built |
+| Priority 3 Levelling | ✔ | both methods, checks, ±c√K, distribution; data import |
 | Priority 4 Area | ✔ | shoelace with working, warnings, units |
 | Priority 5 Transformation | ◐ | TM/UTM/belts, geocentric + Molodensky + 7-param definitions, 2D conformal/affine; estimating Helmert parameters from common points not built |
 | Priority 6 Least squares | ◐ | one engine; levelling and 2D (distance + azimuth) networks with chi-square, redundancy, standardised residuals, ellipses; angles/directions, GNSS baselines, 3D, relative ellipses, MDB not built |
