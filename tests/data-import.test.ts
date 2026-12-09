@@ -183,3 +183,76 @@ describe("suggestMapping", () => {
     expect(suggestMapping(["Name"], ["Name", "Easting"], 1)).toEqual([0, -1]);
   });
 });
+
+describe("validateMapping", () => {
+  const rows = [
+    { line: 2, cells: ["A", "100", "200"] },
+    { line: 3, cells: ["B", "", "400"] },
+    { line: 4, cells: ["", "", ""] },
+  ];
+
+  it("reports empty cells with their original line numbers", async () => {
+    const { validateMapping } = await import("../src/lib/dataImport");
+    const v = validateMapping(rows, [0, 1, 2], ["Name", "Easting", "Northing"], 3);
+    expect(v.errors).toEqual([]);
+    expect(v.emptyCells).toBe(1);
+    expect(v.warnings.join(" ")).toMatch(/Row 3: "Easting" is empty/);
+    expect(v.warnings.join(" ")).toMatch(/Row 4 is empty in every mapped column/);
+  });
+
+  it("refuses a column used twice and a column that does not exist", async () => {
+    const { validateMapping } = await import("../src/lib/dataImport");
+    const twice = validateMapping(rows, [0, 0, 2], ["Name", "Easting", "Northing"], 3);
+    expect(twice.errors.join(" ")).toMatch(/Column 1 is used for Name and Easting/);
+    const missing = validateMapping(rows, [0, 1, 5], ["Name", "Easting", "Northing"], 3);
+    expect(missing.errors.join(" ")).toMatch(/column 6/);
+  });
+
+  it("refuses an empty mapping or empty data", async () => {
+    const { validateMapping } = await import("../src/lib/dataImport");
+    expect(validateMapping(rows, [-1, -1, -1], ["Name", "Easting", "Northing"], 3).errors.join(" ")).toMatch(/at least one column/);
+    expect(validateMapping([], [0, 1, 2], ["Name", "Easting", "Northing"], 3).errors.join(" ")).toMatch(/no data rows/);
+  });
+
+  it("warns about ragged rows", async () => {
+    const { validateMapping } = await import("../src/lib/dataImport");
+    const v = validateMapping([
+      { line: 2, cells: ["A", "1"] },
+      { line: 3, cells: ["B", "2", "3"] },
+    ], [0, 1, 2], ["Name", "Easting", "Northing"], 3);
+    expect(v.raggedRows).toBe(1);
+    expect(v.warnings.join(" ")).toMatch(/different number of cells/);
+  });
+});
+
+describe("toImportText", () => {
+  it("writes the mapped columns and converts decimal commas", async () => {
+    const { toImportText } = await import("../src/lib/dataImport");
+    const r = toImportText([{ line: 2, cells: ["A", "1,5", "2,5"] }], [0, 1, 2], { decimal: "," });
+    expect(r.text).toBe("A, 1.5, 2.5");
+    expect(r.skipped).toBe(0);
+  });
+
+  it("removes thousands separators and leaves text alone", async () => {
+    const { toImportText } = await import("../src/lib/dataImport");
+    const r = toImportText([{ line: 2, cells: ["A", "1,234.5", "1.234,56"] }], [0, 1, 2], { decimal: "." });
+    expect(r.text).toBe("A, 1234.5, 1.234,56");
+  });
+
+  it("skips rows that are empty in every mapped column", async () => {
+    const { toImportText } = await import("../src/lib/dataImport");
+    const r = toImportText([
+      { line: 2, cells: ["", "", ""] },
+      { line: 3, cells: ["A", "1", "2"] },
+    ], [0, 1, 2]);
+    expect(r.text).toBe("A, 1, 2");
+    expect(r.skipped).toBe(1);
+  });
+
+  it("replaces commas and tabs inside a cell so the calculator still sees the right columns", async () => {
+    const { toImportText } = await import("../src/lib/dataImport");
+    const r = toImportText([{ line: 2, cells: ["Plot 1, Phase 2", "100", "200"] }], [0, 1, 2]);
+    expect(r.text).toBe("Plot 1 Phase 2, 100, 200");
+    expect(r.replaced).toBe(1);
+  });
+});

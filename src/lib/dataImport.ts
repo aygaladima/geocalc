@@ -536,7 +536,7 @@ export function validateMapping(rows: ImportRow[], mapping: number[], roles: str
     mapping.forEach((c, j) => {
       if (c >= 0 && (r.cells[c] ?? "").trim() === "") {
         emptyCells++;
-        if (emptyMessages.length < 6) emptyMessages.push(`row ${r.line}: "${roles[j]}" is empty`);
+        if (emptyMessages.length < 6) emptyMessages.push(`Row ${r.line}: "${roles[j]}" is empty`);
       }
     });
   });
@@ -574,8 +574,8 @@ export function toImportText(rows: ImportRow[], mapping: number[], options: Impo
       continue;
     }
     const out = cells.map((value) => {
-      let v = decimal === "," ? normalizeNumberCell(value, ",") : value;
-      if (sanitize && /[,;\t]/.test(v)) {
+      let v = normalizeNumberCell(value, decimal);
+      if (sanitize && !looksNumeric(v) && /[,;\t]/.test(v)) {
         replaced++;
         v = v.replace(/[,;\t]+/g, " ").replace(/\s+/g, " ").trim();
       }
