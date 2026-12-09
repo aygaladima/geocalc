@@ -9,6 +9,10 @@ interface Props {
   onApply: (text: string) => void;
   onClose: () => void;
   title?: string;
+  /** Render without the Modal, inside another dialog. */
+  bare?: boolean;
+  /** Start with this text, for a caller that already holds it. */
+  initialText?: string;
 }
 
 const SEPARATORS: { value: "auto" | Delimiter; label: string }[] = [
@@ -20,8 +24,8 @@ const SEPARATORS: { value: "auto" | Delimiter; label: string }[] = [
   { value: " ", label: "Spaces" },
 ];
 
-export function DataImportDialog({ roles, onApply, onClose, title }: Props) {
-  const [text, setText] = useState("");
+export function DataImportDialog({ roles, onApply, onClose, title, bare, initialText }: Props) {
+  const [text, setText] = useState(initialText ?? "");
   const [fileName, setFileName] = useState("");
   const [separator, setSeparator] = useState<"auto" | Delimiter>("auto");
   const [headerMode, setHeaderMode] = useState<"auto" | "yes" | "no">("auto");
@@ -110,8 +114,8 @@ export function DataImportDialog({ roles, onApply, onClose, title }: Props) {
     return name ? `${index + 1}: ${name}` : `Column ${index + 1}`;
   };
 
-  return (
-    <Modal title={title ?? "Import data"} onClose={onClose}>
+  const content = (
+    <>
       <p className="hint">
         Paste data or choose a file. GeoCalc detects the separator, header row and decimal sign.
         Check the preview, then use the rows.
@@ -253,6 +257,7 @@ export function DataImportDialog({ roles, onApply, onClose, title }: Props) {
           Tip: copy a block from Excel and paste it here. Tabs are detected automatically.
         </p>
       )}
-    </Modal>
+    </>
   );
+  return bare ? content : <Modal title={title ?? "Import data"} onClose={onClose}>{content}</Modal>;
 }

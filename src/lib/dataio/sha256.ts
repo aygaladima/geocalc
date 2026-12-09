@@ -18,7 +18,7 @@ const rotr = (x: number, n: number): number => ((x >>> n) | (x << (32 - n))) >>>
 
 /** Return the SHA-256 digest of the bytes as a lowercase hex string. Never throws. */
 export function sha256Hex(bytes: Uint8Array): string {
-  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(0);
+  const data = ArrayBuffer.isView(bytes) ? bytes : new Uint8Array(0);
   const padded = new Uint8Array((((data.length + 9 + 63) / 64) | 0) * 64);
   padded.set(data);
   padded[data.length] = 0x80;

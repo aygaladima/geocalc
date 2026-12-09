@@ -67,7 +67,8 @@ function isImage(bytes: Uint8Array): boolean {
  */
 export function checkFile(fileName: string, bytes: Uint8Array): Rejection | null {
   try {
-    const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(0);
+    // ArrayBuffer.isView also accepts a typed array from another realm.
+    const data = ArrayBuffer.isView(bytes) ? bytes : new Uint8Array(0);
     const name = typeof fileName === "string" ? fileName : "";
 
     if (looksEmpty(data)) {

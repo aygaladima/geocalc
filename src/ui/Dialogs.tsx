@@ -2,9 +2,40 @@ import { useRef, useState } from "react";
 import type { Settings, Project } from "./storage";
 import { download } from "./storage";
 import { Modal } from "./Modal";
+import { DataImportDialog } from "./DataImportDialog";
+import { ImportWizard } from "./ImportWizard";
+import type { ImportedDataset } from "../lib/dataio/types";
 
 export { Modal } from "./Modal";
-export { DataImportDialog as ImportDialog } from "./DataImportDialog";
+export { DataImportDialog } from "./DataImportDialog";
+
+/** The four-step import wizard. Pasting data shows the existing quick import instead. */
+export function ImportDialog({ roles, onApply, onClose, calcId, calcTitle }: {
+  roles: string[];
+  onApply: (text: string, dataset?: ImportedDataset) => void;
+  onClose: () => void;
+  calcId?: string;
+  calcTitle?: string;
+}) {
+  const [quickText, setQuickText] = useState<string | null>(null);
+  const title = calcTitle ?? "Import data";
+  return (
+    <Modal title={title} onClose={onClose}>
+      {quickText !== null ? (
+        <DataImportDialog
+          bare
+          initialText={quickText}
+          roles={roles}
+          title={title}
+          onClose={onClose}
+          onApply={(text) => onApply(text)}
+        />
+      ) : (
+        <ImportWizard roles={roles} onApply={onApply} onClose={onClose} calcId={calcId} onPaste={setQuickText} />
+      )}
+    </Modal>
+  );
+}
 
 export function SettingsDialog({ settings, set, onClose }: { settings: Settings; set: (s: Settings) => void; onClose: () => void }) {
   return (

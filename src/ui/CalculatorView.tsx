@@ -4,6 +4,8 @@ import { Results } from "./Results";
 import { ImportDialog } from "./Dialogs";
 import { resultToCsv, resultToText } from "./exporters";
 import { download } from "./storage";
+import { editedLine, provenanceLine } from "./importWizardLogic";
+import type { ImportedDataset } from "../lib/dataio/types";
 
 interface Props {
   calc: Calculator;
@@ -20,6 +22,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
   const [dirty, setDirty] = useState(false);
   const [imp, setImp] = useState<Field | null>(null);
   const [copied, setCopied] = useState(false);
+  const [imported, setImported] = useState<{ dataset: ImportedDataset; fieldKey: string; text: string } | null>(null);
 
   const run = useCallback(
     (v: Values) => {
@@ -120,6 +123,13 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
                       <div style={{ marginTop: 4 }}>
                         <button type="button" className="btn ghost small" onClick={() => setImp(f)} title="Import CSV, TSV or pasted data" aria-label={`Import data for ${f.label}`}>Import data…</button>
                       </div>
+                      {imported && imported.fieldKey === f.key && (
+                        <p className="hint iw-provenance">
+                          {String(values[f.key] ?? "") === imported.text
+                            ? provenanceLine(imported.dataset)
+                            : editedLine(imported.dataset.source.fileName)}
+                        </p>
+                      )}
                     </>
                   ) : (
                     <input id={id} type="text" value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
@@ -167,7 +177,19 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
         <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
-      {imp && <ImportDialog roles={imp.importColumns ?? []} onClose={() => setImp(null)} onApply={(text: string) => { const v = { ...values, [imp.key]: text }; setValues(v); run(v); }} />}
+      {imp && (
+        <ImportDialog
+          roles={imp.importColumns ?? []}
+          calcId={calc.id}
+          onClose={() => setImp(null)}
+          onApply={(text: string, dataset?: ImportedDataset) => {
+            const v = { ...values, [imp.key]: text };
+            setValues(v);
+            run(v);
+            setImported(dataset ? { dataset, fieldKey: imp.key, text } : null);
+          }}
+        />
+      )}
     </article>
   );
 }

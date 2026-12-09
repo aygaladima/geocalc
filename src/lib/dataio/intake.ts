@@ -31,7 +31,8 @@ export function openBytes(fileName: string, bytes: Uint8Array): OpenResult {
     const rejection = checkFile(fileName, bytes);
     if (rejection) return { rejection };
 
-    const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(0);
+    // ArrayBuffer.isView also accepts a typed array from another realm (jsdom).
+    const data = ArrayBuffer.isView(bytes) ? bytes : new Uint8Array(0);
     const decoded = decodeBytes(data);
     const text = decoded.text;
 

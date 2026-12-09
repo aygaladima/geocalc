@@ -59,7 +59,7 @@ function decodeWindows1252(bytes: Uint8Array): string {
 export function decodeBytes(bytes: Uint8Array): DecodedBytes {
   const empty: DecodedBytes = { text: "", encoding: "utf-8", notes: [] };
   try {
-    if (!(bytes instanceof Uint8Array) || bytes.length === 0) return empty;
+    if (!ArrayBuffer.isView(bytes) || bytes.length === 0) return empty;
 
     if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
       return { text: new TextDecoder("utf-8").decode(bytes.subarray(3)), encoding: "utf-8-bom", notes: [] };
@@ -81,6 +81,6 @@ export function decodeBytes(bytes: Uint8Array): DecodedBytes {
       }
     }
   } catch {
-    return { text: decodeWindows1252(bytes instanceof Uint8Array ? bytes : new Uint8Array(0)), encoding: "windows-1252", notes: [WINDOWS_1252_NOTE] };
+    return { text: decodeWindows1252(ArrayBuffer.isView(bytes) ? bytes : new Uint8Array(0)), encoding: "windows-1252", notes: [WINDOWS_1252_NOTE] };
   }
 }
