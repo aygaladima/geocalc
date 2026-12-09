@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import {
+  detectDecimalSeparator,
+  detectDelimiter,
+  detectHeader,
+  looksNumeric,
+  normalizeNumberCell,
+  parseDelimited,
+} from "../src/lib/dataImport";
+
+describe("detectDelimiter", () => {
+  it("detects commas, semicolons, tabs, pipes and spaces", () => {
+    expect(detectDelimiter("Name,Easting,Northing\nA,100,200\nB,300,400")).toBe(",");
+    expect(detectDelimiter("Name;Easting;Northing\nA;100;200\nB;300;400")).toBe(";");
+    expect(detectDelimiter("Name\tEasting\tNorthing\nA\t100\t200\nB\t300\t400")).toBe("\t");
+    expect(detectDelimiter("Name|Easting|Northing\nA|100|200\nB|300|400")).toBe("|");
+    expect(detectDelimiter("Name Easting Northing\nA 100 200\nB 300 400")).toBe(" ");
+  });
+
+  it("does not count delimiters inside quoted cells", () => {
+    expect(detectDelimiter('"A, B",100,200\n"C, D",300,400')).toBe(",");
+    expect(detectDelimiter('Name\tE\tN\n"A, B"\t100\t200')).toBe("\t");
+  });
+
+  it("treats a comma between digits as a decimal point when semicolons are present", () => {
+    expect(detectDelimiter("Name;E;N\nA;1,5;2,5\nB;3,5;4,5")).toBe(";");
+  });
+
+  it("falls back to spaces for aligned text and commas for a single column", () => {
+    expect(detectDelimiter("Name Easting Northing\nA 100 200")).toBe(" ");
+    expect(detectDelimiter("A\nB\nC")).toBe(",");
+    expect(detectDelimiter("")).toBe(",");
+  });
+
+  it("ignores comment lines when counting", () => {
+    expect(detectDelimiter("# Name, Easting\nA,100\nB,200")).toBe(",");
+  });
+});
+
+describe("detectHeader", () => {
+  it("recognises labels followed by numbers", () => {
+    expect(detectHeader([["Name", "Easting", "Northing"], ["A", "100", "200"]]).header).toBe(true);
+  });
+
+  it("treats a first row of numbers as data", () => {
+    expect(detectHeader([["1", "2"], ["3", "4"]]).header).toBe(false);
+  });
+
+  it("uses header vocabulary when every column is text", () => {
+    expect(detectHeader([["Point name", "Remark"], ["A", "ok"], ["B", "missing"]]).header).toBe(true);
+    expect(detectHeader([["A", "B"], ["C", "D"]]).header).toBe(false);
+  });
+
+  it("needs at least two rows", () => {
+    expect(detectHeader([["Name", "Easting"]]).header).toBe(false);
+  });
+});
+
+describe("detectDecimalSeparator", () => {
+  it("detects decimal commas and decimal points", () => {
+    expect(detectDecimalSeparator([["1,5"], ["2,5"]], ";")).toBe(",");
+    expect(detectDecimalSeparator([["1.5"], ["2.5"]], ",")).toBe(".");
+  });
+
+  it("handles thousands separators", () => {
+    expect(detectDecimalSeparator([["1,234.5"]], ",")).toBe(".");
+    expect(detectDecimalSeparator([["1.234,56"]], ";")).toBe(",");
+  });
+
+  it("sees a comma inside a quoted cell of a comma file as a decimal comma", () => {
+    expect(detectDecimalSeparator([["1,5"]], ",")).toBe(",");
+  });
+});
+
+describe("looksNumeric and normalizeNumberCell", () => {
+  it("recognises numbers in the supported notations", () => {
+    expect(looksNumeric("123")).toBe(true);
+    expect(looksNumeric("-1.5")).toBe(true);
+    expect(looksNumeric("1,234.5")).toBe(true);
+    expect(looksNumeric("1.234,56")).toBe(true);
+    expect(looksNumeric("A 100")).toBe(false);
+    expect(looksNumeric("")).toBe(false);
+  });
+
+  it("converts decimal commas and removes thousands separators", () => {
+    expect(normalizeNumberCell("1,5", ",")).toBe("1.5");
+    expect(normalizeNumberCell("1.234,56", ",")).toBe("1234.56");
+    expect(normalizeNumberCell("1,234", ",")).toBe("1234");
+    expect(normalizeNumberCell("1,234.5", ".")).toBe("1234.5");
+    expect(normalizeNumberCell("Plot 1", ",")).toBe("Plot 1");
+  });
+});
+
+describe("parseDelimited", () => {
+  it("handles a BOM, CRLF and quoted cells with commas", () => {
+    const r = parseDelimited("\uFEFFName,Easting,Northing\r\n\"A, B\",100,200\r\nC,300,400");
+    expect(r.delimiter).toBe(",");
+    expect(r.header).toEqual(["Name", "Easting", "Northing"]);
+    expect(r.rows).toEqual([
+      { line: 2, cells: ["A, B", "100", "200"] },
+      { line: 3, cells: ["C", "300", "400"] },
+    ]);
+  });
+
+  it("handles doubled quotes and newlines inside quoted cells", () => {
+    const r = parseDelimited('Name,Note\nA,"He said ""hi"""\nB,"line one\nline two"');
+    expect(r.header).toEqual(["Name", "Note"]);
+    expect(r.rows[0].cells).toEqual(["A", 'He said "hi"']);
+    expect(r.rows[1].cells).toEqual(["B", "line one\nline two"]);
+    expect(r.rows[1].line).toBe(3);
+  });
+
+  it("keeps original line numbers and skips blank and comment lines", () => {
+    const r = parseDelimited("# a comment\n\nA,1\nB,2\n// another\nC,3");
+    expect(r.rows.map((x) => x.line)).toEqual([3, 4, 6]);
+  });
+
+  it("parses tab-separated and space-aligned text", () => {
+    expect(parseDelimited("Name\tE\tN\nA\t100\t200").rows[0].cells).toEqual(["A", "100", "200"]);
+    expect(parseDelimited("Name E N\nA 100 200").rows[0].cells).toEqual(["A", "100", "200"]);
+  });
+
+  it("accepts explicit delimiter and header overrides", () => {
+    const r = parseDelimited("A;B;C\n1;2;3", { delimiter: ";", header: false });
+    expect(r.header).toBeNull();
+    expect(r.rows).toEqual([{ line: 1, cells: ["A", "B", "C"] }, { line: 2, cells: ["1", "2", "3"] }]);
+    const h = parseDelimited("1,2,3\n4,5,6", { header: true });
+    expect(h.header).toEqual(["1", "2", "3"]);
+    expect(h.rows).toEqual([{ line: 2, cells: ["4", "5", "6"] }]);
+  });
+
+  it("detects decimal commas and can force a decimal separator", () => {
+    expect(parseDelimited("Name;E;N\nA;1,5;2,5").decimal).toBe(",");
+    expect(parseDelimited("A;1;2", { decimal: "." }).decimal).toBe(".");
+  });
+
+  it("warns about ragged rows and reports the widest row", () => {
+    const r = parseDelimited("A,B,C\n1,2\n3,4,5");
+    expect(r.columns).toBe(3);
+    expect(r.warnings[0]).toMatch(/different number of cells/);
+    expect(r.warnings[0]).toMatch(/line 2/);
+  });
+
+  it("returns no rows for empty text", () => {
+    const r = parseDelimited("   \n\n");
+    expect(r.rows).toEqual([]);
+    expect(r.columns).toBe(0);
+  });
+});
