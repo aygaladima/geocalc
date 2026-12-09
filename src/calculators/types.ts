@@ -12,7 +12,7 @@ export interface Field {
   hint?: string;
   /** Show only when this returns true. */
   showIf?: (v: Values) => boolean;
-  /** Column roles for the CSV import helper (textarea only). */
+  /** Column roles for the data import helper. Leave out (or empty) for a field that takes raw text. */
   importColumns?: string[];
   /** Occupy half the width on wide screens. */
   half?: boolean;

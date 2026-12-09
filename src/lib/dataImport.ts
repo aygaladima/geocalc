@@ -276,11 +276,10 @@ export function normalizeNumberCell(cell: string, decimal: DecimalSeparator): st
   return cell;
 }
 
-function quoteFor(text: string, quote: QuoteChar | "auto"): QuoteChar {
-  if (quote !== "auto") return quote;
-  if (text.includes('"')) return '"';
-  if (text.includes("'")) return "'";
-  return '"';
+function quoteFor(_text: string, quote: QuoteChar | "auto"): QuoteChar {
+  // Always use double quotes unless the caller asks for single quotes:
+  // apostrophes are common in names and must not start a quoted field.
+  return quote === "auto" ? '"' : quote;
 }
 
 /**
