@@ -75,7 +75,7 @@ export function DataImportDialog({ roles, onApply, onClose, title }: Props) {
       const value = await file.text();
       setText(value.replace(/^\uFEFF/, ""));
       setFileName(file.name);
-      setFileError("");
+      setFileError(value.trim() ? "" : `"${file.name}" is empty.`);
       setMapEdited(false);
     } catch {
       setFileError(`Could not read "${file.name}". Try pasting the data instead.`);

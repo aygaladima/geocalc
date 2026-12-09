@@ -78,6 +78,19 @@ describe("data import dialog", () => {
     root.unmount();
   });
 
+  it("keeps focus in the paste box while typing", async () => {
+    const { host, root } = await openCalculator("/cogo-join-polar");
+    const open = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.includes("Import data"))!;
+    await act(async () => open.click());
+    const dialog = host.querySelector('[role="dialog"]')!;
+    const paste = dialog.querySelector<HTMLTextAreaElement>('textarea[aria-label="Data to import"]')!;
+    paste.focus();
+    await setValue(paste, "Name,Easting");
+    await setValue(paste, "Name,Easting,Northing");
+    expect(document.activeElement).toBe(paste);
+    root.unmount();
+  });
+
   it("refuses a column used for two fields", async () => {
     const { host, root } = await openCalculator("/cogo-join-polar");
     const open = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.includes("Import data"))!;

@@ -220,6 +220,12 @@ describe("validateMapping", () => {
     expect(validateMapping([], [0, 1, 2], ["Name", "Easting", "Northing"], 3).errors.join(" ")).toMatch(/no data rows/);
   });
 
+  it("refuses data where every mapped row is empty", async () => {
+    const { validateMapping } = await import("../src/lib/dataImport");
+    const v = validateMapping([{ line: 2, cells: ["", ""] }], [0, 1], ["Name", "Easting"], 2);
+    expect(v.errors.join(" ")).toMatch(/Every row is empty/);
+  });
+
   it("warns about ragged rows", async () => {
     const { validateMapping } = await import("../src/lib/dataImport");
     const v = validateMapping([

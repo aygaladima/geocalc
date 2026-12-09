@@ -525,10 +525,12 @@ export function validateMapping(rows: ImportRow[], mapping: number[], roles: str
   }
 
   let emptyCells = 0;
+  let emptyRows = 0;
   const emptyMessages: string[] = [];
   rows.forEach((r) => {
     const mapped = mapping.map((c) => (c >= 0 ? (r.cells[c] ?? "").trim() : ""));
     if (mapping.length > 0 && mapped.every((v) => v === "")) {
+      emptyRows++;
       warnings.push(`Row ${r.line} is empty in every mapped column and will be skipped.`);
       return;
     }
@@ -541,6 +543,9 @@ export function validateMapping(rows: ImportRow[], mapping: number[], roles: str
   });
   if (emptyCells > 0) {
     warnings.push(`${emptyCells} empty cell${emptyCells > 1 ? "s" : ""} in the mapped columns: ${emptyMessages.join("; ")}${emptyCells > 6 ? `; and ${emptyCells - 6} more` : ""}.`);
+  }
+  if (rows.length > 0 && emptyRows === rows.length) {
+    errors.push("Every row is empty in the mapped columns.");
   }
 
   return { errors, warnings, emptyCells, raggedRows: ragged.length };
