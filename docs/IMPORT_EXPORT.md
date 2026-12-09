@@ -34,3 +34,19 @@ This phase is the engine only: it reads a CSV or TXT file in the browser, works 
 | `too-many-columns` | This file has more than 200 columns, which is too many to import safely. | Remove the columns you do not need and try again. |
 | `damaged` | A value in this file is longer than 10,000 characters, so the file may be damaged. | Export the data again as CSV or TXT. |
 | `unreadable-text` | Too much of this file could not be read as text, so it may be damaged or in an unsupported format. | Export the data again as CSV or TXT. |
+
+## Phase 1B: numbers, units, roles, data set, presets
+
+This phase is still the engine only: it turns the raw table from Phase 1A into the rows a calculator can read. No screen uses it yet, and nothing is sent anywhere.
+
+| File | What it does |
+| --- | --- |
+| `src/lib/dataio/numbers.ts` | `readNumber(cell, format)` reads one number, removes declared thousands groups, changes a decimal comma to a point, and reports a bad value in plain words. It never repairs a value. |
+| `src/lib/dataio/units.ts` | `lengthToMetresText` converts mm, cm, km, feet and US survey feet to metres; `angleToText` converts gons, radians and DDD.MMSSss to decimal degrees or checks a GeoCalc angle. |
+| `src/lib/dataio/roles.ts` | `roleInfo` gives every role used by the calculators a kind; `suggestAssignments` matches roles to headings (exact, synonym, then position) and adds default units. |
+| `src/lib/dataio/dataset.ts` | `buildDataset` applies the layout to every row, keeps the original text, records every change and every problem; `datasetToText` joins the cells with `, `. |
+| `src/lib/dataio/presets.ts` | Saves and re-applies a confirmed layout without confirming anything; `PresetStore` keeps presets in local storage and survives damaged text. |
+
+**What the user sees.** A changed cell is listed with its line, its role, the old text, the new text and the reason, for example "decimal comma changed to a decimal point (confirmed format)" or "length converted from feet to metres (1 ft = 0.3048 m)". A bad value keeps its original text and gets a problem such as "not a number" with "this row will stop the calculation until the value is fixed". A name with a comma, semicolon or tab, or one starting with `#` or `//`, is reported because GeoCalc would split or drop the row.
+
+**Rules.** A missing token stays empty and is never filled in. A ragged line gets a problem. Every row is kept. Applying a preset leaves the columns, units and coordinate system unconfirmed until the user confirms them.
