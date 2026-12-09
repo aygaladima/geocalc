@@ -585,3 +585,29 @@ export function toImportText(rows: ImportRow[], mapping: number[], options: Impo
 
   return { text: lines.join("\n"), skipped, replaced };
 }
+
+/** A short summary of the format detected in a piece of text. */
+export interface FormatInfo {
+  delimiter: Delimiter;
+  quote: QuoteChar;
+  header: boolean;
+  decimal: DecimalSeparator;
+  columns: number;
+  rows: number;
+}
+
+/** Detect the separator, header and decimal sign without doing the mapping. */
+export function detectFormat(text: string): FormatInfo {
+  const r = parseDelimited(text);
+  return {
+    delimiter: r.delimiter,
+    quote: r.quote,
+    header: r.header !== null,
+    decimal: r.decimal,
+    columns: r.columns,
+    rows: r.rows.length,
+  };
+}
+
+/** Alias kept for callers that use the shorter name. */
+export const parseImport = parseDelimited;

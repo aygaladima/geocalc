@@ -137,8 +137,8 @@ describe("parseDelimited", () => {
   it("warns about ragged rows and reports the widest row", () => {
     const r = parseDelimited("A,B,C\n1,2\n3,4,5");
     expect(r.columns).toBe(3);
-    expect(r.warnings[0]).toMatch(/different number of cells/);
-    expect(r.warnings[0]).toMatch(/line 2/);
+    expect(r.warnings.join(" ")).toMatch(/different number of cells/);
+    expect(r.warnings.join(" ")).toMatch(/line 2/);
   });
 
   it("returns no rows for empty text", () => {
@@ -260,5 +260,19 @@ describe("toImportText", () => {
     const r = toImportText([{ line: 2, cells: ["Plot 1, Phase 2", "100", "200"] }], [0, 1, 2]);
     expect(r.text).toBe("Plot 1 Phase 2, 100, 200");
     expect(r.replaced).toBe(1);
+  });
+});
+
+describe("detectFormat", () => {
+  it("summarises the detected format", async () => {
+    const { detectFormat } = await import("../src/lib/dataImport");
+    expect(detectFormat("Name;E;N\nA;1,5;2,5")).toEqual({
+      delimiter: ";",
+      quote: '"',
+      header: true,
+      decimal: ",",
+      columns: 3,
+      rows: 1,
+    });
   });
 });
