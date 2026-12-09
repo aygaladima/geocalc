@@ -502,7 +502,7 @@ export function validateMapping(rows: ImportRow[], mapping: number[], roles: str
 
   if (rows.length === 0) errors.push("There are no data rows to import.");
   if (mapping.length !== roles.length) errors.push("The column mapping does not match the fields to import.");
-  if (mapping.every((c) => c < 0)) errors.push("Choose at least one column to import.");
+  if (roles.length > 0 && mapping.every((c) => c < 0)) errors.push("Choose at least one column to import.");
 
   const used = new Map<number, string[]>();
   mapping.forEach((c, j) => {

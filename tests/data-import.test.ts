@@ -208,6 +208,12 @@ describe("validateMapping", () => {
     expect(missing.errors.join(" ")).toMatch(/column 6/);
   });
 
+  it("does not demand a column when the field takes raw text", async () => {
+    const { validateMapping } = await import("../src/lib/dataImport");
+    const v = validateMapping([{ line: 1, cells: ["$GPGGA,123519"] }], [], [], 1);
+    expect(v.errors).toEqual([]);
+  });
+
   it("refuses an empty mapping or empty data", async () => {
     const { validateMapping } = await import("../src/lib/dataImport");
     expect(validateMapping(rows, [-1, -1, -1], ["Name", "Easting", "Northing"], 3).errors.join(" ")).toMatch(/at least one column/);

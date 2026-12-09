@@ -129,7 +129,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
             <button type="submit" className="btn">Compute</button>
             <button type="button" className="btn ghost" onClick={loadExample}>Load example</button>
             <button type="button" className="btn ghost" onClick={clear}>Clear</button>
-            {importField && <button type="button" className="btn ghost" onClick={() => setImp(importField)}>Import CSV…</button>}
+            {importField && <button type="button" className="btn ghost" onClick={() => setImp(importField)} title="Import CSV, TSV or pasted data">Import data…</button>}
             {dirty && <span className="stale" role="status">Inputs changed: press Compute.</span>}
           </div>
         </form>
@@ -165,7 +165,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
         <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
-      {imp && <ImportDialog roles={imp.importColumns!} onClose={() => setImp(null)} onApply={(text) => { const v = { ...values, [imp.key]: text }; setValues(v); run(v); }} />}
+      {imp && <ImportDialog roles={imp.importColumns!} onClose={() => setImp(null)} onApply={(text: string) => { const v = { ...values, [imp.key]: text }; setValues(v); run(v); }} />}
     </article>
   );
 }

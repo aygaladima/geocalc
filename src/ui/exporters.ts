@@ -1,4 +1,5 @@
 import type { Block, Result } from "../calculators/types";
+import { parseDelimited } from "../lib/dataImport";
 
 const q = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
@@ -49,27 +50,7 @@ export function resultToText(title: string, r: Result): string {
   return out.join("\n");
 }
 
-/** Minimal CSV parser (handles quotes). */
+/** Parse CSV text (also TSV or semicolon-separated) into rows of cells. */
 export function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [], cell = "", inQ = false;
-  const delim = (text.split(/\r?\n/)[0].match(/[;\t]/g) ?? []).length > (text.split(/\r?\n/)[0].match(/,/g) ?? []).length ? (text.includes("\t") ? "\t" : ";") : ",";
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inQ) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (c === '"') inQ = false;
-      else cell += c;
-    } else if (c === '"') inQ = true;
-    else if (c === delim) { row.push(cell.trim()); cell = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell.trim()); cell = "";
-      if (row.some((x) => x !== "")) rows.push(row);
-      row = [];
-    } else cell += c;
-  }
-  row.push(cell.trim());
-  if (row.some((x) => x !== "")) rows.push(row);
-  return rows;
+  return parseDelimited(text, { delimiter: "auto", header: false }).rows.map((r) => r.cells);
 }
