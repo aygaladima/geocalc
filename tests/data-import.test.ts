@@ -147,3 +147,39 @@ describe("parseDelimited", () => {
     expect(r.columns).toBe(0);
   });
 });
+
+describe("suggestMapping", () => {
+  it("maps exact header names in order", async () => {
+    const { suggestMapping } = await import("../src/lib/dataImport");
+    expect(suggestMapping(["Name", "Easting", "Northing"], ["Name", "Easting", "Northing"], 3)).toEqual([0, 1, 2]);
+  });
+
+  it("maps synonyms, units and shuffled columns", async () => {
+    const { suggestMapping } = await import("../src/lib/dataImport");
+    expect(suggestMapping(["Point", "E (m)", "N (m)"], ["Name", "Easting", "Northing"], 3)).toEqual([0, 1, 2]);
+    expect(suggestMapping(["Northing", "Name", "Easting"], ["Name", "Easting", "Northing"], 3)).toEqual([1, 2, 0]);
+    expect(suggestMapping(["STN", "EAST", "NORTH", "RL"], ["Name", "Easting", "Northing", "Height"], 4)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("is case-insensitive and ignores punctuation", async () => {
+    const { suggestMapping } = await import("../src/lib/dataImport");
+    expect(suggestMapping(["point name", "easting (m)", "northing (m)"], ["Name", "Easting", "Northing"], 3)).toEqual([0, 1, 2]);
+  });
+
+  it("falls back to position when there is no header", async () => {
+    const { suggestMapping } = await import("../src/lib/dataImport");
+    expect(suggestMapping(null, ["Name", "Easting", "Northing"], 3)).toEqual([0, 1, 2]);
+    expect(suggestMapping(null, ["Name", "Easting", "Northing"], 2)).toEqual([0, 1, -1]);
+  });
+
+  it("never uses one column for two fields", async () => {
+    const { suggestMapping } = await import("../src/lib/dataImport");
+    const map = suggestMapping(["E", "E"], ["Easting", "Northing"], 2);
+    expect(new Set(map.filter((c) => c >= 0)).size).toBe(map.filter((c) => c >= 0).length);
+  });
+
+  it("leaves a role unmapped when there is no spare column", async () => {
+    const { suggestMapping } = await import("../src/lib/dataImport");
+    expect(suggestMapping(["Name"], ["Name", "Easting"], 1)).toEqual([0, -1]);
+  });
+});
