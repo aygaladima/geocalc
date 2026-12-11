@@ -2,7 +2,7 @@
 
 ## What works (all tests pass: `npx vitest run`)
 
-* Foundation: modular pure maths in `src/lib`, calculator registry, generic form and result renderer, settings (decimals, angle format, theme), projects in localStorage with JSON export/import, favourites, recents, search, CSV import with column mapping and preview, Copy / Export CSV / Print, SVG diagrams, PWA shell, light/dark theme.
+* Foundation: modular pure maths in `src/lib`, calculator registry, generic form and result renderer, settings (decimals, angle format, theme), projects in localStorage with JSON export/import, favourites, recents, search, data import for every multi-line input (paste or file; automatic separator, header and decimal-sign detection; column mapping, preview and validation), Copy / Export CSV / Print, SVG diagrams, PWA shell, light/dark theme.
 * 63 calculators across 14 groups (see README): the original 25 plus modules K (GNSS), L (photogrammetry, UAV and remote sensing), M (hydrographic) and N (cadastral, construction, mining and astronomy). The new modules were built in separate parts and merged; the per-part notes are in `docs/modules/`.
 * Four reference tools ported: join & polar, Bowditch traverse, area by coordinates, rise-and-fall levelling (the reference file was not present, so behaviour follows the prompt).
 * Priority core items 1–4 complete (traverse without Crandall); item 5 mostly; item 6 partly (see `docs/PLAN.md`).

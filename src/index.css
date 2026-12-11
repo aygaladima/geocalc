@@ -181,3 +181,27 @@ table.data tr.tot td { font-weight: 700; border-top: 2px solid var(--ink); borde
 .sk-lbl { font: 600 11.5px var(--mono); }
 .sk-cap { font: 500 13px var(--text); }
 .sketch-svg .sk-muted { fill: var(--muted); }
+
+/* import wizard */
+.iw-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 8px 0 12px; }
+.iw-steps li { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 0.9rem; color: var(--muted); }
+.iw-steps li.done { border-color: var(--success); color: var(--success); }
+.iw-steps li.active { border-color: var(--accent); color: var(--ink); font-weight: 700; }
+.iw-step-title { margin: 0 0 8px; }
+.iw-step-title:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.iw-drop { border: 2px dashed var(--line); border-radius: 6px; padding: 16px; text-align: center; cursor: pointer; color: var(--muted); }
+.iw-drop:focus, .iw-drop.drag { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); color: var(--ink); }
+.iw-fileinfo { margin-top: 10px; }
+.iw-rag { background: color-mix(in srgb, var(--warn) 18%, var(--panel)); }
+.iw-changed { background: color-mix(in srgb, var(--success) 18%, var(--panel)); font-weight: 700; }
+.iw-raw { white-space: pre-wrap; text-align: left; max-width: 46ch; }
+.iw-scroll { max-height: 260px; overflow: auto; }
+.iw-summary { margin: 0 0 10px; padding-left: 20px; }
+.iw-ticks { display: grid; gap: 6px; margin: 12px 0; }
+.iw-actions .btn { min-height: 40px; }
+.iw-provenance { margin: 4px 0 0; }
+.iw .btn { min-height: 40px; }
+@media (max-width: 600px) {
+  .iw-actions .btn { flex: 1 1 100%; }
+  .iw .fields { grid-template-columns: 1fr; }
+}

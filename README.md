@@ -14,6 +14,10 @@ Free, open-source survey calculators for students and working surveyors, startin
 * **Download the source:** *Code → Download ZIP*, or `git clone https://github.com/aygaladima/geocalc.git`.
 * **Offline copy:** download `geocalc-offline.html` from the latest **Releases** page and double-click it. It is one self-contained file (fonts included).
 
+### Importing data
+
+Every multi-line input has an **Import data…** button. Paste text or choose a file, and GeoCalc detects the separator (comma, semicolon, tab, pipe or spaces), whether the first row is a header, and whether numbers use a decimal comma. Tell it which column is which, check the preview and any empty cells, then press **Use these rows**. Nothing is uploaded: the file is read in your browser.
+
 ## What is in it
 
 Every calculator opens pre-filled with a working example.
@@ -21,8 +25,8 @@ Every calculator opens pre-filled with a working example.
 | Module | Calculators |
 | --- | --- |
 | Coordinate geometry | Join & polar (distance, bearing, ΔE/ΔN, quadrant, back bearing); intersections (bearing–bearing, distance–distance, line–circle); chainage and offset |
-| Traverse | Closed loop and link traverses from interior angles or bearings; angular misclosure with ±c√n; linear misclosure and 1:n precision; **Bowditch and Transit** adjustment; adjusted coordinates; CSV import |
-| Levelling & heights | Rise & fall and height of collimation with arithmetic checks, ±c√K closing check, error distribution by distance or set-ups; curvature, refraction and horizon; a side-view sketch of the instrument set-ups and staff readings |
+| Traverse | Closed loop and link traverses from interior angles or bearings; angular misclosure with ±c√n; linear misclosure and 1:n precision; **Bowditch and Transit** adjustment; adjusted coordinates; data import |
+| Levelling & heights | Rise & fall and height of collimation with arithmetic checks, ±c√K closing check, error distribution by distance or set-ups; curvature, refraction and horizon; a side-view sketch of the instrument set-ups and staff readings; data import |
 | Areas & volumes | Area by coordinates (shoelace with working, self-intersection warning, m² / ha / acres); trapezoidal and Simpson areas; end-area and prismoidal volumes |
 | Curves & alignment | Simple circular curve with deflection-angle setting-out table; vertical parabolic curve with levels, K-value and turning point |
 | Triangles & field | Triangle solver (SSS, SAS, ASA, AAS, SSA with ambiguous-case warning); tape corrections; stadia tacheometry |

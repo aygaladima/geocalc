@@ -1,28 +1,39 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import type { Settings, Project } from "./storage";
 import { download } from "./storage";
-import { parseCsv } from "./exporters";
+import { Modal } from "./Modal";
+import { DataImportDialog } from "./DataImportDialog";
+import { ImportWizard } from "./ImportWizard";
+import type { ImportedDataset } from "../lib/dataio/types";
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("keydown", key);
-      prev?.focus?.();
-    };
-  }, [onClose]);
+export { Modal } from "./Modal";
+export { DataImportDialog } from "./DataImportDialog";
+
+/** The four-step import wizard. Pasting data shows the existing quick import instead. */
+export function ImportDialog({ roles, onApply, onClose, calcId, calcTitle }: {
+  roles: string[];
+  onApply: (text: string, dataset?: ImportedDataset) => void;
+  onClose: () => void;
+  calcId?: string;
+  calcTitle?: string;
+}) {
+  const [quickText, setQuickText] = useState<string | null>(null);
+  const title = calcTitle ?? "Import data";
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
-        <h2>{title}</h2>
-        {children}
-        <div className="row"><button className="btn ghost" onClick={onClose}>Close</button></div>
-      </div>
-    </div>
+    <Modal title={title} onClose={onClose}>
+      {quickText !== null ? (
+        <DataImportDialog
+          bare
+          initialText={quickText}
+          roles={roles}
+          title={title}
+          onClose={onClose}
+          onApply={(text) => onApply(text)}
+        />
+      ) : (
+        <ImportWizard roles={roles} onApply={onApply} onClose={onClose} calcId={calcId} onPaste={setQuickText} />
+      )}
+    </Modal>
   );
 }
 
@@ -99,74 +110,9 @@ export function ProjectsDialog({ projects, setProjects, onSave, onLoad, onClose 
         ))}
       </div>
       <div className="row">
-        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="btn ghost" onClick={() => fileRef.current?.click()}>Import project file…</button>
       </div>
-    </Modal>
-  );
-}
-
-export function ImportDialog({ roles, onApply, onClose }: { roles: string[]; onApply: (text: string) => void; onClose: () => void }) {
-  const [rows, setRows] = useState<string[][]>([]);
-  const [header, setHeader] = useState(true);
-  const [map, setMap] = useState<number[]>(roles.map((_, i) => i));
-  const [fileName, setFileName] = useState("");
-  const [err, setErr] = useState("");
-  const load = async (f: File | undefined) => {
-    if (!f) return;
-    const parsed = parseCsv(await f.text());
-    if (parsed.length === 0) { setErr("The file is empty."); return; }
-    setErr("");
-    setFileName(f.name);
-    setRows(parsed);
-    // guess mapping from header names
-    const h = parsed[0].map((x) => x.toLowerCase());
-    setMap(roles.map((r, i) => { const k = h.findIndex((x) => x.includes(r.toLowerCase().split(/[ /]/)[0])); return k >= 0 ? k : Math.min(i, parsed[0].length - 1); }));
-  };
-  const cols = rows[0]?.length ?? 0;
-  const data = header ? rows.slice(1) : rows;
-  const problems: string[] = [];
-  data.forEach((r, i) => {
-    map.forEach((c, j) => {
-      if (c >= 0 && (r[c] ?? "") === "") problems.push(`Row ${i + 1 + (header ? 1 : 0)}: "${roles[j]}" is empty`);
-    });
-  });
-  const text = data.map((r) => map.map((c) => (c >= 0 ? r[c] ?? "" : "")).join(", ")).join("\n");
-  return (
-    <Modal title="Import a CSV file" onClose={onClose}>
-      <p className="hint">Choose a CSV file, tell GeoCalc which column is which, check the preview, then press Use these rows.</p>
-      <input type="file" accept=".csv,.txt,text/csv" aria-label="CSV file" onChange={(e) => load(e.target.files?.[0])} />
-      {err && <p className="error">{err}</p>}
-      {rows.length > 0 && (
-        <>
-          <p>{fileName}: {rows.length} rows, {cols} columns.</p>
-          <label className="check"><input type="checkbox" checked={header} onChange={(e) => setHeader(e.target.checked)} /> First row is a header</label>
-          <div className="fields" style={{ marginTop: 10 }}>
-            {roles.map((r, j) => (
-              <div key={r}>
-                <label className="lbl" htmlFor={`map-${j}`}>{r}</label>
-                <select id={`map-${j}`} value={map[j]} onChange={(e) => setMap(map.map((m, k) => (k === j ? Number(e.target.value) : m)))}>
-                  <option value={-1}>(leave empty)</option>
-                  {rows[0].map((h, i) => <option key={i} value={i}>{header ? `${i + 1}: ${h}` : `Column ${i + 1}`}</option>)}
-                </select>
-              </div>
-            ))}
-          </div>
-          <div className="tablewrap" style={{ marginTop: 10 }}>
-            <table className="data">
-              <thead><tr>{roles.map((r) => <th key={r}>{r}</th>)}</tr></thead>
-              <tbody>{data.slice(0, 8).map((r, i) => <tr key={i}>{map.map((c, j) => <td key={j}>{c >= 0 ? r[c] ?? "" : ""}</td>)}</tr>)}</tbody>
-            </table>
-          </div>
-          {problems.length > 0 ? (
-            <div className="note warn" style={{ marginTop: 10 }}>
-              {problems.length} empty cell{problems.length > 1 ? "s" : ""} in the mapped columns (empty cells are fine for levelling readings that are not taken):
-              <ul style={{ margin: "4px 0 0 18px" }}>{problems.slice(0, 6).map((p) => <li key={p}>{p}</li>)}{problems.length > 6 && <li>… and {problems.length - 6} more</li>}</ul>
-            </div>
-          ) : <p className="pass">No empty cells found. Numbers are checked when you press Compute, with the row number in any error.</p>}
-          <div className="row"><button className="btn" onClick={() => { onApply(text); onClose(); }}>Use these {data.length} rows</button></div>
-        </>
-      )}
     </Modal>
   );
 }

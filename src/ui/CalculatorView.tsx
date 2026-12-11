@@ -4,6 +4,8 @@ import { Results } from "./Results";
 import { ImportDialog } from "./Dialogs";
 import { resultToCsv, resultToText } from "./exporters";
 import { download } from "./storage";
+import { editedLine, provenanceLine } from "./importWizardLogic";
+import type { ImportedDataset } from "../lib/dataio/types";
 
 interface Props {
   calc: Calculator;
@@ -20,6 +22,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
   const [dirty, setDirty] = useState(false);
   const [imp, setImp] = useState<Field | null>(null);
   const [copied, setCopied] = useState(false);
+  const [imported, setImported] = useState<{ dataset: ImportedDataset; fieldKey: string; text: string } | null>(null);
 
   const run = useCallback(
     (v: Values) => {
@@ -77,8 +80,6 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const importField = calc.fields.find((f) => f.importColumns && (!f.showIf || f.showIf(values)));
-
   return (
     <article>
       <div className="titlebar">
@@ -97,7 +98,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
       <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
         <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values); }}>
           <h2>Inputs</h2>
-          <p className="sub">One record per line. Separate columns with commas. The example is already loaded.</p>
+          <p className="sub">One record per line. Separate columns with commas, semicolons or tabs, or use Import data…. The example is already loaded.</p>
           <div className="fields">
             {calc.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => {
               const id = `f-${calc.id}-${f.key}`;
@@ -117,7 +118,19 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
                       {f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   ) : f.type === "textarea" ? (
-                    <textarea id={id} rows={f.rows ?? 5} value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
+                    <>
+                      <textarea id={id} rows={f.rows ?? 5} value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
+                      <div style={{ marginTop: 4 }}>
+                        <button type="button" className="btn ghost small" onClick={() => setImp(f)} title="Import CSV, TSV or pasted data" aria-label={`Import data for ${f.label}`}>Import data…</button>
+                      </div>
+                      {imported && imported.fieldKey === f.key && (
+                        <p className="hint iw-provenance">
+                          {String(values[f.key] ?? "") === imported.text
+                            ? provenanceLine(imported.dataset)
+                            : editedLine(imported.dataset.source.fileName)}
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <input id={id} type="text" value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
                   )}
@@ -129,7 +142,6 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
             <button type="submit" className="btn">Compute</button>
             <button type="button" className="btn ghost" onClick={loadExample}>Load example</button>
             <button type="button" className="btn ghost" onClick={clear}>Clear</button>
-            {importField && <button type="button" className="btn ghost" onClick={() => setImp(importField)}>Import CSV…</button>}
             {dirty && <span className="stale" role="status">Inputs changed: press Compute.</span>}
           </div>
         </form>
@@ -165,7 +177,19 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
         <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
-      {imp && <ImportDialog roles={imp.importColumns!} onClose={() => setImp(null)} onApply={(text) => { const v = { ...values, [imp.key]: text }; setValues(v); run(v); }} />}
+      {imp && (
+        <ImportDialog
+          roles={imp.importColumns ?? []}
+          calcId={calc.id}
+          onClose={() => setImp(null)}
+          onApply={(text: string, dataset?: ImportedDataset) => {
+            const v = { ...values, [imp.key]: text };
+            setValues(v);
+            run(v);
+            setImported(dataset ? { dataset, fieldKey: imp.key, text } : null);
+          }}
+        />
+      )}
     </article>
   );
 }
