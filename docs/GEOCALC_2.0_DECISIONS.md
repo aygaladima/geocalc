@@ -37,3 +37,13 @@ On first run the flat `sc.projects` list is copied into the workspace model. The
 ## D-009 — Package limits are enforced before parsing
 **Date:** 2026-12-09 **Status:** accepted
 A `.geocalc` package is rejected if it exceeds 100 MB uncompressed, 5,000 entries, or contains unsafe paths, duplicates or unknown format versions. Validation happens before any database write. **Consequence:** very large legitimate archives need a documented workaround.
+
+## D-010 — A backup is one JSON file, not a zip archive
+**Date:** 2026-12-13 **Status:** accepted
+The plan asked for a `.geocalc` archive with a manifest and checksums. The backup is instead **one JSON file** (`geocalc-backup-YYYY-MM-DD.json`, or `geocalc-project-<name>.json` for a single project), holding the workspace, project, work-package, data-set and calculation-run records.
+
+**Why:** no new runtime dependency may be added (D-003), and a zip writer and reader written from scratch would be a large, security-sensitive addition for no gain: there are no folder paths to keep safe in a single file, the size limit of D-009 still applies, and JSON can be read by any tool. Integrity is covered where it matters: every imported data set already carries the SHA-256 of its original file, and a backup is refused if it is not valid JSON or does not match the format.
+
+**Consequences:** a backup cannot carry the original observation files themselves, only their raw cells and hashes — a later phase can add the files if users ask for them. Conflict handling on import is "keep both": a record whose id is already taken with different content is imported under a new id and its children are re-pointed. "Replace with backup" is not offered, because it would delete data the user cannot see.
+
+**Gate for Phase 5:** export → empty database → import restores equivalent records. This is tested in `tests/package.test.ts`.

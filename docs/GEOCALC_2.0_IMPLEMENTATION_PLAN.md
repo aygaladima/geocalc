@@ -46,13 +46,15 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - Gate: a sample project can be created, processed, saved, reopened and audited.
 
 ## Phase 5 — Portable packages
-- [ ] `.geocalc` export/import with manifest and checksums.
-- [ ] Workspace backup package.
-- [ ] Path, size, duplicate and malformed-JSON validation.
-- [ ] Conflict handling (new project, copy, replace-with-backup).
-- [ ] Round-trip, corruption and malicious-archive tests.
-- [ ] `docs/PROJECT_FORMAT.md`.
-- Gate: export → clean database → import restores equivalent data.
+- [x] Export/import of the whole store and of a single project — one JSON file, not a zip archive (decision D-010).
+- [x] Workspace backup package.
+- [x] Size, duplicate and malformed-JSON validation before any write; paths do not apply to a single file.
+- [~] Conflict handling: a taken id is copied under a new id and its children re-pointed. "New project" and "replace with backup" are not offered (D-010 explains why).
+- [x] Round-trip, corruption and malicious-file tests (`tests/package.test.ts`).
+- [x] `docs/PROJECT_FORMAT.md`.
+- [x] Gate: export → clean database → import restores equivalent data (tested with a fresh store).
+- [ ] Carry the original observation files in a package, with their checksums.
+- [ ] A printed report of a project's runs.
 
 ## Phase 6 — Scientific verification and data quality
 - [ ] Audit every formula, constant and CRS transformation against sources.
