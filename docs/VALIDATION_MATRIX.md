@@ -35,10 +35,10 @@ The reference values are produced by `scripts/validation/crs_reference.py` (CRS 
 | Verdict | Count |
 | --- | --- |
 | pass | 1 |
-| pass (partial) | 31 |
+| pass (partial) | 41 |
 | fail | 0 |
 | not verifiable | 0 |
-| not yet assessed | 31 |
+| not yet assessed | 21 |
 | **Total** | **63** |
 
 ## Assessed calculators
@@ -77,6 +77,16 @@ The reference values are produced by `scripts/validation/crs_reference.py` (CRS 
 | gnss-accuracy | GNSS & positioning | no published source checked — σ = √(a² + (b·L)²), 95 % horizontal 2.4477σ and vertical 1.96σ, minimum time t₀ + kL (the coefficients are the user's own) | 12 km baseline, 45 min session, five example modes | σh 6.7 to 14.4 mm, σv 7.8 to 20.0 mm; 95 % horizontal 16.4 to 35.3 mm; minimum times 44, 20, 1, 3 and 30 min | matches | 0.05 mm (sigma and 95 % values), 0.5 min (minimum time) | notes; working text | pass (partial) |
 | gnss-calibration | GNSS & positioning | no published source checked — four-parameter similarity and plane height model, solved independently in scripts/validation/lsq_reference.py | 5 control points with GNSS grid and local coordinates and heights | scale 1.00011976, rotation 0°07′13.391″, translations −310249.360 m and −884120.539 m; residuals within ±0.009 m; RMS horizontal 0.0082 m | matches | 5e-9 (scale), 5e-6° (rotation), 5e-4 m (translations), 5e-11 (a and b), 5e-5 m (residuals and RMS) | working text | pass (partial) |
 | gnss-network | GNSS & positioning | no published source checked — linear ECEF observation equations with fixed stations, solved independently in scripts/validation/lsq_reference.py | 7 baselines between CORS1, CORS2 and P1–P3, σ = 5 mm per component | s₀² 0.435, vᵀPv 5.220, 12 degrees of freedom; P1 (6245488.6907, 822951.9864, 998384.0006) m; σE 2.9 to 3.4 mm | matches | 5e-5 m (coordinates), 5e-7° (latitudes and longitudes), 0.05 mm (precision), 0.005 mm (residuals), 0.005 (chi-square bounds) | network plot; working text; ellipse azimuth (indeterminate when a = b) | pass (partial) |
+| uav-flight-plan | Photogrammetry, UAV & remote sensing | no published source checked — GSD = H × pixel pitch / f, footprint = H × sensor size / f, base and spacing from the overlaps, counts by ceiling | 13.2 × 8.8 mm sensor, 5472 × 3648 pixels, f = 8.8 mm, H = 100 m, 80 % forward and 70 % side overlap, 500 × 300 m area, 8 m/s, 15 s turns | pixel pitch 2.412280702 µm, GSD 2.741228070 cm/pixel, footprint 150 × 100 m, base 20 m, spacing 45 m, 21 photos × 5 strips = 105, flight time 310.0 s, 24 GCPs | matches | 5e-10 m (lengths and GSD), 0.05 s (flight time), 5e-9 m (height from GSD) | plot; working text | pass (partial) |
+| photo-scale-relief | Photogrammetry, UAV & remote sensing | no published source checked — S = f/H, relief displacement d = r·h/H, parallax height h = H·dp/(p + dp) and Z = H − B·f/p | f = 152 mm, H = 1500 m, h = 300 m, r = 95 mm, d = 3.5625 mm, p = 88 mm, dp = 1.7 mm, B = 800 m | scale 1:9868.4 and 1:7894.7, ground distance 667.105 m, displacement 3.5625 mm, height 45.000 m, object height 28.428 m, elevations 448.889 and 471.038 m | matches | 0.05 (scale denominator), 5e-10 m (distances and heights) | working text | pass (partial) |
+| band-indices | Photogrammetry, UAV & remote sensing | no published source checked — NDVI, NDWI, EVI (G = 2.5, C1 = 6, C2 = 7.5, L = 1) and SAVI (L = 0.5) as published | five samples with blue, green, red and NIR reflectance; two more given as DN with a scale of 10 000 | NDVI 0.811550152, NDWI −0.702857143, EVI 0.523940345, SAVI 0.483112183 for the first sample; DN mode gives 0.714285714 for the first | matches | 5e-10 (all indices) | note; working text | pass (partial) |
+| dn-reflectance | Photogrammetry, UAV & remote sensing | no published source checked — L = gain × DN + offset and ρ = π L d² / (ESUN cos z), with d = 1 − 0.01672 cos(0.9856(D − 4)) | six DN values 38 to 120, gain 1.0591, offset −6.0591, ESUN 1533, sun elevation 62.4°, day 35 | radiance 34.1867 to 121.0329 W/m²/sr/µm, TOA reflectance 0.0768 to 0.2719, d = 0.98560 AU, cos z = 0.88620 | matches | 5e-10 (radiance), 5e-5 (reflectance), 5e-6 (distance and cosine) | Earth-Sun distance entered directly; notes; working text | pass (partial) |
+| class-accuracy | Photogrammetry, UAV & remote sensing | no published source checked — confusion-matrix totals, kappa and its large-sample variance (Congalton & Green 2009 as recorded in the calculator) | 4 × 4 confusion matrix with 434 samples, in both orientations | overall accuracy 73.963133641 %, kappa 0.6535, variance 0.000770, standard error 0.0277, producer and user accuracies per class | matches | 5e-9 (percentages), 5e-5 (kappa and standard error), 5e-7 (variance) | working text | pass (partial) |
+| world-file | Photogrammetry, UAV & remote sensing | no published source checked — Esri world-file convention x = A·col + B·row + C, y = D·col + E·row + F | A = 0.05, E = −0.05, upper-left centre (555000, 713500), 6000 × 4000 pixels, forward and reverse | six lines 0.05, 0, 0, −0.05, 555000, 713500; corners at ±0.025 m of the extent; area 60 000 m² | matches | 5e-11 (10-dp lines), 5e-10 (corners and extent), 5e-7 (pixel width) | footprint plot; working text | pass (partial) |
+| georef-fit | Photogrammetry, UAV & remote sensing | no published source checked — affine least squares by normal equations, solved again in the test file | 8 control points with pixel and map coordinates | RMSE E 0.0095 m, RMSE N 0.0112 m, horizontal 0.0147 m; coefficients a1 = 0.0500004198, b2 = −0.0500004301 | matches | 5e-5 (RMSE and residuals), 1e-9 (coefficients) | poly1, poly2 and poly3 models; plot; working text | pass (partial) |
+| lidar-density | Photogrammetry, UAV & remote sensing | no published source checked — swath = 2H tan(FOV/2), density = PRR / (speed × swath), spacing = 1/√density | H = 120 m, FOV 60°, PRR 240 kHz, 20 m/s, 30 % overlap, 0.5 mrad divergence | swath 138.564064606 m, effective 96.994845224 m, density 86.602540378 and 123.717914826 points/m², spacing 0.107456993 and 0.089904971 m, footprint 0.0600 m | matches | 5e-10 (lengths and densities), 5e-5 (footprint) | swath plot; note; working text | pass (partial) |
+| map-accuracy | Photogrammetry, UAV & remote sensing | no published source checked — NSSDA formulas as recorded in the calculator (FGDC-STD-007.3-1998); no published source opened | 12 checkpoints with measured and reference coordinates, GSD 0.03 m, three example class limits | RMSEx 0.038997863, RMSEy 0.044824658, RMSEr 0.059414504, RMSEz 0.063337061; 95 % horizontal 0.102834624 and vertical 0.124140640 | matches | 5e-10 (RMSE and residuals), 5e-4 (ratio), 0.005 (RMSE/GSD) | error plot; notes; working text | pass (partial) |
+| collinearity | Photogrammetry, UAV & remote sensing | no published source checked — collinearity equations and M = Rκ·Rφ·Rω in the convention of Wolf, Dewitt & Wilkinson (2014) as recorded in the calculator | f = 152 mm, principal point (0.010, −0.005) mm, camera (336500, 1001800, 1250) m, ω = 1°15′, φ = −0°45′, κ = 92°30′, five ground points | rotation matrix orthonormal to 1.11e-16; image coordinates −61.800674702 / 66.032362144 mm for GCP1; round trip below 1 mm | matches | 5e-9 (matrix), 5e-10 (image coordinates), 5e-7 (round trip) | image-to-ground mode; plot; note; working text | pass (partial) |
 
 ## Not yet assessed
 
@@ -86,16 +96,6 @@ These calculators have not been compared with an independent reference. No claim
 | --- | --- | --- |
 | tape-corrections | Triangles & field | not yet assessed |
 | transform-2d | Adjustment & transformation | not yet assessed |
-| uav-flight-plan | Photogrammetry, UAV & remote sensing | not yet assessed |
-| photo-scale-relief | Photogrammetry, UAV & remote sensing | not yet assessed |
-| band-indices | Photogrammetry, UAV & remote sensing | not yet assessed |
-| dn-reflectance | Photogrammetry, UAV & remote sensing | not yet assessed |
-| class-accuracy | Photogrammetry, UAV & remote sensing | not yet assessed |
-| world-file | Photogrammetry, UAV & remote sensing | not yet assessed |
-| georef-fit | Photogrammetry, UAV & remote sensing | not yet assessed |
-| lidar-density | Photogrammetry, UAV & remote sensing | not yet assessed |
-| map-accuracy | Photogrammetry, UAV & remote sensing | not yet assessed |
-| collinearity | Photogrammetry, UAV & remote sensing | not yet assessed |
 | sounding-reduction | Hydrographic surveying | not yet assessed |
 | tide-datum | Hydrographic surveying | not yet assessed |
 | sound-velocity | Hydrographic surveying | not yet assessed |
