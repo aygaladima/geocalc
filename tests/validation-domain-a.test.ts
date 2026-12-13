@@ -157,9 +157,9 @@ describe("coordinate geometry", () => {
     // y = 1000 + √(70.711² - 50²) = 1050.0005.
     const dy = Math.sqrt(70.711 * 70.711 - 50 * 50);
     expect(Math.abs(num(kv(r, "Solution 1 (right of A→B): Easting")) - 1050)).toBeLessThan(1e-6);
-    expect(Math.abs(num(kv(r, "Solution 1 Northing")) - (1000 - dy))).toBeLessThan(1e-3);
+    expect(Math.abs(num(kv(r, "Solution 1 Northing")) - (1000 - dy))).toBeLessThan(1e-6);
     expect(Math.abs(num(kv(r, "Solution 2 (left of A→B): Easting")) - 1050)).toBeLessThan(1e-6);
-    expect(Math.abs(num(kv(r, "Solution 2 Northing")) - (1000 + dy))).toBeLessThan(1e-3);
+    expect(Math.abs(num(kv(r, "Solution 2 Northing")) - (1000 + dy))).toBeLessThan(1e-6);
   });
 
   it("offset and chainage of a point from a line", () => {
@@ -214,8 +214,8 @@ describe("areas and volumes", () => {
     for (let i = 0; i < a.length - 1; i++) endArea += ((a[i] + a[i + 1]) / 2) * h;
     const simpson = (h / 3) * (a[0] + a[a.length - 1] + 4 * (a[1] + a[3]) + 2 * a[2]);
     expect(Math.abs(num(kv(r, "Volume, average end area")) - endArea)).toBeLessThan(1e-9);
-    // Displayed to 2 decimals.
-    expect(Math.abs(num(kv(r, "Volume, prismoidal")) - simpson)).toBeLessThan(0.01);
+    // Displayed to 2 decimals: half a unit in the last place.
+    expect(Math.abs(num(kv(r, "Volume, prismoidal")) - simpson)).toBeLessThan(0.005);
   });
 });
 
@@ -257,8 +257,8 @@ describe("triangles and field methods", () => {
     const c = (a * Math.sin(C)) / Math.sin(A);
     const area = 0.5 * a * b * Math.sin(C);
     expect(Math.abs(dms(kv(r, "A / B / C").split("/")[2].trim()) - (C * 180) / Math.PI)).toBeLessThan(1e-4);
-    expect(Math.abs(num(kv(r, "a / b / c").split("/")[2]) - c)).toBeLessThan(1e-3);
-    expect(Math.abs(num(kv(r, "Area")) - area)).toBeLessThan(1e-3);
+    expect(Math.abs(num(kv(r, "a / b / c").split("/")[2]) - c)).toBeLessThan(1e-4);
+    expect(Math.abs(num(kv(r, "Area")) - area)).toBeLessThan(1e-4);
   });
 
   it("stadia tacheometry: horizontal distance, vertical and reduced level", () => {
@@ -267,9 +267,9 @@ describe("triangles and field methods", () => {
     const theta = ((3 + 20 / 60) * Math.PI) / 180;
     const D = 100 * s * Math.cos(theta) * Math.cos(theta);
     const V = 100 * s * Math.sin(theta) * Math.cos(theta);
-    expect(Math.abs(num(row[3]) - D)).toBeLessThan(1e-3);
-    expect(Math.abs(num(row[4]) - V)).toBeLessThan(1e-3);
-    expect(Math.abs(num(row[5]) - (100 + 1.45 - 1.8 + V))).toBeLessThan(1e-3);
+    expect(Math.abs(num(row[3]) - D)).toBeLessThan(5e-4);
+    expect(Math.abs(num(row[4]) - V)).toBeLessThan(5e-4);
+    expect(Math.abs(num(row[5]) - (100 + 1.45 - 1.8 + V))).toBeLessThan(5e-4);
   });
 
   it("weighted mean and standard error of the mean", () => {
