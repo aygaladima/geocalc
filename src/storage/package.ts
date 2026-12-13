@@ -400,8 +400,13 @@ function sameRecord(a: unknown, b: unknown): boolean {
 }
 
 /**
- * Write a validated package. Records are written parents first so a remapped
- * parent's new id can be given to its children.
+ * Write a validated package.
+ *
+ * Everything is planned first and written in one transaction, so a failure
+ * leaves the database exactly as it was. A record is only treated as "already
+ * here" when both its own content and every record it points at are unchanged:
+ * if a parent was copied, the child is copied too, with its own new id, so a
+ * copied project always arrives with the whole of its subtree.
  */
 export async function importPackage(engine: StorageEngine, pkg: GeoCalcPackage): Promise<ImportReport> {
   const imported: Record<string, number> = {};
@@ -409,38 +414,67 @@ export async function importPackage(engine: StorageEngine, pkg: GeoCalcPackage):
   let skippedIdentical = 0;
   // old id -> new id, per store, for records that had to be renamed.
   const remap: Record<string, Map<string, string>> = {};
+  // ids already claimed by this import, so two copies cannot collide.
+  const planned: Record<string, Set<string>> = {};
+  const writes: Partial<Record<StoreName, AnyRecord[]>> = {};
   const mapped = (store: string, id: string) => remap[store]?.get(id) ?? id;
 
-  const write = async (store: (typeof DATA_STORES)[number], record: AnyRecord) => {
-    const r = record as unknown as Record<string, unknown>;
-    let next: Record<string, unknown> = { ...r };
-    if (store === "projects") next.workspaceId = mapped("workspaces", r.workspaceId as string);
-    if (store === "workPackages") next.projectId = mapped("projects", r.projectId as string);
-    if (store === "datasets" || store === "calculationRuns") {
-      next.projectId = mapped("projects", r.projectId as string);
-      if (r.workPackageId !== undefined) next.workPackageId = mapped("workPackages", r.workPackageId as string);
+  const freshId = async (store: StoreName, base: string): Promise<string> => {
+    const used = (planned[store] ??= new Set<string>());
+    let candidate = `imported-${base}`.slice(0, MAX_ID_LENGTH);
+    for (let n = 1; used.has(candidate) || (await engine.get(store, candidate)); n++) {
+      candidate = `imported-${n}-${base}`.slice(0, MAX_ID_LENGTH);
     }
-    const existing = await engine.get(store as StoreName, record.id);
-    if (existing) {
-      // Same id and same content: nothing to do. Same id and different
-      // content: keep both by writing the imported copy under a new id.
-      if (sameRecord(existing, record)) {
-        skippedIdentical++;
-        return;
-      }
-      const fresh = `imported-${record.id}`.slice(0, MAX_ID_LENGTH);
-      const taken = await engine.get(store as StoreName, fresh);
-      next.id = taken ? `imported-${Date.now().toString(36)}-${record.id}`.slice(0, MAX_ID_LENGTH) : fresh;
-      remapped++;
-      (remap[store] ??= new Map()).set(record.id, next.id as string);
-    }
-    await engine.put(store as StoreName, next as unknown as AnyRecord);
-    imported[store] = (imported[store] ?? 0) + 1;
+    used.add(candidate);
+    return candidate;
   };
 
   for (const store of DATA_STORES) {
-    for (const record of pkg[store]) await write(store, record);
+    for (const record of pkg[store]) {
+      const r = record as unknown as Record<string, unknown>;
+      const next: Record<string, unknown> = { ...r };
+      // Re-point every reference through the copies made so far.
+      if (store === "projects") next.workspaceId = mapped("workspaces", r.workspaceId as string);
+      if (store === "workPackages") next.projectId = mapped("projects", r.projectId as string);
+      if (store === "datasets") {
+        next.projectId = mapped("projects", r.projectId as string);
+        if (r.workPackageId !== undefined) next.workPackageId = mapped("workPackages", r.workPackageId as string);
+      }
+      if (store === "calculationRuns") {
+        next.projectId = mapped("projects", r.projectId as string);
+        if (r.workPackageId !== undefined) next.workPackageId = mapped("workPackages", r.workPackageId as string);
+        if (Array.isArray(r.sourceDatasetIds)) next.sourceDatasetIds = r.sourceDatasetIds.map((d) => mapped("datasets", String(d)));
+        if (isPlainObject(r.sourceDatasetHashes)) {
+          const hashes: Record<string, string> = {};
+          for (const [key, value] of Object.entries(r.sourceDatasetHashes)) hashes[mapped("datasets", key)] = value as string;
+          next.sourceDatasetHashes = hashes;
+        }
+      }
+
+      // A record whose references moved belongs to a new subtree, even when
+      // its own fields are unchanged.
+      const rePointed = !sameRecord(record, next);
+      const existing = await engine.get(store as StoreName, record.id);
+      if (existing && !rePointed && sameRecord(existing, record)) {
+        skippedIdentical++;
+        continue;
+      }
+      if (existing) {
+        next.id = await freshId(store as StoreName, record.id);
+        (remap[store] ??= new Map<string, string>()).set(record.id, next.id as string);
+        remapped++;
+      } else if (planned[store]?.has(record.id)) {
+        // Another record in this import already claimed a copy with this id.
+        next.id = await freshId(store as StoreName, record.id);
+        (remap[store] ??= new Map<string, string>()).set(record.id, next.id as string);
+        remapped++;
+      }
+      (writes[store] ??= []).push(next as unknown as AnyRecord);
+      imported[store] = (imported[store] ?? 0) + 1;
+    }
   }
+
+  await engine.putAll(writes);
   return { ok: true, imported, remapped, skippedIdentical };
 }
 

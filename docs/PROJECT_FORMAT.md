@@ -53,9 +53,10 @@ Following decision D-009, a file is refused if it is larger than **100 MB** or h
 1. **The file is validated first.** The format, the version, every record's fields and types, and the links between records are checked before the first write. A record that refers to a workspace, project or work package that is not in the file is refused, and the message names it.
 2. **Nothing is executed.** The file is parsed as JSON and read field by field into new records. Input names such as `__proto__`, `constructor` and `prototype` are refused.
 3. **Nothing is overwritten.** If a record's id is already in use:
-   - with the **same content**, it is skipped and counted as already present;
+   - with the **same content and the same references**, it is skipped and counted as already present;
    - with **different content**, the imported copy is written under a new id (`imported-…`), and any work package, data set or run that pointed to the old id is re-pointed to the new one. Both copies survive.
-4. **A refused import changes nothing.** Validation and the write are separate steps, so a bad file cannot leave half a project behind.
+4. **A copy always arrives with the whole of its subtree.** A record counts as "already here" only when its own fields *and* everything it points at are unchanged. If a project was renamed here, its imported copy is new, so its work packages, data sets and runs are copied too, each under its own new id, and a run's `sourceDatasetIds` and `sourceDatasetHashes` are re-pointed to the copied data sets. Importing a package twice therefore never produces a copy with no children.
+5. **The whole import is one transaction.** Every record of every store is written together or not at all, on both storage engines. A failure partway through — a full disk, a blocked transaction — leaves the database exactly as it was.
 
 ## What a backup is not
 

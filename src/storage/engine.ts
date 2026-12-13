@@ -27,6 +27,11 @@ export interface StorageEngine {
   put<T extends Keyed>(store: StoreName, value: T): Promise<void>;
   /** Writes every value in one transaction, or none of them. */
   putMany<T extends Keyed>(store: StoreName, values: T[]): Promise<void>;
+  /**
+   * Writes every record of every store in one transaction, or none of them.
+   * Used by the package import, which must not leave half a project behind.
+   */
+  putAll<T extends Keyed>(writes: Partial<Record<StoreName, T[]>>): Promise<void>;
   remove(store: StoreName, id: string): Promise<void>;
   clear(store: StoreName): Promise<void>;
   /** Release the database connection. Safe to call more than once. */
@@ -72,6 +77,19 @@ export function createMemoryEngine(): StorageEngine {
       const staged = values.map((v) => clone(v));
       const target = data.get(store)!;
       for (const value of staged) target.set(value.id, value);
+    },
+    async putAll<T extends Keyed>(writes: Partial<Record<StoreName, T[]>>): Promise<void> {
+      // Atomic across stores: clone every value first, so a value that cannot
+      // be stored throws before any store is touched.
+      const staged = new Map<StoreName, T[]>();
+      for (const store of STORE_NAMES) {
+        const values = writes[store];
+        if (values) staged.set(store, values.map((v) => clone(v)));
+      }
+      for (const [store, values] of staged) {
+        const target = data.get(store)!;
+        for (const value of values) target.set(value.id, value);
+      }
     },
     async remove(store: StoreName, id: string): Promise<void> {
       data.get(store)!.delete(id);
@@ -193,6 +211,32 @@ function indexedDbEngine(db: IDBDatabase): StorageEngine {
     put: <T extends Keyed>(store: StoreName, value: T) => run<void>(store, "readwrite", (s) => { s.put(value); }),
     putMany: <T extends Keyed>(store: StoreName, values: T[]) =>
       run<void>(store, "readwrite", (s) => { for (const value of values) s.put(value); }),
+    putAll: <T extends Keyed>(writes: Partial<Record<StoreName, T[]>>) => {
+      // One transaction over every store: either all records are written or
+      // none of them is, whatever fails on the way.
+      return new Promise<void>((resolve, reject) => {
+        let tx: IDBTransaction | undefined;
+        const fail = (error: unknown) => {
+          // Abort explicitly: a request that threw may already have queued an
+          // earlier write, and only aborting the transaction discards it.
+          try { tx?.abort(); } catch { /* the transaction already finished */ }
+          reject(new StorageError("write", error));
+        };
+        try {
+          const stores = STORE_NAMES.filter((name) => writes[name]);
+          tx = db.transaction(stores, "readwrite");
+          for (const store of stores) {
+            const objectStore = tx.objectStore(store);
+            for (const value of writes[store]!) objectStore.put(value);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => fail(tx?.error ?? "transaction failed");
+          tx.onabort = () => fail(tx?.error ?? "transaction aborted");
+        } catch (error) {
+          fail(error);
+        }
+      });
+    },
     remove: (store: StoreName, id: string) => run<void>(store, "readwrite", (s) => { s.delete(id); }),
     clear: (store: StoreName) => run<void>(store, "readwrite", (s) => { s.clear(); }),
     close: () => { try { db.close(); } catch { /* already closed */ } },
