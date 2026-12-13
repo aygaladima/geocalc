@@ -34,11 +34,11 @@ The reference values are produced by `scripts/validation/crs_reference.py`, whic
 
 | Verdict | Count |
 | --- | --- |
-| pass | 0 |
-| pass (partial) | 19 |
+| pass | 1 |
+| pass (partial) | 20 |
 | fail | 0 |
 | not verifiable | 0 |
-| not yet assessed | 44 |
+| not yet assessed | 42 |
 | **Total** | **63** |
 
 ## Assessed calculators
@@ -64,6 +64,8 @@ The reference values are produced by `scripts/validation/crs_reference.py`, whic
 | geodesic-vincenty | Geodesy & projections | GeographicLib 2.1, WGS 84 ellipsoid | Geoscience Australia example (−37°57′03.72030″, 144°25′29.52440″ to −37°39′10.15610″, 143°55′35.38390″) | distance 54 972.2711392 m; forward azimuth 306.868159203°; reverse 307.173630629° | matches | 5e-4 (distance), 1e-5° (azimuths), 1e-6° (direct coordinates) | the other six ellipsoids | pass (partial) |
 | ellipsoid-params | Geodesy & projections | EPSG:7012 Clarke 1880 (RGS); derived quantities by standard closed forms | latitude 9°04′ | a 6 378 249.145 m; 1/f 293.465; b 6 356 514.86955 m; e² 0.0068035112828; M 6 336 460.393 m; N 6 378 788.012 m | matches | 5e-7 (a, 1/f), 5e-5 (b), 5e-14 (e², e′²), 5e-4 (radii) | the other six ellipsoids; meridian arc | pass (partial) |
 | traverse | Traverse | no published source checked — angular misclosure (n−2)·180°, equal angular correction, Bowditch (compass) rule and transit rule | closed loop A–D: angles 90°00′20″, 89°59′40″, 90°00′30″, 90°00′00″, distances 120.000, 80.020, 120.050, 79.985 m, first bearing 45° | misclosure 30″, correction −7.5″, tolerance ±60″; bearings 45°, 135°00′27.5″, 225°00′05″, 315°00′12.5″; ΣΔN −0.0622 m, ΣΔE −0.0168 m, closing error 0.0644 m, 1:6213 | matches | 0.05″ (angular), 1e-7° (bearings), 5e-5 m (linear), 1e-6 m (coordinates), 2 (ratio) | observed and corrected angle columns; plot; working text | pass (partial) |
+| level-book | Levelling & heights | no published source checked — rise and fall reduction, height of collimation, closing error, adjustment proportional to distance or set-ups | 7-row booking BM1–BM1 with BS/IS/FS and distances, start and known RL 100.000, c = 12 | RLs 99.724, 100.609, 100.979, 99.854, 100.019, 100.005 m; closing error +5.0 mm; allowable ±6.1 mm at K = 0.260 km; corrections −0.769 to −5.000 mm by distance and −1.667 to −5.000 mm by set-ups | matches | 5e-4 m (levels), 0.05 mm (closing error and allowable), 5e-5 m (corrections), 5e-4 m (sketch) | sketch staff positions; working text; CSV export | pass (partial) |
+| curvature-refraction | Levelling & heights | no published source checked — curvature d²/2R with mean Earth radius 6 371 000 m; refraction k × curvature; horizon √(2Rh/(1−k)) | d = 200 m, k = 0.14, h = 1.7 m | curvature 3.139 mm, refraction 0.439 mm, combined 2.700 mm, horizon 5.019 km | matches | 0.005 mm (corrections), 5e-4 km (horizon) | none — every output and the working text are asserted | pass |
 
 ## Not yet assessed
 
@@ -71,8 +73,6 @@ These calculators have not been compared with an independent reference. No claim
 
 | Calculator | Discipline | Status |
 | --- | --- | --- |
-| level-book | Levelling & heights | not yet assessed |
-| curvature-refraction | Levelling & heights | not yet assessed |
 | tape-corrections | Triangles & field | not yet assessed |
 | lsq-levelling | Adjustment & transformation | not yet assessed |
 | lsq-network2d | Adjustment & transformation | not yet assessed |
