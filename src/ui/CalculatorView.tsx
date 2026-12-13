@@ -6,6 +6,10 @@ import { resultToCsv, resultToText } from "./exporters";
 import { download } from "./storage";
 import { editedLine, provenanceLine } from "./importWizardLogic";
 import { catalogueById } from "../catalogue";
+import { buildCalculationRun } from "../domain/provenance";
+import type { CalculationRunRecord } from "../domain/models";
+import type { CurrentProject } from "../storage/currentProject";
+import { APP_VERSION } from "../appVersion";
 import type { ImportedDataset } from "../lib/dataio/types";
 
 interface Props {
@@ -15,27 +19,46 @@ interface Props {
   ctx: Ctx;
   fav: boolean;
   toggleFav: () => void;
+  /** When set, pressing Compute saves a provenance record into this project. */
+  project?: CurrentProject | null;
+  onRunSaved?: (run: CalculationRunRecord) => Promise<void>;
 }
 
-export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }: Props) {
+export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, project, onRunSaved }: Props) {
   const [out, setOut] = useState<{ result?: Result; error?: string }>({});
   const [tab, setTab] = useState<"calc" | "working">("calc");
   const [dirty, setDirty] = useState(false);
   const [imp, setImp] = useState<Field | null>(null);
   const [copied, setCopied] = useState(false);
   const [imported, setImported] = useState<{ dataset: ImportedDataset; fieldKey: string; text: string } | null>(null);
+  const [lastRun, setLastRun] = useState<CalculationRunRecord | null>(null);
+  const [saveError, setSaveError] = useState(false);
 
   const run = useCallback(
-    (v: Values) => {
+    (v: Values, saveToProject = false) => {
       try {
-        setOut({ result: calc.compute(v, ctx) });
+        const result = calc.compute(v, ctx);
+        setOut({ result });
+        if (saveToProject && project && onRunSaved) {
+          const record = buildCalculationRun({
+            projectId: project.projectId,
+            workPackageId: project.workPackageId,
+            calculatorId: calc.id,
+            calculatorVersion: catalogueById(calc.id)?.version ?? 1,
+            inputs: v,
+            result,
+            appVersion: APP_VERSION,
+          });
+          setSaveError(false);
+          void onRunSaved(record).then(() => setLastRun(record)).catch(() => setSaveError(true));
+        }
       } catch (e) {
         const m = e instanceof Error ? e.message : String(e);
         setOut({ error: m.charAt(0).toUpperCase() + m.slice(1) + (/[.!?]$/.test(m) ? "" : ".") });
       }
       setDirty(false);
     },
-    [calc, ctx]
+    [calc, ctx, project, onRunSaved]
   );
 
   // Every calculator opens pre-filled and shows its result immediately.
@@ -105,7 +128,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
       </div>
 
       <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
-        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values); }}>
+        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values, true); }}>
           <h2>Inputs</h2>
           <p className="sub">One record per line. Separate columns with commas, semicolons or tabs, or use Import data…. The example is already loaded.</p>
           <div className="fields">
@@ -155,6 +178,13 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
           </div>
         </form>
 
+        {saveError && <div className="error" role="alert">The result was computed but could not be saved to the project. Export it now if you need a copy.</div>}
+        {lastRun && project && (
+          <p className="hint iw-provenance" role="status">
+            Saved to project “{project.projectName}” · {lastRun.calculatorId} v{lastRun.calculatorVersion} · GeoCalc {lastRun.appVersion} · {new Date(lastRun.createdAt).toLocaleString()}
+            {lastRun.warnings.length > 0 ? " · " + lastRun.warnings.length + " warning(s) recorded" : ""}
+          </p>
+        )}
         {out.error && <div className="error" role="alert">{out.error}</div>}
         {!out.error && !out.result && <div className="note">Enter your data and press Compute.</div>}
         {out.result && !out.error && (

@@ -5,6 +5,9 @@ import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
 import { WorkspaceDialog } from "./ui/WorkspaceDialog";
+import { getCurrentProject, setCurrentProject, type CurrentProject } from "./storage/currentProject";
+import { openStorage } from "./storage/engine";
+import { CalculationRunRepository } from "./storage/repositories";
 import { DEFAULT_SETTINGS, makeCtx, useStored, type Project, type Settings } from "./ui/storage";
 
 const idFromHash = () => {
@@ -27,6 +30,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState<null | "settings" | "projects" | "workspace">(null);
+  const [project, setProject] = useState<CurrentProject | null>(() => getCurrentProject());
   const [rev, setRev] = useState(0);
 
   const calc = byId(currentId) ?? CALCULATORS[0];
@@ -72,6 +76,17 @@ export default function App() {
     ) : null;
   };
 
+  const openProject = (p: { id: string; name: string }, workPackage?: { id: string; name: string }) => {
+    const next: CurrentProject = {
+      projectId: p.id,
+      projectName: p.name,
+      workPackageId: workPackage?.id,
+      workPackageName: workPackage?.name,
+    };
+    setProject(next);
+    setCurrentProject(next);
+  };
+
   const saveProject = (name: string) =>
     setProjects([{ name, saved: new Date().toISOString(), values: all, current: calc.id }, ...projects.filter((p) => p.name !== name)]);
   const loadProject = (p: Project) => {
@@ -90,6 +105,11 @@ export default function App() {
           <input type="search" aria-label="Search calculators and tools" placeholder="Search: bowditch, curve, UTM, RL…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <button className="btn ghost small" onClick={() => setDialog("workspace")}>Workspaces</button>
+        {project && (
+          <button className="btn ghost small" onClick={() => setDialog("workspace")} title="Change the open project">
+            Project: {project.projectName}
+          </button>
+        )}
         <button className="btn ghost small" onClick={() => setDialog("projects")}>Projects</button>
         <button className="btn ghost small" onClick={() => setDialog("settings")}>Settings</button>
       </header>
@@ -132,6 +152,11 @@ export default function App() {
             ctx={ctx}
             fav={favs.includes(calc.id)}
             toggleFav={() => setFavs((f) => (f.includes(calc.id) ? f.filter((x) => x !== calc.id) : [...f, calc.id]))}
+            project={project}
+            onRunSaved={async (record) => {
+              const engine = await openStorage();
+              await new CalculationRunRepository(engine).put(record);
+            }}
           />
         </main>
       </div>
@@ -141,7 +166,7 @@ export default function App() {
         <p className="no-print">Free and open source (MIT). Everything runs in your browser: no account, no server, no tracking. Your inputs stay on this device.</p>
       </footer>
 
-      {dialog === "workspace" && <WorkspaceDialog onClose={() => setDialog(null)} />}
+      {dialog === "workspace" && <WorkspaceDialog onClose={() => setDialog(null)} onOpenProject={openProject} />}
       {dialog === "settings" && <SettingsDialog settings={settings} set={setSettings} onClose={() => setDialog(null)} />}
       {dialog === "projects" && <ProjectsDialog projects={projects} setProjects={setProjects} onSave={saveProject} onLoad={loadProject} onClose={() => setDialog(null)} />}
     </>

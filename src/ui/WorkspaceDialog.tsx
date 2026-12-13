@@ -13,6 +13,8 @@ import { requestPersistence, estimateUsage } from "../storage/persistence";
 
 interface Props {
   onClose: () => void;
+  /** Opens a project (and optionally a work package) in the calculator view. */
+  onOpenProject?: (project: ProjectRecord, workPackage?: WorkPackageRecord) => void;
   /** Test seam: the real app opens IndexedDB. */
   engineFactory?: () => Promise<StorageEngine>;
 }
@@ -23,7 +25,7 @@ const IDLE: SaveState = { status: "idle", message: "" };
  * Local workspace manager. Everything here stays in this browser profile;
  * "Saved locally" never means "backed up".
  */
-export function WorkspaceDialog({ onClose, engineFactory = openStorage }: Props) {
+export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openStorage }: Props) {
   const [engine, setEngine] = useState<StorageEngine | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceRecord[]>([]);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -172,6 +174,7 @@ export function WorkspaceDialog({ onClose, engineFactory = openStorage }: Props)
                   {p.status !== "archived" && (
                     <button className="btn ghost small" onClick={() => archiveProject(p.id)}>Archive</button>
                   )}
+                  <button className="btn small" onClick={() => { onOpenProject?.(p); onClose(); }}>Open</button>
                 </li>
               ))}
             </ul>
@@ -189,6 +192,7 @@ export function WorkspaceDialog({ onClose, engineFactory = openStorage }: Props)
                 <li key={p.id} className="ws-item">
                   <span>{p.name}</span>
                   <span className="badge">{p.discipline || "general"}</span>
+                  <button className="btn small" onClick={() => { onOpenProject?.(projects.find((x) => x.id === projectId)!, p); onClose(); }}>Use</button>
                 </li>
               ))}
             </ul>
