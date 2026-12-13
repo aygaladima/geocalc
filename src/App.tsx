@@ -4,6 +4,7 @@ import { domainGroups, searchCatalogue } from "./catalogue";
 import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
+import { WorkspaceDialog } from "./ui/WorkspaceDialog";
 import { DEFAULT_SETTINGS, makeCtx, useStored, type Project, type Settings } from "./ui/storage";
 
 const idFromHash = () => {
@@ -25,7 +26,7 @@ export default function App() {
   const [currentId, setCurrentId] = useState(() => (byId(idFromHash()) ? idFromHash() : byId(last) ? last : CALCULATORS[0].id));
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
-  const [dialog, setDialog] = useState<null | "settings" | "projects">(null);
+  const [dialog, setDialog] = useState<null | "settings" | "projects" | "workspace">(null);
   const [rev, setRev] = useState(0);
 
   const calc = byId(currentId) ?? CALCULATORS[0];
@@ -88,6 +89,7 @@ export default function App() {
         <div className="search">
           <input type="search" aria-label="Search calculators and tools" placeholder="Search: bowditch, curve, UTM, RL…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
+        <button className="btn ghost small" onClick={() => setDialog("workspace")}>Workspaces</button>
         <button className="btn ghost small" onClick={() => setDialog("projects")}>Projects</button>
         <button className="btn ghost small" onClick={() => setDialog("settings")}>Settings</button>
       </header>
@@ -139,6 +141,7 @@ export default function App() {
         <p className="no-print">Free and open source (MIT). Everything runs in your browser: no account, no server, no tracking. Your inputs stay on this device.</p>
       </footer>
 
+      {dialog === "workspace" && <WorkspaceDialog onClose={() => setDialog(null)} />}
       {dialog === "settings" && <SettingsDialog settings={settings} set={setSettings} onClose={() => setDialog(null)} />}
       {dialog === "projects" && <ProjectsDialog projects={projects} setProjects={setProjects} onSave={saveProject} onLoad={loadProject} onClose={() => setDialog(null)} />}
     </>
