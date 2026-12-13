@@ -26,7 +26,7 @@ Last updated: 2026-12-09.
 
 ## Test state
 
-`tsc` 0 errors · 992/992 tests in 36 files · build 910.07 kB · build 888.60 kB (gzip 360.48 kB) · offline bundle 864 kB self-contained.
+`tsc` 0 errors · 992/992 tests in 36 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
