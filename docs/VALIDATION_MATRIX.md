@@ -35,10 +35,10 @@ The reference values are produced by `scripts/validation/crs_reference.py` (CRS 
 | Verdict | Count |
 | --- | --- |
 | pass | 1 |
-| pass (partial) | 51 |
+| pass (partial) | 62 |
 | fail | 0 |
 | not verifiable | 0 |
-| not yet assessed | 11 |
+| not yet assessed | 0 |
 | **Total** | **63** |
 
 ## Assessed calculators
@@ -97,24 +97,24 @@ The reference values are produced by `scripts/validation/crs_reference.py` (CRS 
 | dredging-volume | Hydrographic surveying | no published source checked — template T(x) = D − max(0, \|x\| − B/2)/s integrated exactly against a piecewise-linear bed, volumes by average end area | 4 sections at 0, 100, 200 and 300 m with 7 soundings each, bottom width 120 m, side slope 4H:1V, design depth 9.5 m, over-depth 0.3 m | required areas 107.206611570, 184.403225806, 249.476190476 and 77.590368981 m²; required volume 52 627.790655807 m³, payable 65 242.895731691 m³ | matches | 5e-9 (areas and volumes) | cross-section plot; note; working text | pass (partial) |
 | hydro-fix | Hydrographic surveying | no published source checked — intersection of two ranging circles (range-range fix) | stations Apapa (539600, 711200) and Tarkwa Bay (545300, 710100), ranges 3640.05 and 3935.73 m | fix (541800.000721798, 708300.006754044), baseline 5805.170109480 m, angle of cut 99°58′07.503″ | matches | 5e-9 (coordinates and distances), 5e-6° (angle of cut) | angle-angle and resection methods; plot; working text | pass (partial) |
 | river-discharge | Hydrographic surveying | no published source checked — mid-section velocity-area method with two-point velocities v = (v0.2 + v0.8)/2 | 25 verticals across a 360 m channel, depths 0 to 8.76 m | total area 2227.650000000 m², discharge 1988.490000000 m³/s, mean velocity 0.892640226 m/s | matches | 5e-9 (area and discharge), 5e-10 (widths and velocities) | mean-section method; one-point velocities; plot; notes; working text | pass (partial) |
+| tape-corrections | Triangles & field | no published source checked — standard corrections as labelled in the calculator: C_t = α(T − T₀)L, C_p = (P − P₀)L/AE, C_s = −n w² l³/(24P²), C_h = −(L − √(L² − h²)), C_sea = −L′H/(R + H) with R = 6 378 000 m | L = 150.000 m at 28 °C, α = 11.5e-6/°C, P = 100 N, P₀ = 50 N, A = 3.0 mm², E = 200 000 N/mm², w = 0.15 N/m, 3 spans, h = 1.250 m, H = 450 m | C_t +0.0138 m, C_p +0.0125 m, C_s −0.0352 m, C_h −0.0052 m, C_sea −0.0106 m, corrected length 149.9754 m | matches | 5e-5 m (values printed at 4 dp) | working text | pass (partial) |
+| transform-2d | Adjustment & transformation | no published source checked — conformal E′ = aE − bN + c, N′ = bE + aN + f and affine E′ = aE + bN + c, N′ = dE + eN + f, both by least squares on centred coordinates | 4 common points in a 100 m square mapped to a 1.5 scale, 30° rotation; 2 points to transform | conformal a 1.299025000, b −0.750060000, c 1000.0030, scale 1.500018651, rotation 30°00′08.046″; affine a 1.299025000, b −0.750065000, c 1000.0033, scale 1.500016151 / 1.500021151, RMSE 0.0025 m | matches | 5e-9 (9-dp parameters and coordinates), 5e-5 m (4-dp translations and residuals), 5e-6° (rotation) | working text | pass (partial) |
+| deed-closure | Cadastral, construction & mining | no published source checked — quadrant bearings to azimuths, plane coordinates, closure by the compass rule (correction proportional to distance), area by the trapezoid rule | 4 calls in Gwarinpa, Abuja (example data) closing on SC 1 (321450, 1003210) | dE +0.009570874 m, dN −0.029329489 m, closing error 0.030851589 m, area 1510.939867233 m², corrected area 1510.236294496 m² | matches | 5e-9 (coordinates, closure and area), 5e-6° (bearings) | parcel plot; working text | pass (partial) |
+| beacon-subdivision | Cadastral, construction & mining | no published source checked — two opposite sides divided into equal parts, new boundaries joining corresponding division points, plot areas by the trapezoid rule | 4-corner parcel at Sabon Gari, Kano (example data) divided into 6 plots | parcel area 12120.000000000 m², plot areas 2019.444444444 … 2020.555555555 m², sum 12120.000000000 m² | matches | 5e-9 (coordinates and areas) | subdivision plot; working text | pass (partial) |
+| tolerance-check | Cadastral, construction & mining | no published source checked — the limits are the numbers typed by the user; the example profile is labelled EXAMPLE, NOT AN OFFICIAL NIGERIAN LIMIT (UNVERIFIED) | profile c_ang 10″, 1:5000, c_lev 12 mm; n = 6, angular misclosure 18″, linear precision 1:7400, K = 6.2 km, levelling misclosure 31 mm | angular limit 24.49″ (passes), linear precision passes, levelling limit 29.88 mm (fails); 2 of 3 tests pass | matches | 0.005 (limits printed at 2 dp) | working text | pass (partial) |
+| weisbach | Cadastral, construction & mining | no published source checked — Weisbach triangle solved by the sine rule, α at the wire opposite the longer side taken as 180° minus the sine-rule value, azimuths carried by the measured angles | c = 3.250 m; surface γ 0°07′15″, a 6.050 m, b 2.800 m, reference azimuth 201°15′00″, angle to wire A 281°58′54″; underground γ 0°07′12″, a 2.450 m, b 5.700 m, angle 2°45′58″ | wire azimuth A→B 123°27′23.771″, surface instrument→wire A 123°13′54.000″, underground instrument→wire A 303°21′58.109″, underground reference line 300°36′00.109″ | matches | 5e-6° (angles), 5e-5 m (offsets at 3 dp) | plan plot; note; working text | pass (partial) |
+| dip-strike | Cadastral, construction & mining | no published source checked — three-point plane by the cross product, apparent dip tan α = tan δ·cos(θ), two apparent dips solved from tan α₁/tan α₂ = cos(θ₁)/cos(θ₂) | three boreholes at different elevations; true dip 32°15′00″ with strike 45°00′00″ and section 90°00′00″; two apparent dips 13°07′30″ at 100° and 14°58′30″ at 215° | strike 27°59′27.550″, true dip 7°30′01.592″, dip direction 117°59′27.550″; apparent dip 24°02′38.740″; from two apparent dips strike 70°00′00.745″ and true dip 25°00′05.058″ | matches | 5e-6° (angles), 5e-10 (grid coordinates and elevations) | plan plots; working text | pass (partial) |
+| deformation | Cadastral, construction & mining | no published source checked — displacement = epoch 2 − epoch 1, σ of a difference = √(σ₁² + σ₂²), 95 % chi-square limits 3.841 / 5.991 / 7.815 for 1 / 2 / 3 df | Kainji Dam crest pillars (example data), 7 points per epoch, σ 0.0015–0.003 m | CP3 displacement (+0.0071, −0.0052, −0.0138) m, horizontal 0.008800568 m, T vertical 10.58, T horizontal 9.68, T 3D 20.26, significant; 2 of 6 points significant | matches | 5e-10 (displacements and σ), 0.005 (T at 2 dp) | vector plot; note; working text | pass (partial) |
+| plumb-check | Cadastral, construction & mining | no published source checked — d = √(dx² + dy²) compared with the tolerance typed by the user (the 1 : 1000 example is an UNVERIFIED placeholder) | Tower B, Victoria Island, Lagos: H = 125 m, dx = +0.030 m, dy = −0.040 m, tolerance 1 : 1000 | resultant 0.0500 m against 0.1250 m allowed; direction of lean 143°07′48.368″ | matches | 5e-5 m (values printed at 4 dp) | plan plot; note; working text | pass (partial) |
+| astro-azimuth | Astronomy (optional) | no published source checked — hour-angle method, H = GHA + λ, sin h = sin φ sin δ + cos φ cos δ cos H, body azimuth from the east/north components, mean and SD (n − 1) of the mark azimuth | Sun observations near Kano (illustrative values, not from a real almanac): φ 12°00′08″, λ 8°35′31″ E, 5 rows | mark azimuth 137°42′10.072″, SD of one row 6.05″, all rows within 3 SD of the mean | matches | 5e-6° (angles), 0.05″ (SD at 2 dp) | direction plot; note; working text | pass (partial) |
+| astro-latitude | Astronomy (optional) | no published source checked — altitude corrected in order (index, refraction, semi-diameter), z = 90° − h, φ = δ + z for upper culmination south of the zenith | Sun lower limb, upper culmination south: reading 67°36′20″, index error 10″, refraction 24″, semi-diameter 16′05″, declination −10°08′18″ | corrected altitude 67°51′51.000″, z 22°08′09.000″, latitude 11°59′51.000″ (11.997500°), north | matches | 5e-7° (angles) | meridian plot; notes; working text | pass (partial) |
 
 ## Not yet assessed
 
-These calculators have not been compared with an independent reference. No claim is made about their correctness. They are assessed in the order: traverse, levelling, least squares, GNSS, then the remaining disciplines.
+None. All 63 calculators now carry a verdict. The assessment order was: CRS and datum (Minna first), traverse, levelling, least squares, GNSS, photogrammetry and remote sensing, hydrography, then cadastral, construction and mining and astronomy.
 
 | Calculator | Discipline | Status |
 | --- | --- | --- |
-| tape-corrections | Triangles & field | not yet assessed |
-| transform-2d | Adjustment & transformation | not yet assessed |
-| deed-closure | Cadastral, construction & mining | not yet assessed |
-| beacon-subdivision | Cadastral, construction & mining | not yet assessed |
-| tolerance-check | Cadastral, construction & mining | not yet assessed |
-| weisbach | Cadastral, construction & mining | not yet assessed |
-| dip-strike | Cadastral, construction & mining | not yet assessed |
-| astro-azimuth | Astronomy (optional) | not yet assessed |
-| deformation | Cadastral, construction & mining | not yet assessed |
-| plumb-check | Cadastral, construction & mining | not yet assessed |
-| astro-latitude | Astronomy (optional) | not yet assessed |
 
 ## Defects found
 
