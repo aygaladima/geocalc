@@ -6,6 +6,7 @@
 // exact EPSG operations used.
 import { describe, expect, it } from "vitest";
 import { byId } from "../src/calculators";
+import { convertPoint } from "../src/lib/crs";
 import { formatAngle } from "../src/lib/angles";
 import type { Ctx, Result, Values } from "../src/calculators/types";
 
@@ -206,5 +207,98 @@ describe("ellipsoid-params", () => {
     expect(Math.abs(num(kv(r, "Radius in the meridian")) - M)).toBeLessThan(5e-4);
     expect(Math.abs(num(kv(r, "Radius in the prime vertical")) - N)).toBeLessThan(5e-4);
     expect(Math.abs(num(kv(r, "Mean radius")) - Math.sqrt(M * N))).toBeLessThan(5e-4);
+  });
+});
+
+describe("crs-convert: EPSG:1754, checked against the EPSG registry", () => {
+  // Reference: pyproj 3.7.2 (PROJ 9.5.1, EPSG dataset v11.022), selecting the
+  // operation "Minna to WGS 84 (3)" by name from EPSG:26392 -> EPSG:4326.
+  // EPSG:1754 is a 7-parameter position-vector transformation valid only in
+  // southern Nigeria: 4.35°E to 9.45°E, 4.22°N to 6.95°N.
+  const inside: [number, number, number, number][] = [
+    [450000, 50000, 4.450262446, 6.512063617],
+    [600000, 200000, 5.809386367, 7.862178977],
+  ];
+  const values = (rows: string) => ({
+    ...byId("crs-convert")!.example,
+    dst: "EPSG:4326",
+    tf: "minna-wgs84-1754",
+    rows,
+  });
+
+  it("matches pyproj inside the area of use", () => {
+    for (const [e, n, lat, lon] of inside) {
+      const r = compute("crs-convert", values(`P, ${e.toFixed(3)}, ${n.toFixed(3)}`));
+      const row = r.blocks.find((b) => b.kind === "table")!.rows[0];
+      expect(Math.abs(num(row[1]) - lat)).toBeLessThan(5e-9); // 8 dp printed
+      expect(Math.abs(num(row[2]) - lon)).toBeLessThan(5e-9);
+    }
+  });
+
+  it("refuses a point west of the area of use", () => {
+    // Lagos, 3.38°E: inside EPSG:1168's area but west of EPSG:1754's 4.35°E limit.
+    const r = () => compute("crs-convert", values("Lagos, 103647.692445, 281900.800544"));
+    expect(r).toThrow(/EPSG:1754/);
+    expect(r).toThrow(/outside that area/);
+  });
+
+  it("refuses a point north of the area of use", () => {
+    const r = () => compute("crs-convert", values("North, 400000.000, 700000.000"));
+    expect(r).toThrow(/EPSG:1754/);
+  });
+
+  it("applies the same restriction when converting from WGS 84", () => {
+    const r = () =>
+      compute("crs-convert", {
+        ...byId("crs-convert")!.example,
+        src: "EPSG:4326",
+        dst: "EPSG:26392",
+        tf: "minna-wgs84-1754",
+        rows: "Outside, 20.000000, 0.000000",
+      });
+    expect(r).toThrow(/EPSG:1754/);
+  });
+
+  it("converts from WGS 84 inside the area of use", () => {
+    const r = compute("crs-convert", {
+      ...byId("crs-convert")!.example,
+      src: "EPSG:4326",
+      dst: "EPSG:26392",
+      tf: "minna-wgs84-1754",
+      rows: "Inside, 4.450000, 6.510000",
+    });
+    const row = r.blocks.find((b) => b.kind === "table")!.rows[0];
+    // The projected values differ from pyproj by up to 0.02 mm because the
+    // inverse Helmert and the geodetic conversion are iterative in both
+    // implementations; 0.1 mm is five times that and 10 000 times smaller than
+    // the 5 m accuracy of the operation itself.
+    expect(Math.abs(num(row[1]) - 449770.808704784)).toBeLessThan(1e-4);
+    expect(Math.abs(num(row[2]) - 49971.58772349)).toBeLessThan(1e-4);
+    // The datum shift itself, before projection, agrees to better than 0.1 mm.
+    const direct = convertPoint("EPSG:4326", "EPSG:26392", "helmert", { lat: 4.45, lon: 6.51 }, "minna-wgs84-1754");
+    expect(Math.abs(direct.geo.lat - 4.449366751468271)).toBeLessThan(1e-9);
+    expect(Math.abs(direct.geo.lon - 6.51065174351428)).toBeLessThan(1e-9);
+  });
+
+  it("states the registry accuracy and area for both transformations", () => {
+    const r1754 = compute("crs-convert", values("P, 450000.000, 50000.000"));
+    expect(kv(r1754, "Accuracy / area of use")).toContain("5 m (accuracy of the operation in the EPSG registry)");
+    expect(kv(r1754, "Accuracy / area of use")).toContain("Nigeria - onshore south (4.35°E to 9.45°E, 4.22°N to 6.95°N)");
+    expect(kv(r1754, "Parameters")).toContain("rx = 1.875″");
+    expect(kv(r1754, "Parameters")).toContain("scale = 0.032 ppm");
+    const r1168 = compute("crs-convert");
+    expect(kv(r1168, "Accuracy / area of use")).toContain("15 m (accuracy of the operation in the EPSG registry)");
+    expect(kv(r1168, "Accuracy / area of use")).toContain("Nigeria - onshore and offshore");
+  });
+
+  it("refuses EPSG:1168 outside Nigeria as well", () => {
+    const r = () =>
+      compute("crs-convert", {
+        ...byId("crs-convert")!.example,
+        src: "EPSG:4326",
+        dst: "EPSG:26391",
+        rows: "Europe, 48.000000, 2.000000",
+      });
+    expect(r).toThrow(/EPSG:1168/);
   });
 });

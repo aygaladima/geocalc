@@ -17,6 +17,8 @@ export interface TransformDef {
   accuracyM: number;
   accuracyNote: string;
   areaOfUse: string;
+  /** EPSG area of use as (west, south, east, north) in degrees, when the registry gives one. */
+  bbox?: [number, number, number, number];
   source: string;
   retrieved: string;
   status: Status;
@@ -30,9 +32,10 @@ export const TRANSFORMS: Record<string, TransformDef> = {
     method: "geocentric",
     params: { tx: -92, ty: -93, tz: 122, rx: 0, ry: 0, rz: 0, ppm: 0, convention: "position-vector" },
     accuracyM: 15,
-    accuracyNote: "about 15 m (accuracy figure from a secondary summary of the EPSG dataset, not read from the registry itself)",
-    areaOfUse: "Nigeria (whole country)",
-    source: "EPSG dataset: towgs84=-92,-93,122 as published for EPSG:26331, 26332, 26391 and 26392 (epsg.io)",
+    accuracyNote: "15 m (accuracy of the operation in the EPSG registry)",
+    areaOfUse: "Nigeria - onshore and offshore (2.66°E to 14.65°E, 1.92°N to 13.90°N)",
+    bbox: [2.66, 1.92, 14.65, 13.9],
+    source: "EPSG registry: EPSG:1168, method 9603 Geocentric translations, operation version DMA-Nga (EPSG dataset v11.022, PROJ 9.5.1)",
     retrieved: RETRIEVED,
     status: "VERIFIED",
   },
@@ -43,11 +46,12 @@ export const TRANSFORMS: Record<string, TransformDef> = {
     method: "helmert",
     params: { tx: -111.92, ty: -87.85, tz: 114.5, rx: 1.875, ry: 0.202, rz: 0.219, ppm: 0.032, convention: "position-vector" },
     accuracyM: 5,
-    accuracyNote: "about 5 m (secondary source)",
-    areaOfUse: "Nigeria onshore, south of about 9.45°E limit (secondary source)",
-    source: "Transcribed by a third party from the EPSG dataset; NOT checked against the registry in this build",
+    accuracyNote: "5 m (accuracy of the operation in the EPSG registry)",
+    areaOfUse: "Nigeria - onshore south (4.35°E to 9.45°E, 4.22°N to 6.95°N)",
+    bbox: [4.35, 4.22, 9.45, 6.95],
+    source: "EPSG registry: EPSG:1754, method 9606 Position Vector transformation, operation version SHL-Nga S (EPSG dataset v11.022, PROJ 9.5.1)",
     retrieved: RETRIEVED,
-    status: "UNVERIFIED",
+    status: "VERIFIED",
   },
 };
 
@@ -98,6 +102,20 @@ export interface GeoPoint { lat: number; lon: number; h: number }
 
 export type ShiftMethod = "geocentric" | "molodensky" | "helmert";
 
+/** Refuse a transformation outside the area the EPSG registry defines it for. */
+function checkAreaOfUse(t: TransformDef, p: GeoPoint): void {
+  if (!t.bbox) return;
+  const [west, south, east, north] = t.bbox;
+  if (p.lon < west || p.lon > east || p.lat < south || p.lat > north) {
+    throw new UserError(
+      `${t.name} [${t.epsg}] is defined only for ${t.areaOfUse}. ` +
+        `The point ${p.lat.toFixed(6)}° N, ${p.lon.toFixed(6)}° E is outside that area, ` +
+        `so the transformation was not applied. Use a transformation that covers the point ` +
+        `(EPSG:1168 covers all of Nigeria).`
+    );
+  }
+}
+
 /** Datum shift between two datums through WGS 84, using the chosen transformation definitions. */
 export function shiftDatum(
   from: DatumDef, to: DatumDef, p: GeoPoint, method: ShiftMethod,
@@ -112,6 +130,7 @@ export function shiftDatum(
   // source -> WGS84
   if (from.toWgs84) {
     const t = pick(from)!;
+    checkAreaOfUse(t, cur);
     if (method === "molodensky" && t.method === "geocentric") {
       const r = molodensky(curEll, ELLIPSOIDS.wgs84, t.params.tx, t.params.ty, t.params.tz, cur.lat, cur.lon, cur.h);
       cur = r;
@@ -131,6 +150,7 @@ export function shiftDatum(
       const xyz = helmertInverse(t.params, geodeticToEcef(curEll, cur.lat, cur.lon, cur.h));
       cur = ecefToGeodetic(toEll, xyz);
     }
+    checkAreaOfUse(t, cur);
   }
   return cur;
 }
