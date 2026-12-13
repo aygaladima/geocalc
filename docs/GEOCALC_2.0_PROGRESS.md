@@ -11,7 +11,7 @@ Last updated: 2026-12-13.
 | 2 Typed architecture | **Done** | Tool and workflow definitions, cross-kind validation, 6 new tests |
 | 3 Workspace data foundation | **Partly done** | Engine, repositories, workspace UI and legacy migration exist; migration and failure paths tested with fake-indexeddb, but real-browser reload is still unverified |
 | 4 Project integration and provenance | **Partly done** | Runs saved with provenance when a project is open; dataset links, CRS overrides and activity history still to do |
-| 5 Portable packages | Not started | |
+| 5 Portable packages | **Started** | Project backup export/import done: one JSON file, validated before any write, never overwrites (a taken id gets a new one and its children are re-pointed). Format in docs/PROJECT_FORMAT.md. |
 | 6 Scientific verification | Not started | |
 | 7 Workflows, reports, knowledge | Not started | |
 | 8 PWA/offline/accessibility | Not started | |
@@ -32,13 +32,15 @@ Last updated: 2026-12-13.
 
 ## Test state
 
-`tsc` 0 errors · 1200/1200 tests in 47 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1211/1211 tests in 48 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
 Steps 1–4 of the 2026-12-13 request are done. Step 5 could not be run as asked: this sandbox has no browser binary and no browser automation, so a real-browser test of saved projects, reload and offline is impossible here. `docs/PROJECT_BROWSER_TEST.md` gives the manual checklist (saved inputs, workspace and project records, reload, offline, install) and states plainly what was checked without a browser and what that does not prove. Step 6 is next: resume Phases 5–9 with project export/import first.
 
 The built app is served for the checklist with `npx vite preview --port 4173` (the single-file build, so the service worker can register). `vite.config.ts` now sets `preview.allowedHosts` so the proxied preview host is accepted; this affects the preview server only, not the published build.
+
+Step 6 has started with its first item, project export/import: `src/storage/package.ts` writes and reads one JSON backup file, `docs/PROJECT_FORMAT.md` describes the format and the import rules, and the Workspaces dialog has Export backup file and Import backup file…. Next in Phase 5: per-project export (a single project instead of the whole store), and the remaining portable-package items in the plan.
 
 Still open from the validation work: the matrix rows that remain pass (partial) name the outputs not yet asserted (mostly CSV export, working text and plots). The Wolf & Ghilani level-net example and the Klobuchar worked example were not accessible as pages and are not used.
 

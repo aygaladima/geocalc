@@ -69,6 +69,70 @@ describe("workspace dialog", () => {
     expect(host.textContent).toContain("held in memory for this session only");
   });
 
+  it("imports a backup file and refuses one that is not a package", async () => {
+    const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
+    await waitFor(host, "My Workspace");
+
+    // A file that is not a package.
+    await act(async () => {
+      const input = host.querySelector<HTMLInputElement>('input[aria-label="Backup file to import"]')!;
+      const file = new File(["not a package"], "backup.json", { type: "application/json" });
+      Object.defineProperty(input, "files", { value: [file], configurable: true });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await waitFor(host, "Not imported:");
+
+    // A real package with one workspace in it.
+    const pkg = {
+      format: "geocalc-package",
+      version: 1,
+      exportedAt: "2026-12-13T09:00:00.000Z",
+      appVersion: "2.0.0",
+      workspaces: [{ schemaVersion: 2, kind: "workspace", id: "ws-imported", name: "Restored office", archived: false, createdAt: "2026-12-13T09:00:00.000Z", updatedAt: "2026-12-13T09:00:00.000Z" }],
+      projects: [],
+      workPackages: [],
+      datasets: [],
+      calculationRuns: [],
+    };
+    await act(async () => {
+      const input = host.querySelector<HTMLInputElement>('input[aria-label="Backup file to import"]')!;
+      const file = new File([JSON.stringify(pkg)], "backup.json", { type: "application/json" });
+      Object.defineProperty(input, "files", { value: [file], configurable: true });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await waitFor(host, "Imported 1 records");
+    await waitFor(host, "Restored office");
+  });
+
+  it("offers a backup file for export", async () => {
+    const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
+    await waitFor(host, "My Workspace");
+    const createObjectURL = (globalThis.URL as unknown as { createObjectURL?: (b: Blob) => string }).createObjectURL;
+    const revokeObjectURL = (globalThis.URL as unknown as { revokeObjectURL?: (u: string) => void }).revokeObjectURL;
+    let downloaded = "";
+    (globalThis.URL as unknown as { createObjectURL: (b: Blob) => string }).createObjectURL = (b: Blob) => {
+      downloaded = "blob";
+      return "blob:geocalc-test";
+    };
+    (globalThis.URL as unknown as { revokeObjectURL: (u: string) => void }).revokeObjectURL = () => undefined;
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      downloaded = this.download;
+    };
+    try {
+      await act(async () => {
+        const button = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === "Export backup file")!;
+        button.click();
+      });
+      await waitFor(host, "Exported 1 records");
+      expect(downloaded).toMatch(/^geocalc-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    } finally {
+      HTMLAnchorElement.prototype.click = click;
+      if (createObjectURL) (globalThis.URL as unknown as { createObjectURL: (b: Blob) => string }).createObjectURL = createObjectURL;
+      if (revokeObjectURL) (globalThis.URL as unknown as { revokeObjectURL: (u: string) => void }).revokeObjectURL = revokeObjectURL;
+    }
+  });
+
   it("archives a workspace without deleting it", async () => {
     const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
     await waitFor(host, "My Workspace");

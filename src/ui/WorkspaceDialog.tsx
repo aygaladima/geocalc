@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
 import type { ProjectRecord, WorkPackageRecord, WorkspaceRecord } from "../domain/models";
 import {
@@ -10,6 +10,9 @@ import {
 } from "../storage/repositories";
 import { createMemoryEngine, openStorage, type StorageEngine } from "../storage/engine";
 import { requestPersistence, estimateUsage } from "../storage/persistence";
+import { buildPackage, importPackage, parsePackageText, serialisePackage } from "../storage/package";
+import { download } from "./storage";
+import { APP_VERSION } from "../appVersion";
 
 interface Props {
   onClose: () => void;
@@ -39,6 +42,8 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
   const [error, setError] = useState("");
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
   const [persistent, setPersistent] = useState<boolean | null>(null);
+  const [backupMessage, setBackupMessage] = useState("");
+  const fileInput = useRef<HTMLInputElement | null>(null);
 
   const reload = useCallback(async (eng: StorageEngine, wsId?: string, prId?: string) => {
     const wsRepo = new WorkspaceRepository(eng);
@@ -109,6 +114,45 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
       setNewPackage("");
       await reload(eng, workspaceId, projectId);
     });
+
+  const exportBackup = () =>
+    guard("backup", async (eng) => {
+      const pkg = await buildPackage(eng, APP_VERSION);
+      const name = `geocalc-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      download(name, serialisePackage(pkg), "application/json");
+      const total = pkg.workspaces.length + pkg.projects.length + pkg.workPackages.length + pkg.datasets.length + pkg.calculationRuns.length;
+      setBackupMessage(`Exported ${total} records to ${name}. Keep that file somewhere safe: this browser is not a backup.`);
+    });
+
+  const importBackup = async (file: File | undefined) => {
+    if (!file || !engine) return;
+    setError("");
+    setBackupMessage("");
+    try {
+      const text = await file.text();
+      const parsed = parsePackageText(text);
+      if (!parsed.ok) {
+        setBackupMessage(`Not imported: ${parsed.error}`);
+        return;
+      }
+      const report = await importPackage(engine, parsed.pkg);
+      if (!report.ok) {
+        setBackupMessage(`Not imported: ${report.error ?? "the package could not be written"}`);
+        return;
+      }
+      const n = Object.values(report.imported).reduce((a, b) => a + b, 0);
+      setBackupMessage(
+        `Imported ${n} records` +
+          (report.remapped ? `; ${report.remapped} were given a new id because that id was already in use here, so nothing was overwritten` : "") +
+          (report.skippedIdentical ? `; ${report.skippedIdentical} were already here and were left alone` : "") +
+          ".",
+      );
+      await reload(engine, workspaceId, projectId);
+      setUsage(await estimateUsage());
+    } catch (e) {
+      setBackupMessage(`Not imported: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
 
   const archiveWorkspace = (id: string) =>
     guard("workspace", async (eng) => {
@@ -196,6 +240,28 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section aria-labelledby="backup-heading">
+            <h2 id="backup-heading">Backup</h2>
+            <p className="hint">
+              A backup is one file with every workspace, project, work package, data set and calculation run in this
+              browser. Importing it never overwrites what is already here: a record whose id is taken is added under a
+              new id.
+            </p>
+            <div className="row">
+              <button className="btn" onClick={exportBackup}>Export backup file</button>
+              <button className="btn ghost" onClick={() => fileInput.current?.click()}>Import backup file…</button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".json,application/json"
+                aria-label="Backup file to import"
+                style={{ display: "none" }}
+                onChange={(e) => { void importBackup(e.target.files?.[0]); e.target.value = ""; }}
+              />
+            </div>
+            {backupMessage && <p className="hint" role="status" aria-live="polite">{backupMessage}</p>}
           </section>
 
           <p className="hint" role="status" aria-live="polite">
