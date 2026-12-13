@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { isProject } from "./storage";
 import type { Settings, Project } from "./storage";
 import { download } from "./storage";
 import { Modal } from "./Modal";
@@ -81,9 +82,13 @@ export function ProjectsDialog({ projects, setProjects, onSave, onLoad, onClose 
   const fileRef = useRef<HTMLInputElement>(null);
   const importFile = async (f: File | undefined) => {
     if (!f) return;
+    if (f.size > 5 * 1024 * 1024) {
+      setMsg("That file is larger than 5 MB, so it is not a GeoCalc project.");
+      return;
+    }
     try {
-      const p = JSON.parse(await f.text()) as Project;
-      if (!p || typeof p.name !== "string" || typeof p.values !== "object") throw new Error("bad");
+      const p = JSON.parse(await f.text()) as unknown;
+      if (!isProject(p)) throw new Error("bad");
       setProjects([p, ...projects.filter((x) => x.name !== p.name)]);
       setMsg(`Imported "${p.name}".`);
     } catch {

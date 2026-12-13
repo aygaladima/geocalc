@@ -75,6 +75,10 @@ export function DataImportDialog({ roles, onApply, onClose, title, bare, initial
 
   const loadFile = async (file: File | undefined) => {
     if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setFileError('"' + file.name + '" is larger than 25 MB, which is too large to import safely.');
+      return;
+    }
     try {
       const value = await file.text();
       setText(value.replace(/^\uFEFF/, ""));

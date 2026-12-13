@@ -5,7 +5,14 @@ import { CalculatorView } from "./ui/CalculatorView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
 import { DEFAULT_SETTINGS, makeCtx, useStored, type Project, type Settings } from "./ui/storage";
 
-const idFromHash = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+const idFromHash = () => {
+  try {
+    return decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  } catch {
+    // A malformed hash (bad percent-encoding) must not crash the app.
+    return "";
+  }
+};
 
 export default function App() {
   const [settings, setSettings] = useStored<Settings>("sc.settings", DEFAULT_SETTINGS, true);
