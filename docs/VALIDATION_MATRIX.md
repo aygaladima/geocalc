@@ -19,7 +19,7 @@ Independent validation of every GeoCalc calculator, one row per calculator.
 | PROJ | 9.5.1 |
 | GeographicLib | 2.1 |
 
-The reference values are produced by `scripts/validation/crs_reference.py`, which does not import GeoCalc. Re-run it to reproduce every number in the CRS and geodesic rows.
+The reference values are produced by `scripts/validation/crs_reference.py` (CRS and geodesic rows) and `scripts/validation/lsq_reference.py` (least-squares rows). Neither imports GeoCalc. Re-run them to reproduce every number in those rows.
 
 ## Minna transformations: exact operations used
 
@@ -35,10 +35,10 @@ The reference values are produced by `scripts/validation/crs_reference.py`, whic
 | Verdict | Count |
 | --- | --- |
 | pass | 1 |
-| pass (partial) | 20 |
+| pass (partial) | 22 |
 | fail | 0 |
 | not verifiable | 0 |
-| not yet assessed | 42 |
+| not yet assessed | 40 |
 | **Total** | **63** |
 
 ## Assessed calculators
@@ -66,6 +66,8 @@ The reference values are produced by `scripts/validation/crs_reference.py`, whic
 | traverse | Traverse | no published source checked — angular misclosure (n−2)·180°, equal angular correction, Bowditch (compass) rule and transit rule | closed loop A–D: angles 90°00′20″, 89°59′40″, 90°00′30″, 90°00′00″, distances 120.000, 80.020, 120.050, 79.985 m, first bearing 45° | misclosure 30″, correction −7.5″, tolerance ±60″; bearings 45°, 135°00′27.5″, 225°00′05″, 315°00′12.5″; ΣΔN −0.0622 m, ΣΔE −0.0168 m, closing error 0.0644 m, 1:6213 | matches | 0.05″ (angular), 1e-7° (bearings), 5e-5 m (linear), 1e-6 m (coordinates), 2 (ratio) | observed and corrected angle columns; plot; working text | pass (partial) |
 | level-book | Levelling & heights | no published source checked — rise and fall reduction, height of collimation, closing error, adjustment proportional to distance or set-ups | 7-row booking BM1–BM1 with BS/IS/FS and distances, start and known RL 100.000, c = 12 | RLs 99.724, 100.609, 100.979, 99.854, 100.019, 100.005 m; closing error +5.0 mm; allowable ±6.1 mm at K = 0.260 km; corrections −0.769 to −5.000 mm by distance and −1.667 to −5.000 mm by set-ups | matches | 5e-4 m (levels), 0.05 mm (closing error and allowable), 5e-5 m (corrections), 5e-4 m (sketch) | sketch staff positions; working text; CSV export | pass (partial) |
 | curvature-refraction | Levelling & heights | no published source checked — curvature d²/2R with mean Earth radius 6 371 000 m; refraction k × curvature; horizon √(2Rh/(1−k)) | d = 200 m, k = 0.14, h = 1.7 m | curvature 3.139 mm, refraction 0.439 mm, combined 2.700 mm, horizon 5.019 km | matches | 0.005 mm (corrections), 5e-4 km (horizon) | none — every output and the working text are asserted | pass |
+| lsq-levelling | Adjustment & transformation | no published source checked — observation equations h_to − h_from = Δh + v, weights 1/σ² with σ² = σ₀² × distance (km); solved independently in scripts/validation/lsq_reference.py | 5 height differences over lines 650–1200 m, one fixed benchmark at 100.000 m, σ = 10 mm per √km | heights A 101.2487, B 100.7665, C 102.8692 m; σ 5.97, 7.37, 6.38 mm; s₀² 0.646; vᵀPv 1.293; residuals −5.26 to −7.50 mm | matches | 5e-5 m (heights and adjusted Δh), 0.005 mm (σ and residuals), 5e-4 (variance factor, redundancy and chi-square bounds) | working text; data-snooping note | pass (partial) |
+| lsq-network2d | Adjustment & transformation | no published source checked — linearised distance and azimuth observation equations, weights 1/σ², iterated to below 1 nm; solved independently in scripts/validation/lsq_reference.py | fixed A(1000, 1000) and B(1200, 1000); 4 distances and 2 azimuths with σ = 5 mm and 5″ | P (1100.004555186, 1150.000582211), Q (1280.001942768, 1160.002830336); σE/σN 0.0011/0.0010 and 0.0017/0.0012 m; s₀ 0.283; vᵀPv 0.160; residuals −0.43 to 1.52 mm and −0.12 to 1.21″ | matches | 1e-9 m (coordinates), 5e-5 m (σ and ellipse axes), 1e-6° (ellipse azimuth), 0.005 (residuals), 5e-4 (redundancy and s₀) | network plot; working text | pass (partial) |
 
 ## Not yet assessed
 
@@ -74,8 +76,6 @@ These calculators have not been compared with an independent reference. No claim
 | Calculator | Discipline | Status |
 | --- | --- | --- |
 | tape-corrections | Triangles & field | not yet assessed |
-| lsq-levelling | Adjustment & transformation | not yet assessed |
-| lsq-network2d | Adjustment & transformation | not yet assessed |
 | transform-2d | Adjustment & transformation | not yet assessed |
 | uav-flight-plan | Photogrammetry, UAV & remote sensing | not yet assessed |
 | photo-scale-relief | Photogrammetry, UAV & remote sensing | not yet assessed |
