@@ -1,0 +1,87 @@
+# GeoCalc 2.0 — Implementation Plan
+
+Phases follow the master prompt. Each phase lists tasks, the gate that must pass before moving on, and its current status. Status is updated in `GEOCALC_2.0_PROGRESS.md`.
+
+## Phase 0 — Baseline audit and safety — DONE
+- [x] Confirm repository, branch, HEAD, working tree.
+- [x] Fetch remote branches; inspect `origin/main`.
+- [x] Preserve uncommitted work (stash → fast-forward → re-apply).
+- [x] Read entry points, registry, libraries, import pipeline, storage, PWA, bundle, CI.
+- [x] Run baseline checks and record them.
+- [x] Inventory every calculator (63 in 14 groups) and trace tests.
+- [x] Write baseline, architecture, plan, decisions, progress and verification-policy documents.
+- Gate: architecture and baseline failures can be explained without guessing. **Met** — no baseline failures; 927/927 tests.
+
+## Phase 1 — Feature inventory, taxonomy and navigation
+- [ ] Generate the catalogue from `CALCULATORS` with domain, discipline, keywords and statuses.
+- [ ] Add catalogue invariants test (no missing, no duplicate, no orphan).
+- [ ] Add the four-domain navigation with collapsible groups; Core Surveying open by default.
+- [ ] Add global search over calculators, tools, workflows and knowledge; synonyms (`RL`, `UTM`, `bowditch`).
+- [ ] Keep favourites and recents working for the new kinds.
+- [ ] Verify every one of the 63 calculators is reachable.
+- Gate: registry/catalogue tests pass; no working feature disappears.
+
+## Phase 2 — Type-safe calculator/tool/workflow architecture
+- [ ] Add `ItemKind` discriminated union and metadata types.
+- [ ] Add tool and workflow interfaces; keep the `Calculator` contract unchanged.
+- [ ] Validate metadata at build/test time (duplicate ids, missing fields).
+- [ ] Keep maths free of React/DOM (test by import boundary).
+- Gate: all calculators compute as before; typecheck passes.
+
+## Phase 3 — Workspace and project data foundation
+- [ ] IndexedDB schema v1 and repositories.
+- [ ] Default workspace; workspace and project CRUD.
+- [ ] Work packages; links to datasets and calculations.
+- [ ] Debounced autosave, transactions, truthful save state, quota handling.
+- [ ] Persistence request and usage display where supported.
+- [ ] Migrations with fixtures.
+- Gate: data survives reload and offline use; failure cases lose nothing.
+
+## Phase 4 — Project integration and provenance
+- [ ] Link imports, calculations, checks and reports to projects.
+- [ ] Calculation-run snapshots with input, method, units, CRS and app version.
+- [ ] Project-level units/CRS with per-calculation override.
+- [ ] Activity history (local only).
+- [ ] Standalone calculator use remains possible without a project.
+- Gate: a sample project can be created, processed, saved, reopened and audited.
+
+## Phase 5 — Portable packages
+- [ ] `.geocalc` export/import with manifest and checksums.
+- [ ] Workspace backup package.
+- [ ] Path, size, duplicate and malformed-JSON validation.
+- [ ] Conflict handling (new project, copy, replace-with-backup).
+- [ ] Round-trip, corruption and malicious-archive tests.
+- [ ] `docs/PROJECT_FORMAT.md`.
+- Gate: export → clean database → import restores equivalent data.
+
+## Phase 6 — Scientific verification and data quality
+- [ ] Audit every formula, constant and CRS transformation against sources.
+- [ ] Independent reference fixtures per module.
+- [ ] Edge-case and error-path tests (bearings at 0/90/180/360, SSA, collinear, singular networks).
+- [ ] Deterministic data-quality rules with severity and remedy.
+- [ ] Provenance visible in the UI.
+- Gate: no known high-severity mathematical or status misrepresentation; uncertainty documented.
+
+## Phase 7 — Workflows, reports and knowledge
+- [ ] Workflow framework reusing calculators (traverse, levelling, GNSS, total station, setting out).
+- [ ] Persisted workflow state and safe resume.
+- [ ] Local report generation with provenance and disclaimer; CSV/JSON exports.
+- [ ] Knowledge pages with purpose, inputs, assumptions, formulae, worked example, references.
+- Gate: selected workflows complete end to end with tests and reports.
+
+## Phase 8 — PWA, offline, performance and accessibility
+- [ ] Manifest/service-worker review and update notice.
+- [ ] `/geocalc/` base-path verification.
+- [ ] Cache invalidation and data-survival tests.
+- [ ] Offline acceptance tests; document the tested matrix and limits.
+- [ ] Responsive and keyboard review at 360 px; contrast and focus.
+- Gate: offline tests pass; no project data lost on update.
+
+## Phase 9 — Documentation, QA and handoff
+- [ ] Synchronise README, catalogue, docs and progress.
+- [ ] Add `test`, `typecheck`, `build`, `bundle` scripts (no dependency changes).
+- [ ] Three review passes (correctness, architecture/safety, UX/regression) recorded.
+- [ ] Final tests, build, bundle and secret scan.
+- [ ] Push branch; open a draft PR if authorised; do not merge.
+- [ ] Handoff report with branch ZIP URL.
+- Gate: branch ready for owner review; no production deployment.
