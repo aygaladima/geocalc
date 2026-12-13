@@ -17,6 +17,7 @@ Last updated: 2026-12-13.
 | 8 PWA/offline/accessibility | Not started | |
 | 9 Documentation, QA, handoff | Not started | |
 | Validation matrix | **Done** | All 63 calculators assessed: 1 pass, 62 pass (partial), 0 fail, 0 not verifiable; see docs/VALIDATION_MATRIX.md |
+| Saved projects in a real browser | **Not done — manual checklist** | No browser in this environment; see docs/PROJECT_BROWSER_TEST.md |
 
 ## Completed
 
@@ -35,7 +36,9 @@ Last updated: 2026-12-13.
 
 ## Resume point
 
-Steps 1–4 of the 2026-12-13 request are done. Step 5 is next: test saved projects in a real browser, including reload and offline, or provide a short manual checklist if that is not possible here. Step 6 then resumes Phases 5–9 with project export/import first.
+Steps 1–4 of the 2026-12-13 request are done. Step 5 could not be run as asked: this sandbox has no browser binary and no browser automation, so a real-browser test of saved projects, reload and offline is impossible here. `docs/PROJECT_BROWSER_TEST.md` gives the manual checklist (saved inputs, workspace and project records, reload, offline, install) and states plainly what was checked without a browser and what that does not prove. Step 6 is next: resume Phases 5–9 with project export/import first.
+
+The built app is served for the checklist with `npx vite preview --port 4173` (the single-file build, so the service worker can register). `vite.config.ts` now sets `preview.allowedHosts` so the proxied preview host is accepted; this affects the preview server only, not the published build.
 
 Still open from the validation work: the matrix rows that remain pass (partial) name the outputs not yet asserted (mostly CSV export, working text and plots). The Wolf & Ghilani level-net example and the Klobuchar worked example were not accessible as pages and are not used.
 
