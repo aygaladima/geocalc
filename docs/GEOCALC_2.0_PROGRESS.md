@@ -16,7 +16,7 @@ Last updated: 2026-12-09.
 | 7 Workflows, reports, knowledge | Not started | |
 | 8 PWA/offline/accessibility | Not started | |
 | 9 Documentation, QA, handoff | Not started | |
-| Validation matrix | **In progress** | 14 of 63 verified (9 pass, 5 pass with partial modes); 49 not yet assessed; see docs/VALIDATION_MATRIX.md |
+| Validation matrix | **Done** | All 63 calculators assessed: 1 pass, 62 pass (partial), 0 fail, 0 not verifiable; see docs/VALIDATION_MATRIX.md |
 
 ## Completed
 
@@ -26,11 +26,11 @@ Last updated: 2026-12-09.
 
 ## Test state
 
-`tsc` 0 errors · 992/992 tests in 36 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1141/1141 tests in 44 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
-Validate all 63 calculators against independent references, one discipline at a time, recording every row in docs/VALIDATION_MATRIX.md. Feature work is paused until this is done.
+The validation matrix is complete (63 of 63 assessed, 0 fail). Every row is pass or pass (partial): the partial rows name the modes and outputs that are not yet asserted, so the next validation step is to close those gaps. Feature work (Phases 3–9) can resume from the plan.
 
 ## Blockers
 
