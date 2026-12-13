@@ -35,10 +35,10 @@ The reference values are produced by `scripts/validation/crs_reference.py`, whic
 | Verdict | Count |
 | --- | --- |
 | pass | 0 |
-| pass (partial) | 18 |
+| pass (partial) | 19 |
 | fail | 0 |
 | not verifiable | 0 |
-| not yet assessed | 45 |
+| not yet assessed | 44 |
 | **Total** | **63** |
 
 ## Assessed calculators
@@ -63,6 +63,7 @@ The reference values are produced by `scripts/validation/crs_reference.py`, whic
 | utm-wgs84 | Geodesy & projections | pyproj 3.7.2 (PROJ 9.5.1), EPSG:32631/32632/32633 | 10 Nigerian cities from WGS 84 geographic | pyproj eastings and northings for every point | matches | 1e-6 (all) | UTM→lat/lon mode; southern hemisphere; convergence and scale columns | pass (partial) |
 | geodesic-vincenty | Geodesy & projections | GeographicLib 2.1, WGS 84 ellipsoid | Geoscience Australia example (−37°57′03.72030″, 144°25′29.52440″ to −37°39′10.15610″, 143°55′35.38390″) | distance 54 972.2711392 m; forward azimuth 306.868159203°; reverse 307.173630629° | matches | 5e-4 (distance), 1e-5° (azimuths), 1e-6° (direct coordinates) | the other six ellipsoids | pass (partial) |
 | ellipsoid-params | Geodesy & projections | EPSG:7012 Clarke 1880 (RGS); derived quantities by standard closed forms | latitude 9°04′ | a 6 378 249.145 m; 1/f 293.465; b 6 356 514.86955 m; e² 0.0068035112828; M 6 336 460.393 m; N 6 378 788.012 m | matches | 5e-7 (a, 1/f), 5e-5 (b), 5e-14 (e², e′²), 5e-4 (radii) | the other six ellipsoids; meridian arc | pass (partial) |
+| traverse | Traverse | no published source checked — angular misclosure (n−2)·180°, equal angular correction, Bowditch (compass) rule and transit rule | closed loop A–D: angles 90°00′20″, 89°59′40″, 90°00′30″, 90°00′00″, distances 120.000, 80.020, 120.050, 79.985 m, first bearing 45° | misclosure 30″, correction −7.5″, tolerance ±60″; bearings 45°, 135°00′27.5″, 225°00′05″, 315°00′12.5″; ΣΔN −0.0622 m, ΣΔE −0.0168 m, closing error 0.0644 m, 1:6213 | matches | 0.05″ (angular), 1e-7° (bearings), 5e-5 m (linear), 1e-6 m (coordinates), 2 (ratio) | observed and corrected angle columns; plot; working text | pass (partial) |
 
 ## Not yet assessed
 
@@ -70,7 +71,6 @@ These calculators have not been compared with an independent reference. No claim
 
 | Calculator | Discipline | Status |
 | --- | --- | --- |
-| traverse | Traverse | not yet assessed |
 | level-book | Levelling & heights | not yet assessed |
 | curvature-refraction | Levelling & heights | not yet assessed |
 | tape-corrections | Triangles & field | not yet assessed |
