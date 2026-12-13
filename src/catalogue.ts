@@ -42,7 +42,7 @@ export const DOMAINS: Domain[] = [
 
 export interface CatalogueEntry {
   id: string;
-  kind: ItemKind;
+  kind: "calculator";
   domain: DomainId;
   discipline: string;
   title: string;
@@ -217,3 +217,76 @@ export function catalogueById(id: string): CatalogueEntry | undefined {
 
 export const IMPLEMENTATION_STATUSES: ImplementationStatus[] = ["planned", "experimental", "beta", "stable"];
 export const EVIDENCE_STATUSES: EvidenceStatus[] = ["source-identified", "source-checked", "independently-tested", "expert-reviewed"];
+
+/** A supporting tool: data inspection, decoding, conversion or validation. */
+export interface ToolDefinition {
+  id: string;
+  kind: "tool";
+  domain: DomainId;
+  discipline: string;
+  title: string;
+  description: string;
+  keywords: string[];
+  implementation: ImplementationStatus;
+  evidence: EvidenceStatus;
+  statusBasis: string;
+  version: number;
+}
+
+/** One stage of a guided workflow. `uses` names calculators or tools by id. */
+export interface WorkflowStage {
+  id: string;
+  title: string;
+  uses: string[];
+}
+
+/** A guided sequence of calculators and tools for a recognisable surveying task. */
+export interface WorkflowDefinition extends Omit<ToolDefinition, "kind"> {
+  kind: "workflow";
+  stages: WorkflowStage[];
+}
+
+/** Tools are added in later phases; the type and validation exist now. */
+export const TOOLS: ToolDefinition[] = [];
+
+/** Workflows are added in Phase 7; the type and validation exist now. */
+export const WORKFLOWS: WorkflowDefinition[] = [];
+
+export type CatalogueItem = CatalogueEntry | ToolDefinition | WorkflowDefinition;
+
+/** Everything the navigation and search can show. */
+export function allItems(): CatalogueItem[] {
+  return [...CATALOGUE, ...TOOLS, ...WORKFLOWS];
+}
+
+/**
+ * Structural checks over a set of catalogue items. Pure, so it can be tested
+ * with deliberately broken fixtures.
+ */
+export function validateItems(items: CatalogueItem[], knownCalculatorIds: Set<string>): string[] {
+  const problems: string[] = [];
+  const seen = new Map<string, ItemKind>();
+  for (const item of items) {
+    const previous = seen.get(item.id);
+    if (previous) problems.push(`duplicate id: ${item.id} (${previous} and ${item.kind})`);
+    else seen.set(item.id, item.kind);
+    if (!IMPLEMENTATION_STATUSES.includes(item.implementation)) problems.push(`unknown implementation status: ${item.id}`);
+    if (!EVIDENCE_STATUSES.includes(item.evidence)) problems.push(`unknown evidence status: ${item.id}`);
+    if (item.evidence === "expert-reviewed") problems.push(`expert-reviewed may only be assigned by a named human: ${item.id}`);
+    if (!item.title.trim()) problems.push(`empty title: ${item.id}`);
+  }
+  for (const item of items) {
+    if (item.kind !== "workflow") continue;
+    for (const stage of item.stages) {
+      for (const id of stage.uses) {
+        if (!knownCalculatorIds.has(id)) problems.push(`workflow ${item.id} stage ${stage.id} uses unknown calculator: ${id}`);
+      }
+    }
+  }
+  return problems;
+}
+
+/** Validate the real catalogue. Used by tests; returns an empty list when sound. */
+export function validateCatalogue(): string[] {
+  return validateItems(allItems(), new Set(CALCULATORS.map((c) => c.id)));
+}
