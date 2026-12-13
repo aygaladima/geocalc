@@ -42,6 +42,14 @@ export interface CalculationRunInput {
   inputs: Record<string, string | boolean>;
   result: Result;
   appVersion: string;
+  method?: string;
+  evidence?: string;
+  units?: Record<string, string>;
+  crs?: string;
+  assumptions?: string[];
+  overrides?: string[];
+  sourceDatasetIds?: string[];
+  sourceDatasetHashes?: Record<string, string>;
 }
 
 /** Build the record stored for one calculation run. Never throws. */
@@ -56,8 +64,17 @@ export function buildCalculationRun(input: CalculationRunInput): CalculationRunR
     calculatorId: input.calculatorId,
     calculatorVersion: input.calculatorVersion,
     inputs: { ...input.inputs },
+    result: input.result,
     resultSummary: summarizeResult(input.result),
     warnings: resultWarnings(input.result),
+    method: input.method,
+    evidence: input.evidence,
+    units: input.units,
+    crs: input.crs,
+    assumptions: input.assumptions,
+    overrides: input.overrides,
+    sourceDatasetIds: input.sourceDatasetIds,
+    sourceDatasetHashes: input.sourceDatasetHashes,
     appVersion: input.appVersion,
     createdAt: t,
     updatedAt: t,

@@ -29,6 +29,8 @@ export interface StorageEngine {
   putMany<T extends Keyed>(store: StoreName, values: T[]): Promise<void>;
   remove(store: StoreName, id: string): Promise<void>;
   clear(store: StoreName): Promise<void>;
+  /** Release the database connection. Safe to call more than once. */
+  close(): void;
 }
 
 /** Raised when a write fails (quota, blocked storage, corrupt data). */
@@ -77,6 +79,7 @@ export function createMemoryEngine(): StorageEngine {
     async clear(store: StoreName): Promise<void> {
       data.get(store)!.clear();
     },
+    close() { /* nothing to release */ },
   };
 }
 
@@ -110,6 +113,20 @@ export const MIGRATIONS: Migration[] = [
         const store = db.createObjectStore(name, { keyPath: "id" });
         for (const index of INDEXES[name] ?? []) store.createIndex(index, index, { unique: false });
       }
+    },
+  },
+  {
+    // Version 2 added the full result snapshot and the provenance fields.
+    // Existing records are kept and stamped; no value is discarded.
+    to: 2,
+    apply: (_db, tx) => {
+      const store = tx.objectStore("calculationRuns");
+      const request = store.getAll();
+      request.onsuccess = () => {
+        for (const record of request.result as Record<string, unknown>[]) {
+          store.put({ ...record, schemaVersion: 2 });
+        }
+      };
     },
   },
 ];
@@ -151,19 +168,19 @@ function indexedDbEngine(db: IDBDatabase): StorageEngine {
     body: (objectStore: IDBObjectStore) => IDBRequest<T> | void,
   ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-      const tx = db.transaction(store, mode);
-      const objectStore = tx.objectStore(store);
-      let result: T | undefined;
+      const fail = (error: unknown) => reject(new StorageError(mode === "readonly" ? "read" : "write", error));
       try {
+        const tx = db.transaction(store, mode);
+        const objectStore = tx.objectStore(store);
+        let result: T | undefined;
         const request = body(objectStore);
         if (request) request.onsuccess = () => { result = request.result; };
+        tx.oncomplete = () => resolve(result as T);
+        tx.onerror = () => fail(tx.error ?? "transaction failed");
+        tx.onabort = () => fail(tx.error ?? "transaction aborted");
       } catch (error) {
-        reject(new StorageError(mode === "readonly" ? "read" : "write", error));
-        return;
+        fail(error);
       }
-      tx.oncomplete = () => resolve(result as T);
-      tx.onerror = () => reject(new StorageError(mode === "readonly" ? "read" : "write", tx.error ?? "transaction failed"));
-      tx.onabort = () => reject(new StorageError(mode === "readonly" ? "read" : "write", tx.error ?? "transaction aborted"));
     });
   }
 
@@ -178,6 +195,7 @@ function indexedDbEngine(db: IDBDatabase): StorageEngine {
       run<void>(store, "readwrite", (s) => { for (const value of values) s.put(value); }),
     remove: (store: StoreName, id: string) => run<void>(store, "readwrite", (s) => { s.delete(id); }),
     clear: (store: StoreName) => run<void>(store, "readwrite", (s) => { s.clear(); }),
+    close: () => { try { db.close(); } catch { /* already closed */ } },
   };
 }
 

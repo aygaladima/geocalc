@@ -1,8 +1,9 @@
 // Versioned local data models for GeoCalc 2.0.
+import type { Result } from "../calculators/types";
 // Records are plain data: no functions, no React, no DOM. Every record carries
 // its schema version so a migration can always tell what it is looking at.
 
-export const SCHEMA_VERSION = 1 as const;
+export const SCHEMA_VERSION = 2 as const;
 export type SchemaVersion = typeof SCHEMA_VERSION;
 
 export type LengthUnit = "m" | "mm" | "cm" | "km" | "ft" | "us-ft";
@@ -78,9 +79,21 @@ export interface CalculationRunRecord extends BaseRecord {
   calculatorVersion: number;
   /** Input snapshot, keyed by field name. */
   inputs: Record<string, string | boolean>;
-  /** Short human-readable result summary; the full result is recomputable. */
+  /** Full result snapshot as plain data, so the run can be reviewed without recomputing. */
+  result?: Result;
+  /** Short human-readable result summary. */
   resultSummary: string;
   warnings: string[];
+  /** Provenance fields from section 5.4, recorded where applicable. */
+  method?: string;
+  parameters?: Record<string, string | number | boolean>;
+  units?: Record<string, string>;
+  crs?: string;
+  assumptions?: string[];
+  overrides?: string[];
+  sourceDatasetIds?: string[];
+  sourceDatasetHashes?: Record<string, string>;
+  evidence?: string;
   appVersion: string;
 }
 

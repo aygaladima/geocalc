@@ -9,7 +9,7 @@ Last updated: 2026-12-09.
 | 0 Baseline audit | **Done** | 63 calculators, 927/927 tests, build and bundle green |
 | 1 Inventory, taxonomy, navigation | **Done** | Catalogue with 63 entries, four-domain navigation, synonym search, status badges |
 | 2 Typed architecture | **Done** | Tool and workflow definitions, cross-kind validation, 6 new tests |
-| 3 Workspace data foundation | **Done** | IndexedDB engine, repositories, workspace UI, legacy migration, 19 new tests |
+| 3 Workspace data foundation | **Partly done** | Engine, repositories, workspace UI and legacy migration exist; migration and failure paths tested with fake-indexeddb, but real-browser reload is still unverified |
 | 4 Project integration and provenance | **Partly done** | Runs saved with provenance when a project is open; dataset links, CRS overrides and activity history still to do |
 | 5 Portable packages | Not started | |
 | 6 Scientific verification | Not started | |
@@ -25,11 +25,11 @@ Last updated: 2026-12-09.
 
 ## Test state
 
-`tsc` 0 errors · 968/968 tests in 34 files · build 909.70 kB · offline bundle 885 kB · build 888.60 kB (gzip 360.48 kB) · offline bundle 864 kB self-contained.
+`tsc` 0 errors · 972/972 tests in 35 files · build 910.07 kB · build 888.60 kB (gzip 360.48 kB) · offline bundle 864 kB self-contained.
 
 ## Resume point
 
-Finish Phase 4: link imported datasets to a work package, add project-level CRS and unit overrides, and record project activity. Then Phase 5: the `.geocalc` package (ZIP reader and writer, manifest, checksums, path and size validation, round-trip tests).
+Validate all 63 calculators against independent references, one discipline at a time, recording every row in docs/VALIDATION_MATRIX.md. Feature work is paused until this is done.
 
 ## Blockers
 

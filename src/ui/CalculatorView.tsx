@@ -48,6 +48,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
             inputs: v,
             result,
             appVersion: APP_VERSION,
+            method: calc.title,
+            evidence: catalogueById(calc.id)?.evidence,
           });
           setSaveError(false);
           void onRunSaved(record).then(() => setLastRun(record)).catch(() => setSaveError(true));
