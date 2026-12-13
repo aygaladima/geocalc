@@ -205,3 +205,42 @@ table.data tr.tot td { font-weight: 700; border-top: 2px solid var(--ink); borde
   .iw-actions .btn { flex: 1 1 100%; }
   .iw .fields { grid-template-columns: 1fr; }
 }
+
+/* Four-domain navigation: collapsible domains and disciplines. */
+.rail summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 14px;
+  list-style: none;
+}
+.rail summary::-webkit-details-marker { display: none; }
+.rail summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 12px;
+  color: var(--muted);
+}
+.rail details[open] > summary::before { content: "▾"; }
+.rail .domain-note {
+  margin: 0 14px 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.rail .discipline { margin-left: 8px; }
+.rail .discipline > summary { font-weight: 500; font-size: 12px; }
+
+/* Implementation and evidence badges: two independent statuses, never one label. */
+.status-line { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--line, #d8ded6);
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  background: transparent;
+}
+.badge.impl-stable { border-color: #4f7d5a; color: #2f5a3a; }
+.badge.ev-independently-tested { border-color: #4f7d5a; color: #2f5a3a; }

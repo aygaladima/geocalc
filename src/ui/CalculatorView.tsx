@@ -5,6 +5,7 @@ import { ImportDialog } from "./Dialogs";
 import { resultToCsv, resultToText } from "./exporters";
 import { download } from "./storage";
 import { editedLine, provenanceLine } from "./importWizardLogic";
+import { catalogueById } from "../catalogue";
 import type { ImportedDataset } from "../lib/dataio/types";
 
 interface Props {
@@ -80,12 +81,20 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const entry = catalogueById(calc.id);
+
   return (
     <article>
       <div className="titlebar">
         <div>
           <h1 className="page">{calc.title}</h1>
           <p className="hint">{calc.hint}</p>
+          {entry && (
+            <p className="status-line">
+              <span className={"badge impl-" + entry.implementation} title={entry.statusBasis}>implementation: {entry.implementation}</span>
+              <span className={"badge ev-" + entry.evidence} title={entry.statusBasis}>evidence: {entry.evidence}</span>
+            </p>
+          )}
         </div>
         <button className="star no-print" aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} title="Favourite" onClick={toggleFav}>{fav ? "★" : "☆"}</button>
       </div>

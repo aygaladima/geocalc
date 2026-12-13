@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CALCULATORS, byId, grouped, search } from "./calculators";
+import { CALCULATORS, byId } from "./calculators";
+import { domainGroups, searchCatalogue } from "./catalogue";
 import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
@@ -62,7 +63,7 @@ export default function App() {
   const values: Values = useMemo(() => ({ ...calc.example, ...(all[calc.id] ?? {}) }), [calc, all]);
   const setValues = useCallback((v: Values) => setAll((a) => ({ ...a, [calc.id]: v })), [calc.id, setAll]);
 
-  const results = query.trim() ? search(query) : null;
+  const results = query.trim() ? searchCatalogue(query) : null;
   const item = (id: string) => {
     const c = byId(id);
     return c ? (
@@ -85,7 +86,7 @@ export default function App() {
         <button className="btn ghost small menu-btn" aria-label="Open calculator menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰ Menu</button>
         <div className="brand">GeoCalc</div>
         <div className="search">
-          <input type="search" aria-label="Search calculators" placeholder="Search: bowditch, curve, UTM…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" aria-label="Search calculators and tools" placeholder="Search: bowditch, curve, UTM, RL…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <button className="btn ghost small" onClick={() => setDialog("projects")}>Projects</button>
         <button className="btn ghost small" onClick={() => setDialog("settings")}>Settings</button>
@@ -103,11 +104,17 @@ export default function App() {
             <>
               {favs.length > 0 && (<><h3>Favourites</h3>{favs.map(item)}</>)}
               {recent.length > 1 && (<><h3>Recently used</h3>{recent.slice(0, 4).map(item)}</>)}
-              {grouped().map((g) => (
-                <div key={g.group}>
-                  <h3>{g.group}</h3>
-                  {g.items.map((c) => item(c.id))}
-                </div>
+              {domainGroups().map((g) => (
+                <details key={g.domain.id} className="domain" open={g.domain.id === "A"}>
+                  <summary>{g.domain.name}</summary>
+                  <p className="domain-note">{g.domain.description}</p>
+                  {g.disciplines.map((d) => (
+                    <details key={d.discipline} className="discipline">
+                      <summary>{d.discipline}</summary>
+                      {d.items.map((entry) => item(entry.id))}
+                    </details>
+                  ))}
+                </details>
               ))}
             </>
           )}

@@ -1,0 +1,219 @@
+// The authoritative catalogue of everything GeoCalc offers: calculators, tools,
+// workflows and knowledge pages. The UI, search, badges and docs all read from here.
+//
+// Calculator metadata is keyed by calculator id so the 63 existing definitions in
+// src/calculators stay untouched. A test enforces that the catalogue and the
+// registry agree exactly (no missing entry, no duplicate, no orphan).
+import { CALCULATORS } from "./calculators";
+
+export type DomainId = "A" | "B" | "C" | "D";
+export type ItemKind = "calculator" | "tool" | "workflow" | "knowledge";
+export type ImplementationStatus = "planned" | "experimental" | "beta" | "stable";
+export type EvidenceStatus = "source-identified" | "source-checked" | "independently-tested" | "expert-reviewed";
+
+export interface Domain {
+  id: DomainId;
+  name: string;
+  description: string;
+}
+
+export const DOMAINS: Domain[] = [
+  {
+    id: "A",
+    name: "Core Surveying",
+    description: "Fundamentals, coordinate geometry, traverses, levelling, areas and volumes, curves and field methods.",
+  },
+  {
+    id: "B",
+    name: "Geodesy, Positioning & Adjustment",
+    description: "Reference systems, map projections, GNSS, least-squares adjustment and measurement quality.",
+  },
+  {
+    id: "C",
+    name: "Specialist Surveying",
+    description: "Photogrammetry and UAV, hydrographic, cadastral, construction, mining and astronomical surveying.",
+  },
+  {
+    id: "D",
+    name: "Data Tools & Project Management",
+    description: "Import, inspection, validation, decoding, workspaces, projects, reports and package exchange.",
+  },
+];
+
+export interface CatalogueEntry {
+  id: string;
+  kind: ItemKind;
+  domain: DomainId;
+  discipline: string;
+  title: string;
+  description: string;
+  keywords: string[];
+  implementation: ImplementationStatus;
+  evidence: EvidenceStatus;
+  /** Why the statuses above were assigned: a source, a test or a pending audit. */
+  statusBasis: string;
+  /** Bump when saved results depend on changed behaviour. */
+  version: number;
+}
+
+/** Registry group -> professional domain. No group is renamed or removed. */
+const GROUP_DOMAIN: Record<string, DomainId> = {
+  "Coordinate geometry": "A",
+  Traverse: "A",
+  "Levelling & heights": "A",
+  "Areas & volumes": "A",
+  "Curves & alignment": "A",
+  "Triangles & field": "A",
+  "Basics & units": "A",
+  "Adjustment & transformation": "B",
+  "Geodesy & projections": "B",
+  "GNSS & positioning": "B",
+  "Photogrammetry, UAV & remote sensing": "C",
+  "Hydrographic surveying": "C",
+  "Cadastral, construction & mining": "C",
+  "Astronomy (optional)": "C",
+};
+
+/** Registry group -> discipline label shown in navigation. */
+const GROUP_DISCIPLINE: Record<string, string> = {
+  "Coordinate geometry": "Coordinate geometry (COGO)",
+  Traverse: "Traverse computation",
+  "Levelling & heights": "Levelling and heights",
+  "Areas & volumes": "Areas and volumes",
+  "Curves & alignment": "Curves and alignment",
+  "Triangles & field": "Triangles and field methods",
+  "Basics & units": "Fundamentals, angles and units",
+  "Adjustment & transformation": "Least-squares adjustment and transformation",
+  "Geodesy & projections": "Geodesy and map projections",
+  "GNSS & positioning": "GNSS and positioning",
+  "Photogrammetry, UAV & remote sensing": "Photogrammetry, UAV and remote sensing",
+  "Hydrographic surveying": "Hydrographic surveying",
+  "Cadastral, construction & mining": "Cadastral, construction and mining",
+  "Astronomy (optional)": "Astronomical surveying",
+};
+
+/**
+ * Statuses that differ from the default. Only a named source or a named test may
+ * appear here. `expert-reviewed` is never set by software: it requires a named
+ * qualified human reviewer, recorded with the status.
+ */
+const STATUS: Record<string, { implementation: ImplementationStatus; evidence: EvidenceStatus; basis: string }> = {
+  "geodesic-vincenty": {
+    implementation: "stable",
+    evidence: "independently-tested",
+    basis: "Geoscience Australia Vincenty direct/inverse reference example in tests/geodesy.test.ts.",
+  },
+  "utm-wgs84": {
+    implementation: "stable",
+    evidence: "independently-tested",
+    basis: "UTM meridian-arc known values and round trips in tests/geodesy.test.ts.",
+  },
+  "crs-convert": {
+    implementation: "stable",
+    evidence: "independently-tested",
+    basis: "EPSG belt origins and parameters checked against epsg.io; round trips and known points in tests/geodesy.test.ts.",
+  },
+  "lsq-network2d": {
+    implementation: "stable",
+    evidence: "independently-tested",
+    basis: "Noise-free recovery and residual/covariance behaviour in tests/adjustment.test.ts.",
+  },
+  "lsq-levelling": {
+    implementation: "stable",
+    evidence: "independently-tested",
+    basis: "Noise-free recovery and chi-square behaviour in tests/adjustment.test.ts.",
+  },
+};
+
+/** Extra search terms that are not in the calculator title or hint. */
+const SYNONYMS: Record<string, string[]> = {
+  "level-book": ["RL", "reduced level", "rise and fall", "height of collimation", "booking", "level sheet"],
+  "curvature-refraction": ["RL", "reduced level", "curvature", "refraction", "horizon"],
+  "crs-convert": ["UTM", "Minna", "datum", "WGS84", "projection", "belt", "EPSG"],
+  "utm-wgs84": ["UTM", "zone", "projection", "WGS84"],
+  traverse: ["bowditch", "transit", "closed loop", "link traverse", "misclosure", "angular closure"],
+  "deed-closure": ["bowditch", "deed", "beacon", "cadastral"],
+  "area-coordinates": ["shoelace", "polygon area", "hectare", "acres"],
+  "triangle-solver": ["SSS", "SAS", "ASA", "AAS", "SSA", "ambiguous case"],
+  "gnss-baseline": ["baseline", "delta", "ppm", "loop closure"],
+  "nmea-decoder": ["NMEA", "0183", "GGA", "RMC", "checksum", "sentence"],
+  "gnss-dop": ["DOP", "GDOP", "PDOP", "HDOP", "VDOP", "satellites", "sky plot"],
+  "gnss-time": ["UTC", "GPS time", "TAI", "Julian date", "GPS week", "leap second"],
+  "gnss-calibration": ["site calibration", "localisation", "localization", "calibration"],
+  "sounding-reduction": ["sounding", "chart datum", "tide", "reduction", "draught", "squat"],
+  "iho-s44": ["IHO", "S-44", "order", "special order", "coverage"],
+  "weisbach": ["Weisbach", "shaft", "azimuth transfer", "mining"],
+  "dip-strike": ["dip", "strike", "geology", "mining"],
+};
+
+function splitKeywords(text: string | undefined): string[] {
+  return (text ?? "").split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+}
+
+function entryFor(calc: (typeof CALCULATORS)[number]): CatalogueEntry {
+  const status = STATUS[calc.id];
+  const group = calc.group;
+  return {
+    id: calc.id,
+    kind: "calculator",
+    domain: GROUP_DOMAIN[group] ?? "A",
+    discipline: GROUP_DISCIPLINE[group] ?? group,
+    title: calc.title,
+    description: calc.hint,
+    keywords: Array.from(new Set([calc.title, group, ...splitKeywords(calc.keywords), ...(SYNONYMS[calc.id] ?? [])])),
+    implementation: status?.implementation ?? "beta",
+    evidence: status?.evidence ?? "source-identified",
+    statusBasis: status?.basis ?? "Implemented and covered by the registry example and empty-input tests; formula source audit pending (Phase 6).",
+    version: 1,
+  };
+}
+
+/** Every registered calculator, in registry order. */
+export const CATALOGUE: CatalogueEntry[] = CALCULATORS.map(entryFor);
+
+export interface DisciplineGroup {
+  discipline: string;
+  items: CatalogueEntry[];
+}
+
+export interface DomainGroup {
+  domain: Domain;
+  disciplines: DisciplineGroup[];
+}
+
+/** Catalogue grouped by domain then discipline, in display order. */
+export function domainGroups(): DomainGroup[] {
+  return DOMAINS.map((domain) => ({
+    domain,
+    disciplines: Array.from(new Set(CATALOGUE.filter((e) => e.domain === domain.id).map((e) => e.discipline))).map(
+      (discipline) => ({ discipline, items: CATALOGUE.filter((e) => e.domain === domain.id && e.discipline === discipline) }),
+    ),
+  })).filter((g) => g.disciplines.length > 0);
+}
+
+const MATCHERS: Record<string, RegExp> = {
+  rl: /\brl\b|reduced level/i,
+  utm: /\butm\b/i,
+};
+
+/** Search the whole catalogue. Synonyms and common abbreviations are expanded. */
+export function searchCatalogue(query: string): CatalogueEntry[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const terms = q.split(/\s+/).filter(Boolean);
+  return CATALOGUE.filter((entry) => {
+    const hay = `${entry.title} ${entry.description} ${entry.discipline} ${entry.keywords.join(" ")}`.toLowerCase();
+    return terms.every((term) => {
+      if (hay.includes(term)) return true;
+      const extra = MATCHERS[term];
+      return extra ? extra.test(hay) : false;
+    });
+  });
+}
+
+export function catalogueById(id: string): CatalogueEntry | undefined {
+  return CATALOGUE.find((e) => e.id === id);
+}
+
+export const IMPLEMENTATION_STATUSES: ImplementationStatus[] = ["planned", "experimental", "beta", "stable"];
+export const EVIDENCE_STATUSES: EvidenceStatus[] = ["source-identified", "source-checked", "independently-tested", "expert-reviewed"];

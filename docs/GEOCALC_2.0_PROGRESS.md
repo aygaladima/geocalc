@@ -7,7 +7,7 @@ Last updated: 2026-12-09.
 | Phase | State | Notes |
 | --- | --- | --- |
 | 0 Baseline audit | **Done** | 63 calculators, 927/927 tests, build and bundle green |
-| 1 Inventory, taxonomy, navigation | Not started | Next |
+| 1 Inventory, taxonomy, navigation | **Done** | Catalogue with 63 entries, four-domain navigation, synonym search, status badges |
 | 2 Typed architecture | Not started | |
 | 3 Workspace data foundation | Not started | |
 | 4 Project integration and provenance | Not started | |
@@ -25,11 +25,11 @@ Last updated: 2026-12-09.
 
 ## Test state
 
-`tsc` 0 errors · 927/927 tests in 28 files · build 888.60 kB (gzip 360.48 kB) · offline bundle 864 kB self-contained.
+`tsc` 0 errors · 937/937 tests in 29 files · build 888.60 kB (gzip 360.48 kB) · offline bundle 864 kB self-contained.
 
 ## Resume point
 
-Start Phase 1: create `src/catalogue.ts` mapping all 63 calculator ids to domain, discipline, keywords and statuses, with a test that fails on any missing or duplicate entry. Then add the four-domain navigation in `src/App.tsx` without removing the existing menu, search, favourites or recents.
+Start Phase 2: add typed tool and workflow definitions to `src/catalogue.ts`, a cross-kind validation function and its tests, without changing any calculator.
 
 ## Blockers
 

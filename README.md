@@ -22,6 +22,10 @@ Every multi-line input has an **Import data…** button. Paste text or choose a 
 
 Every calculator opens pre-filled with a working example.
 
+GeoCalc is organised into four professional domains: **Core Surveying**, **Geodesy, Positioning & Adjustment**, **Specialist Surveying**, and **Data Tools & Project Management**. The menu groups the calculators this way, with Core Surveying open by default and the specialist groups collapsed.
+
+Every calculator shows two independent badges: **implementation** status (`planned`, `experimental`, `beta`, `stable`) and **evidence** status (`source-identified`, `source-checked`, `independently-tested`, `expert-reviewed`). They record what has actually been checked; they are not a professional certification, and no calculator is marked expert-reviewed until a named qualified human reviews it.
+
 | Module | Calculators |
 | --- | --- |
 | Coordinate geometry | Join & polar (distance, bearing, ΔE/ΔN, quadrant, back bearing); intersections (bearing–bearing, distance–distance, line–circle); chainage and offset |
