@@ -10,7 +10,7 @@ import {
 } from "../storage/repositories";
 import { createMemoryEngine, openStorage, type StorageEngine } from "../storage/engine";
 import { requestPersistence, estimateUsage } from "../storage/persistence";
-import { buildPackage, importPackage, parsePackageText, serialisePackage } from "../storage/package";
+import { buildPackage, buildProjectPackage, importPackage, parsePackageText, serialisePackage } from "../storage/package";
 import { download } from "./storage";
 import { APP_VERSION } from "../appVersion";
 
@@ -124,6 +124,21 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
       setBackupMessage(`Exported ${total} records to ${name}. Keep that file somewhere safe: this browser is not a backup.`);
     });
 
+  const exportProject = (id: string) =>
+    guard("project", async (eng) => {
+      const pkg = await buildProjectPackage(eng, id, APP_VERSION);
+      if (!pkg) {
+        setBackupMessage("That project is no longer in this browser, so there is nothing to export.");
+        return;
+      }
+      const name = `${(pkg.projects[0] as { name?: string } | undefined)?.name ?? "project"}`
+        .replace(/[^\w-]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "project";
+      download(`geocalc-project-${name}.json`, serialisePackage(pkg), "application/json");
+      const total = pkg.projects.length + pkg.workPackages.length + pkg.datasets.length + pkg.calculationRuns.length;
+      setBackupMessage(`Exported ${total} records of this project to geocalc-project-${name}.json.`);
+    });
+
   const importBackup = async (file: File | undefined) => {
     if (!file || !engine) return;
     setError("");
@@ -219,6 +234,7 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
                     <button className="btn ghost small" onClick={() => archiveProject(p.id)}>Archive</button>
                   )}
                   <button className="btn small" onClick={() => { onOpenProject?.(p); onClose(); }}>Open</button>
+                  <button className="btn ghost small" onClick={() => exportProject(p.id)}>Export</button>
                 </li>
               ))}
             </ul>

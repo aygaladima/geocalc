@@ -32,7 +32,7 @@ Last updated: 2026-12-13.
 
 ## Test state
 
-`tsc` 0 errors · 1211/1211 tests in 48 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1212/1212 tests in 48 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
@@ -40,7 +40,7 @@ Steps 1–4 of the 2026-12-13 request are done. Step 5 could not be run as asked
 
 The built app is served for the checklist with `npx vite preview --port 4173` (the single-file build, so the service worker can register). `vite.config.ts` now sets `preview.allowedHosts` so the proxied preview host is accepted; this affects the preview server only, not the published build.
 
-Step 6 has started with its first item, project export/import: `src/storage/package.ts` writes and reads one JSON backup file, `docs/PROJECT_FORMAT.md` describes the format and the import rules, and the Workspaces dialog has Export backup file and Import backup file…. Next in Phase 5: per-project export (a single project instead of the whole store), and the remaining portable-package items in the plan.
+Step 6 has started with its first item, project export/import: `src/storage/package.ts` writes and reads one JSON backup file, `docs/PROJECT_FORMAT.md` describes the format and the import rules, and the Workspaces dialog has Export backup file and Import backup file…. Per-project export is also done: **Export** next to a project writes that project with its workspace, work packages, data sets and runs, and the same import reads it. Next in Phase 5: the remaining portable-package items in the plan (a package that carries the raw observation files themselves, and a printed report).
 
 Still open from the validation work: the matrix rows that remain pass (partial) name the outputs not yet asserted (mostly CSV export, working text and plots). The Wolf & Ghilani level-net example and the Klobuchar worked example were not accessible as pages and are not used.
 

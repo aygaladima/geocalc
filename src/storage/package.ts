@@ -261,6 +261,41 @@ export async function buildPackage(engine: StorageEngine, appVersion: string): P
   return pkg;
 }
 
+/**
+ * A package holding one project and everything under it: its workspace, its
+ * work packages, its data sets and its runs. The workspace travels with the
+ * project so the file can be imported on its own.
+ */
+export async function buildProjectPackage(engine: StorageEngine, projectId: string, appVersion: string): Promise<GeoCalcPackage | undefined> {
+  const project = await engine.get<{ id: string; workspaceId: string }>("projects", projectId);
+  if (!project) return undefined;
+  const [workspaces, projects, workPackages, datasets, calculationRuns] = await Promise.all([
+    engine.getAll<AnyRecord>("workspaces"),
+    engine.getAll<AnyRecord>("projects"),
+    engine.getAll<AnyRecord>("workPackages"),
+    engine.getAll<AnyRecord>("datasets"),
+    engine.getAll<AnyRecord>("calculationRuns"),
+  ]);
+  const packageIds = new Set(workPackages.filter((w) => (w as { projectId: string }).projectId === projectId).map((w) => w.id));
+  return {
+    format: PACKAGE_FORMAT,
+    version: PACKAGE_VERSION,
+    exportedAt: new Date().toISOString(),
+    appVersion,
+    workspaces: workspaces.filter((w) => w.id === project.workspaceId),
+    projects: projects.filter((p) => p.id === projectId),
+    workPackages: workPackages.filter((w) => packageIds.has(w.id)),
+    datasets: datasets.filter((d) => {
+      const r = d as { projectId: string; workPackageId?: string };
+      return r.projectId === projectId || (r.workPackageId !== undefined && packageIds.has(r.workPackageId));
+    }),
+    calculationRuns: calculationRuns.filter((r) => {
+      const run = r as { projectId: string; workPackageId?: string };
+      return run.projectId === projectId || (run.workPackageId !== undefined && packageIds.has(run.workPackageId));
+    }),
+  };
+}
+
 export function serialisePackage(pkg: GeoCalcPackage): string {
   return JSON.stringify(pkg, null, 2);
 }

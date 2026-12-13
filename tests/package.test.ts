@@ -8,6 +8,7 @@ import { createMemoryEngine, type StorageEngine } from "../src/storage/engine";
 import {
   PACKAGE_VERSION,
   buildPackage,
+  buildProjectPackage,
   importPackage,
   parsePackage,
   parsePackageText,
@@ -216,6 +217,31 @@ describe("package export and import", () => {
     const parsed = parsePackage(many);
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(parsed.error).toMatch(/more than 5000 entries/);
+  });
+
+  it("exports one project with its workspace, work packages, data sets and runs", async () => {
+    const engine = createMemoryEngine();
+    await seed(engine);
+    // A second project that must not travel with the first one.
+    await engine.put("projects", { schemaVersion: SCHEMA_VERSION, kind: "project", id: "pr2", workspaceId: "ws1", name: "Other job", description: "", status: "active", settings: { lengthUnit: "m", angleFormat: "dms", decimals: 3 }, createdAt: "2026-12-13T08:30:00.000Z", updatedAt: "2026-12-13T08:30:00.000Z" });
+    await engine.put("datasets", { schemaVersion: SCHEMA_VERSION, kind: "dataset", id: "ds2", projectId: "pr2", name: "other.csv", rows: [], createdAt: "2026-12-13T08:30:00.000Z", updatedAt: "2026-12-13T08:30:00.000Z" });
+
+    const pkg = await buildProjectPackage(engine, "pr1", "2.0.0");
+    expect(pkg).toBeTruthy();
+    expect(pkg!.projects.map((p) => p.id)).toEqual(["pr1"]);
+    expect(pkg!.workspaces.map((w) => w.id)).toEqual(["ws1"]);
+    expect(pkg!.workPackages.map((w) => w.id)).toEqual(["wp1"]);
+    expect(pkg!.datasets.map((d) => d.id)).toEqual(["ds1"]);
+    expect(pkg!.calculationRuns.map((r) => r.id)).toEqual(["run1"]);
+
+    // It imports on its own into an empty store.
+    const target = createMemoryEngine();
+    const report = await importPackage(target, pkg!);
+    expect(report.ok).toBe(true);
+    expect(await counts(target)).toEqual({ workspaces: 1, projects: 1, workPackages: 1, datasets: 1, calculationRuns: 1 });
+
+    // A project that is not there gives no package.
+    expect(await buildProjectPackage(engine, "missing", "2.0.0")).toBeUndefined();
   });
 
   it("exports every store and never the internal meta records", async () => {
