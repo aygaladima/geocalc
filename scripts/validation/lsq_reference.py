@@ -213,3 +213,170 @@ for (frm, to, typ, val, sig), r, vi in zip(obs2, rows, v):
         print("  %s-%s D residual %.2f mm  r %.3f  w %.2f" % (frm, to, vi * 1000.0, ri, abs(vi) / (sig * math.sqrt(ri))))
     else:
         print("  %s-%s B residual %.2f arcsec  r %.3f  w %.2f" % (frm, to, math.degrees(vi) * 3600.0, ri, abs(vi) / (math.radians(sig / 3600.0) * math.sqrt(ri))))
+
+# ------------------------------------------------------------ site calibration
+
+print()
+print("SITE CALIBRATION (four-parameter similarity and plane height model)")
+cal = [
+    ("CP1", 420153.274, 1002455.118, 468.912, 107846.755, 119335.321, 440.536),
+    ("CP2", 421870.553, 1003012.640, 471.350, 109563.076, 119896.530, 443.004),
+    ("CP3", 422310.901, 1001180.372, 466.778, 110007.310, 118064.960, 438.464),
+    ("CP4", 420788.116, 1000540.905, 473.204, 108485.704, 117422.226, 444.856),
+    ("CP5", 421512.440, 1001840.230, 469.605, 109207.370, 118723.224, 441.273),
+]
+n = len(cal)
+eg = sum(r[1] for r in cal) / n
+ng = sum(r[2] for r in cal) / n
+el = sum(r[4] for r in cal) / n
+nl = sum(r[5] for r in cal) / n
+print("centroids GNSS %.3f %.3f  local %.3f %.3f" % (eg, ng, el, nl))
+# centred similarity: l_E = a*Eg - b*Ng ; l_N = b*Eg + a*Ng
+s11 = s12 = s22 = 0.0
+r1 = r2 = 0.0
+for _, e, nn, _, le, ln, _ in cal:
+    x = e - eg
+    y = nn - ng
+    s11 += x * x + y * y
+    s22 += x * x + y * y
+    s12 += 0.0
+    r1 += x * (le - el) + y * (ln - nl)
+    r2 += -y * (le - el) + x * (ln - nl)
+# normal matrix [[s11, 0],[0, s11]] in this parametrisation?  Derive properly:
+# rows for E: [x, -y], for N: [y, x]  -> AtA = [[sum(x²+y²), sum(-xy+yx)=0],[0, sum(x²+y²)]]
+ata = [[s11, 0.0], [0.0, s11]]
+atl = [r1, r2]
+q = inverse(ata)
+a = q[0][0] * atl[0] + q[0][1] * atl[1]
+b = q[1][0] * atl[0] + q[1][1] * atl[1]
+scale = math.hypot(a, b)
+rot = math.degrees(math.atan2(b, a))
+te = el - a * eg + b * ng
+tn = nl - b * eg - a * ng
+print("a %.10f b %.10f" % (a, b))
+print("scale %.8f  rotation deg %.9f" % (scale, rot))
+print("translation E %.3f N %.3f" % (te, tn))
+res = []
+for name, e, nn, h, le, ln, lh in cal:
+    fe = a * e - b * nn + te
+    fn = b * e + a * nn + tn
+    res.append((name, le - fe, ln - fn))
+for name, ve, vn in res:
+    print("  %s vE %.4f vN %.4f" % (name, ve, vn))
+rms_e = math.sqrt(sum(r[1] ** 2 for r in res) / n)
+rms_n = math.sqrt(sum(r[2] ** 2 for r in res) / n)
+print("RMS E %.4f N %.4f horizontal %.4f" % (rms_e, rms_n, math.sqrt(rms_e ** 2 + rms_n ** 2)))
+
+# height plane: dH = A + B*x + C*y with x,y scaled E,N from the centroid
+span = 1374.972955592
+rows = []
+for name, e, nn, h, le, ln, lh in cal:
+    x = (e - eg) / span
+    y = (nn - ng) / span
+    rows.append(([1.0, x, y], lh - h, name))
+ata = [[sum(r[0][i] * r[0][j] for r in rows) for j in range(3)] for i in range(3)]
+atl = [sum(r[0][i] * r[1] for r in rows) for i in range(3)]
+q3 = inverse(ata)
+coef = mat_vec(q3, atl)
+print("height plane A %.6f B %.6f C %.6f" % tuple(coef))
+for a_, l_, name in rows:
+    v = sum(a_[i] * coef[i] for i in range(3)) - l_
+    print("  %s vH %.4f" % (name, -v))
+rms_h = math.sqrt(sum((sum(r[0][i] * coef[i] for i in range(3)) - r[1]) ** 2 for r in rows) / n)
+print("RMS H %.4f" % rms_h)
+
+# ---------------------------------------------------------------- GNSS network
+
+print()
+print("GNSS NETWORK (ECEF linear adjustment, fixed CORS1 and CORS2, sigma = 5 mm)")
+WGS_A = 6378137.0
+WGS_F = 1.0 / 298.257223563
+WGS_E2 = WGS_F * (2.0 - WGS_F)
+
+
+def geodetic(x, y, z):
+    lon = math.atan2(y, x)
+    p = math.hypot(x, y)
+    lat = math.atan2(z, p * (1.0 - WGS_E2))
+    for _ in range(10):
+        n = WGS_A / math.sqrt(1.0 - WGS_E2 * math.sin(lat) ** 2)
+        h = p / math.cos(lat) - n
+        lat = math.atan2(z, p * (1.0 - WGS_E2 * n / (n + h)))
+    n = WGS_A / math.sqrt(1.0 - WGS_E2 * math.sin(lat) ** 2)
+    h = p / math.cos(lat) - n
+    return math.degrees(lat), math.degrees(lon), h
+
+
+fixed_net = {"CORS1": (9.0579, 7.4951, 476.2), "CORS2": (9.10308719, 7.60425486, 519.459)}
+net_obs = [
+    ("CORS1", "P1", -280.6214, 1224.2553, 822.2900, 0.005),
+    ("CORS1", "P2", 51.6762, -2323.9151, 1523.5452, 0.005),
+    ("P1", "P2", 332.3088, -3548.1680, 701.2465, 0.005),
+    ("P2", "P3", -36.4807, 6481.9219, -4857.6565, 0.005),
+    ("CORS2", "P3", 2331.5682, -7640.6472, -8276.4904, 0.005),
+    ("CORS2", "P1", 2035.7320, -10574.4054, -4120.0769, 0.005),
+    ("P1", "P3", 295.8321, 2933.7566, -4156.4111, 0.005),
+]
+
+
+def ecef(lat_deg, lon_deg, h):
+    lat = math.radians(lat_deg)
+    lon = math.radians(lon_deg)
+    n = WGS_A / math.sqrt(1.0 - WGS_E2 * math.sin(lat) ** 2)
+    return ((n + h) * math.cos(lat) * math.cos(lon), (n + h) * math.cos(lat) * math.sin(lon), (n * (1 - WGS_E2) + h) * math.sin(lat))
+
+
+fixed_xyz = {k: ecef(*v) for k, v in fixed_net.items()}
+free = ["P1", "P2", "P3"]
+idx = {name: i for i, name in enumerate(free)}
+rows = []
+for frm, to, dx, dy, dz, sig in net_obs:
+    for comp in range(3):
+        a = [0.0] * (3 * len(free))
+        if to in idx:
+            a[3 * idx[to] + comp] = 1.0
+        if frm in idx:
+            a[3 * idx[frm] + comp] = -1.0
+        fixed_term = 0.0
+        if to in fixed_xyz:
+            fixed_term += fixed_xyz[to][comp]
+        if frm in fixed_xyz:
+            fixed_term -= fixed_xyz[frm][comp]
+        l = (dx, dy, dz)[comp] - fixed_term
+        rows.append((a, l, 1.0 / sig ** 2, frm, to, comp))
+n3 = 3 * len(free)
+atpa = [[sum(r[2] * r[0][i] * r[0][j] for r in rows) for j in range(n3)] for i in range(n3)]
+atpl = [sum(r[2] * r[0][i] * r[1] for r in rows) for i in range(n3)]
+qxx = inverse(atpa)
+x = mat_vec(qxx, atpl)
+v = [sum(r[0][i] * x[i] for i in range(n3)) - r[1] for r in rows]
+dof = len(rows) - n3
+vtpv = sum(r[2] * vi * vi for r, vi in zip(rows, v))
+s0 = math.sqrt(vtpv / dof)
+print("observations %d unknowns %d dof %d" % (len(rows), n3, dof))
+print("s0^2 %.3f s0 %.3f vtpv %.3f" % (s0 ** 2, s0, vtpv))
+for i, name in enumerate(free):
+    pt = (x[3 * i], x[3 * i + 1], x[3 * i + 2])
+    lat, lon, h = geodetic(*pt)
+    print("  %s X %.4f Y %.4f Z %.4f  lat %.9f lon %.9f h %.4f" % (name, pt[0], pt[1], pt[2], lat, lon, h))
+for name in fixed_net:
+    lat, lon, h = fixed_net[name]
+    print("  %s fixed lat %.9f lon %.9f h %.4f" % (name, lat, lon, h))
+print("precision (mm), covariance from stated sigma (s0 not applied)")
+for i, name in enumerate(free):
+    cov = [[qxx[3 * i + r][3 * i + c] for c in range(3)] for r in range(3)]
+    lat, lon, _ = geodetic(x[3 * i], x[3 * i + 1], x[3 * i + 2])
+    phi = math.radians(lat)
+    lam = math.radians(lon)
+    rot = [[-math.sin(lam), math.cos(lam), 0.0], [-math.sin(phi) * math.cos(lam), -math.sin(phi) * math.sin(lam), math.cos(phi)], [math.cos(phi) * math.cos(lam), math.cos(phi) * math.sin(lam), math.sin(phi)]]
+    enu = mat_mul(mat_mul(rot, cov), transpose(rot))
+    se = math.sqrt(enu[0][0]) * 1000.0
+    sn = math.sqrt(enu[1][1]) * 1000.0
+    su = math.sqrt(enu[2][2]) * 1000.0
+    la, lb = eigenvalues_sym2([[enu[0][0], enu[0][1]], [enu[1][0], enu[1][1]]])
+    k = math.sqrt(chi2_quantile2(0.95))
+    ang = math.degrees(math.atan2(enu[0][1], la - enu[0][0])) % 180.0
+    print("  %s sE %.1f sN %.1f sU %.1f  a %.1f b %.1f az %.6f  vert95 %.1f" % (name, se, sn, su, k * math.sqrt(la) * 1000.0, k * math.sqrt(lb) * 1000.0, ang, 1.96 * su))
+print("residuals (mm) and v/sigma")
+for (frm, to, dx, dy, dz, sig), r, vi in zip(net_obs, rows[::3], v[::3]):
+    print("  %s -> %s vX %.2f vY %.2f vZ %.2f" % (frm, to, vi * 1000.0, v[net_obs.index((frm, to, dx, dy, dz, sig)) * 3 + 1] * 1000.0, v[net_obs.index((frm, to, dx, dy, dz, sig)) * 3 + 2] * 1000.0))

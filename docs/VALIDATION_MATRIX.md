@@ -35,10 +35,10 @@ The reference values are produced by `scripts/validation/crs_reference.py` (CRS 
 | Verdict | Count |
 | --- | --- |
 | pass | 1 |
-| pass (partial) | 22 |
+| pass (partial) | 31 |
 | fail | 0 |
 | not verifiable | 0 |
-| not yet assessed | 40 |
+| not yet assessed | 31 |
 | **Total** | **63** |
 
 ## Assessed calculators
@@ -68,6 +68,15 @@ The reference values are produced by `scripts/validation/crs_reference.py` (CRS 
 | curvature-refraction | Levelling & heights | no published source checked — curvature d²/2R with mean Earth radius 6 371 000 m; refraction k × curvature; horizon √(2Rh/(1−k)) | d = 200 m, k = 0.14, h = 1.7 m | curvature 3.139 mm, refraction 0.439 mm, combined 2.700 mm, horizon 5.019 km | matches | 0.005 mm (corrections), 5e-4 km (horizon) | none — every output and the working text are asserted | pass |
 | lsq-levelling | Adjustment & transformation | no published source checked — observation equations h_to − h_from = Δh + v, weights 1/σ² with σ² = σ₀² × distance (km); solved independently in scripts/validation/lsq_reference.py | 5 height differences over lines 650–1200 m, one fixed benchmark at 100.000 m, σ = 10 mm per √km | heights A 101.2487, B 100.7665, C 102.8692 m; σ 5.97, 7.37, 6.38 mm; s₀² 0.646; vᵀPv 1.293; residuals −5.26 to −7.50 mm | matches | 5e-5 m (heights and adjusted Δh), 0.005 mm (σ and residuals), 5e-4 (variance factor, redundancy and chi-square bounds) | working text; data-snooping note | pass (partial) |
 | lsq-network2d | Adjustment & transformation | no published source checked — linearised distance and azimuth observation equations, weights 1/σ², iterated to below 1 nm; solved independently in scripts/validation/lsq_reference.py | fixed A(1000, 1000) and B(1200, 1000); 4 distances and 2 azimuths with σ = 5 mm and 5″ | P (1100.004555186, 1150.000582211), Q (1280.001942768, 1160.002830336); σE/σN 0.0011/0.0010 and 0.0017/0.0012 m; s₀ 0.283; vᵀPv 0.160; residuals −0.43 to 1.52 mm and −0.12 to 1.21″ | matches | 1e-9 m (coordinates), 5e-5 m (σ and ellipse axes), 1e-6° (ellipse azimuth), 0.005 (residuals), 5e-4 (redundancy and s₀) | network plot; working text | pass (partial) |
+| gnss-atmosphere | GNSS & positioning | no published source checked — formulas as recorded in docs/sources_ATMO.md (Saastamoinen 1972, Davis et al. 1985, WMO Magnus form, IS-GPS-200 Klobuchar) | P = 957 hPa, t = 27 °C, RH = 65 %, φ = 9°04′30″, h = 476 m, elevation 35°; ionosphere at φ = 6°27′, λ = 3°24′, azimuth 60°, 13:00 GPS time | ZHD 2.1847 m, ZWD 0.2227 m, ZTD 2.4075 m, mapping 1.7434, slant total 4.1973 m; Klobuchar L1 delay 24.7624 ns = 7.4236 m, L2 12.2262 m | matches | 5e-5 m (zenith and slant delays), 5e-4 hPa (vapour pressures), 5e-4 m (elevation table), 5e-13 s (amplitude), 0.05 s (period) | plots; notes; working text | pass (partial) |
+| gnss-baseline | GNSS & positioning | no published source checked — ECEF to east-north-up rotation at the reference station; slope, horizontal distance, azimuth and vertical angle by plane trigonometry | reference station 9.0579° N, 7.4951° E, 476.2 m; three ECEF baseline vectors | ΔE 1250.399936728, ΔN 830.696344070, ΔU 12.403063986 m; slope 1501.236241841 m; azimuth 56°24′07.712″; vertical angle 0°28′24.159″ | matches | 5e-10 m (coordinates and distances), 1e-6° (angles), 0.05 mm and 0.005 ppm (precision) | plan plot; working text | pass (partial) |
+| gnss-loop-closure | GNSS & positioning | no published source checked — vector sum around the loop with rows reversed to the loop direction | three baselines P1–P2–P3–P1, the last one entered against the loop | misclosure −0.0011, −0.0038, −0.0029 m; linear 0.0049 m; loop length 16828.349750588 m; closure 0.29 ppm | matches | 5e-5 m (misclosure), 5e-9 m (lengths), 0.005 ppm (closure) | plan plot; note; working text | pass (partial) |
+| gnss-time | GNSS & positioning | no published source checked — GPS epoch 1980-01-06, TAI − GPS = 19 s exactly, TAI − UTC = 37 s from the leap-second table in the example | 2026-12-05 14:30:15 UTC, entered in all seven modes (UTC, GPS, TAI, JD, MJD, day of year, GPS week) | GPS time 14:30:33, TAI 14:30:52, JD 2461380.104340, MJD 61379.604340, GPS week 2447, time of week 570633 s, day 6 | matches | 5e-7 d (JD and MJD), 5e-4 s (seconds and time of week), exact for counts and strings | leap-second note; working text | pass (partial) |
+| gnss-dop | GNSS & positioning | no published source checked — design matrix [−cos el sin az, −cos el cos az, −sin el, 1] and Q = (AᵀA)⁻¹ | 7 satellites above a 10° mask, one below it | GDOP 2.40, PDOP 2.07, HDOP 1.07, VDOP 1.77, TDOP 1.22; 7 used, R07 below the mask | matches | 0.005 (all DOPs) | sky plot; cofactor matrix in the working text | pass (partial) |
+| nmea-decoder | GNSS & positioning | no published source checked — NMEA 0183 checksum (XOR of the characters between $ and *) and ddmm.mmmm coordinate conversion | 9 sentences: GGA, RMC, GLL, VTG, GSA, two GSV, a GGA with a wrong checksum and PGRMM | checksums 4A 5A 6C 33 2D 7F 71 and 7D (given 00); latitude 6.52440000°, longitude 3.37920000°, time 09:27:50.00 | matches | 5e-9° (coordinates), exact for checksums and decoded strings | undecoded-lines table; notes; working text | pass (partial) |
+| gnss-accuracy | GNSS & positioning | no published source checked — σ = √(a² + (b·L)²), 95 % horizontal 2.4477σ and vertical 1.96σ, minimum time t₀ + kL (the coefficients are the user's own) | 12 km baseline, 45 min session, five example modes | σh 6.7 to 14.4 mm, σv 7.8 to 20.0 mm; 95 % horizontal 16.4 to 35.3 mm; minimum times 44, 20, 1, 3 and 30 min | matches | 0.05 mm (sigma and 95 % values), 0.5 min (minimum time) | notes; working text | pass (partial) |
+| gnss-calibration | GNSS & positioning | no published source checked — four-parameter similarity and plane height model, solved independently in scripts/validation/lsq_reference.py | 5 control points with GNSS grid and local coordinates and heights | scale 1.00011976, rotation 0°07′13.391″, translations −310249.360 m and −884120.539 m; residuals within ±0.009 m; RMS horizontal 0.0082 m | matches | 5e-9 (scale), 5e-6° (rotation), 5e-4 m (translations), 5e-11 (a and b), 5e-5 m (residuals and RMS) | working text | pass (partial) |
+| gnss-network | GNSS & positioning | no published source checked — linear ECEF observation equations with fixed stations, solved independently in scripts/validation/lsq_reference.py | 7 baselines between CORS1, CORS2 and P1–P3, σ = 5 mm per component | s₀² 0.435, vᵀPv 5.220, 12 degrees of freedom; P1 (6245488.6907, 822951.9864, 998384.0006) m; σE 2.9 to 3.4 mm | matches | 5e-5 m (coordinates), 5e-7° (latitudes and longitudes), 0.05 mm (precision), 0.005 mm (residuals), 0.005 (chi-square bounds) | network plot; working text; ellipse azimuth (indeterminate when a = b) | pass (partial) |
 
 ## Not yet assessed
 
@@ -102,19 +111,10 @@ These calculators have not been compared with an independent reference. No claim
 | weisbach | Cadastral, construction & mining | not yet assessed |
 | dip-strike | Cadastral, construction & mining | not yet assessed |
 | river-discharge | Hydrographic surveying | not yet assessed |
-| gnss-atmosphere | GNSS & positioning | not yet assessed |
 | astro-azimuth | Astronomy (optional) | not yet assessed |
 | deformation | Cadastral, construction & mining | not yet assessed |
 | plumb-check | Cadastral, construction & mining | not yet assessed |
 | astro-latitude | Astronomy (optional) | not yet assessed |
-| gnss-baseline | GNSS & positioning | not yet assessed |
-| gnss-loop-closure | GNSS & positioning | not yet assessed |
-| gnss-time | GNSS & positioning | not yet assessed |
-| gnss-dop | GNSS & positioning | not yet assessed |
-| nmea-decoder | GNSS & positioning | not yet assessed |
-| gnss-accuracy | GNSS & positioning | not yet assessed |
-| gnss-calibration | GNSS & positioning | not yet assessed |
-| gnss-network | GNSS & positioning | not yet assessed |
 
 ## Defects found
 
