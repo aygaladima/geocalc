@@ -16,6 +16,7 @@ Last updated: 2026-12-09.
 | 7 Workflows, reports, knowledge | Not started | |
 | 8 PWA/offline/accessibility | Not started | |
 | 9 Documentation, QA, handoff | Not started | |
+| Validation matrix | **In progress** | 14 of 63 verified (9 pass, 5 pass with partial modes); 49 not yet assessed; see docs/VALIDATION_MATRIX.md |
 
 ## Completed
 
@@ -25,7 +26,7 @@ Last updated: 2026-12-09.
 
 ## Test state
 
-`tsc` 0 errors · 972/972 tests in 35 files · build 910.07 kB · build 888.60 kB (gzip 360.48 kB) · offline bundle 864 kB self-contained.
+`tsc` 0 errors · 992/992 tests in 36 files · build 910.07 kB · build 888.60 kB (gzip 360.48 kB) · offline bundle 864 kB self-contained.
 
 ## Resume point
 
