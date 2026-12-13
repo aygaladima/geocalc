@@ -1,6 +1,6 @@
 # GeoCalc 2.0 — Progress
 
-Last updated: 2026-12-09.
+Last updated: 2026-12-13.
 
 ## Status
 
@@ -23,14 +23,21 @@ Last updated: 2026-12-09.
 - Repository reconciled to the merged 1.x state; no work lost.
 - Security fixes committed (`faa1eae`): malformed URL hash, untrusted project JSON, corrupted storage, quick-import size limit.
 - Baseline audit, architecture, plan, decisions and verification policy written.
+- **Validation, steps 1–4 of the 2026-12-13 request (uncommitted at the time of writing):**
+  - `scripts/validation/crs_reference.py` now loads every CRS and operation by EPSG code (`CRS.from_epsg`, `TransformerGroup` with a description match) and retypes no parameters. Tool versions: pyproj 3.7.2, PROJ 9.5.1, EPSG dataset v11.022. pyproj 3.8.0 could not be installed (it needs Python ≥ 3.12; this environment has 3.11.2), so the re-check of EPSG:1168 and EPSG:1754 was done with 3.7.2 and that is what the notes say.
+  - EPSG:1168 and EPSG:1754 re-checked against the registry: parameters, accuracy (15 m and 5 m) and areas of use match; EPSG:1754 is now VERIFIED and is refused outside “Nigeria - onshore south”, with a test for the refusal.
+  - Published worked examples added for traverse (WSDOT), levelling (Open Access Surveying Library, Chapter E) and least squares (Diaz). Sources that could not be accessed as pages are named in the matrix and are not used.
+  - Untested modes and outputs closed in the five requested disciplines: UTM reverse and southern hemisphere, convergence and point scale, Vincenty on all seven ellipsoids, every ellipsoid's parameters and meridian arc, Molodensky, the Minna belts and zones, the UNVERIFIED override, the height-of-collimation reduction (the old test passed an invalid option value and silently exercised rise and fall), the traverse direction convention, the adjustment-table selection and the check pass/fail flags.
 
 ## Test state
 
-`tsc` 0 errors · 1141/1141 tests in 44 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1200/1200 tests in 47 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
-The validation matrix is complete (63 of 63 assessed, 0 fail). Every row is pass or pass (partial): the partial rows name the modes and outputs that are not yet asserted, so the next validation step is to close those gaps. Feature work (Phases 3–9) can resume from the plan.
+Steps 1–4 of the 2026-12-13 request are done. Step 5 is next: test saved projects in a real browser, including reload and offline, or provide a short manual checklist if that is not possible here. Step 6 then resumes Phases 5–9 with project export/import first.
+
+Still open from the validation work: the matrix rows that remain pass (partial) name the outputs not yet asserted (mostly CSV export, working text and plots). The Wolf & Ghilani level-net example and the Klobuchar worked example were not accessible as pages and are not used.
 
 ## Blockers
 

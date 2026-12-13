@@ -84,11 +84,27 @@ describe("level-book (rise and fall)", () => {
   });
 
   it("gives the same reduced levels by height of collimation", () => {
-    const r = compute("level-book", { ...byId("level-book")!.example, method: "hoc" });
+    // The instrument (height of collimation) reduction is a separate code path:
+    // it replaces the Rise and Fall columns with the height of instrument (HI).
+    const r = compute("level-book", { ...byId("level-book")!.example, method: "collimation" });
     for (const [point, rl] of expected) {
       const value = num(col(r, point, "Reduced level", point === "BM1"));
       expect(Math.abs(value - rl), `${point} RL (HOC)`).toBeLessThan(5e-4);
     }
+    // Independent HI values: HI = RL of the point + BS, set at each change point.
+    const his: [string, number][] = [
+      ["BM1", 100.0 + 1.524],
+      ["TP1", 100.609 + 1.35],
+      ["TP2", 99.854 + 1.62],
+    ];
+    for (const [point, hi] of his) {
+      expect(Math.abs(num(col(r, point, "HI")) - hi), `${point} HI`).toBeLessThan(5e-4);
+    }
+    const book = r.blocks.find((b) => b.kind === "table" && b.title === "Level book")!;
+    if (book.kind !== "table") throw new Error("no level book");
+    expect(book.columns).toContain("HI");
+    expect(book.columns).not.toContain("Rise");
+    expect(book.columns).not.toContain("Fall");
   });
 });
 
