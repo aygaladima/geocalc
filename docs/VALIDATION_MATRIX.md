@@ -35,10 +35,10 @@ The reference values are produced by `scripts/validation/crs_reference.py` (CRS 
 | Verdict | Count |
 | --- | --- |
 | pass | 1 |
-| pass (partial) | 41 |
+| pass (partial) | 51 |
 | fail | 0 |
 | not verifiable | 0 |
-| not yet assessed | 21 |
+| not yet assessed | 11 |
 | **Total** | **63** |
 
 ## Assessed calculators
@@ -87,6 +87,16 @@ The reference values are produced by `scripts/validation/crs_reference.py` (CRS 
 | lidar-density | Photogrammetry, UAV & remote sensing | no published source checked — swath = 2H tan(FOV/2), density = PRR / (speed × swath), spacing = 1/√density | H = 120 m, FOV 60°, PRR 240 kHz, 20 m/s, 30 % overlap, 0.5 mrad divergence | swath 138.564064606 m, effective 96.994845224 m, density 86.602540378 and 123.717914826 points/m², spacing 0.107456993 and 0.089904971 m, footprint 0.0600 m | matches | 5e-10 (lengths and densities), 5e-5 (footprint) | swath plot; note; working text | pass (partial) |
 | map-accuracy | Photogrammetry, UAV & remote sensing | no published source checked — NSSDA formulas as recorded in the calculator (FGDC-STD-007.3-1998); no published source opened | 12 checkpoints with measured and reference coordinates, GSD 0.03 m, three example class limits | RMSEx 0.038997863, RMSEy 0.044824658, RMSEr 0.059414504, RMSEz 0.063337061; 95 % horizontal 0.102834624 and vertical 0.124140640 | matches | 5e-10 (RMSE and residuals), 5e-4 (ratio), 0.005 (RMSE/GSD) | error plot; notes; working text | pass (partial) |
 | collinearity | Photogrammetry, UAV & remote sensing | no published source checked — collinearity equations and M = Rκ·Rφ·Rω in the convention of Wolf, Dewitt & Wilkinson (2014) as recorded in the calculator | f = 152 mm, principal point (0.010, −0.005) mm, camera (336500, 1001800, 1250) m, ω = 1°15′, φ = −0°45′, κ = 92°30′, five ground points | rotation matrix orthonormal to 1.11e-16; image coordinates −61.800674702 / 66.032362144 mm for GCP1; round trip below 1 mm | matches | 5e-9 (matrix), 5e-10 (image coordinates), 5e-7 (round trip) | image-to-ground mode; plot; note; working text | pass (partial) |
+| sounding-reduction | Hydrographic surveying | no published source checked — depth below surface = reading + draft + squat + settlement − heave, reduced depth = depth − tide; convention as recorded in the calculator (IHO C-13 citation UNVERIFIED) | 6 soundings with tide and heave, draft 0.45 m, squat 0.10 m, settlement 0.05 m | S001 depth below surface 5.700 m, reduced 4.400 m; S005 reduced −0.120 m (drying); mean 4.083333333 m | matches | 5e-10 (all depths) | plot; notes; working text | pass (partial) |
+| tide-datum | Hydrographic surveying | no published source checked — linear interpolation in time at each gauge and in space between the gauges; datum offsets added as typed | 4 gauge records per gauge, 5 sounding times, position fraction 0.35, CD → MSL −0.76 m and MSL → local +3.214 m | tide at the point 0.724666667, 0.896583333, 1.026666667, 1.131750000 and 1.203500000 m; converted heights 3.904, 3.254 and 2.254 m | matches | 5e-10 (all heights) | distance-position mode; co-tidal lag; extrapolation; plot; notes; working text | pass (partial) |
+| sound-velocity | Hydrographic surveying | no published source checked — layer speed as the mean of its endpoints, harmonic mean c = Σh / Σ(h/c), bar check c_true = c_assumed × d_bar / d_read | 7-layer profile to 12 m; bar check 6.00 m at 1500 m/s read as 5.88 m; three depths scaled from 1500 to 1522.4 m/s | mean speed 1523.216865765 m/s, one-way time 0.007878 s; bar true speed 1530.612244898 m/s and +2.041 %; corrected depths 5.480640, 7.967227 and 9.235893 m | matches | 5e-10 (speeds and depths), 5e-7 (travel times), 5e-6 (correction factor) | profile plot; notes; working text | pass (partial) |
+| iho-s44 | Hydrographic surveying | IHO S-44 Edition 6.1.0 (2022) Table 1 as recorded in the calculator; the primary PDF was not available, so the values are UNVERIFIED against it | depth 12.5 m, Special order, achieved TVU 0.31 m and THU 1.4 m, depths 2 to 50 m | Special TVU 0.267000117 m and THU 2 m; Exclusive 0.176887146 m; Order 1a/1b 0.525743521 m and 5.625 m; Order 2 1.040507689 m and 21.25 m | matches | 5e-10 (limits) | working text; primary-standard verification | pass (partial) |
+| cross-line | Hydrographic surveying | no published source checked — differences main − cross, mean, standard deviation (n − 1), RMS and the S-44 TVU limit at the mean depth | 8 crossings between 8.35 and 13.30 m | mean −0.030000000 m, SD 0.181028806 m, RMS 0.171973835 m, maximum 0.280000000 m, 75.0 % within the limit; X4 and X6 fail at 0.264853738 and 0.268778143 m | matches | 5e-10 (all statistics and limits) | plot; notes; working text | pass (partial) |
+| sounding-position | Hydrographic surveying | no published source checked — lever arm rotated by C = Rz(heading)·Ry(pitch)·Rx(roll) into north-east-down (Titterton & Weston as recorded in the calculator) | antenna (543210.45, 712845.90, 4.30) m, lever arm (0.60, 3.50, 5.10) m, heading 132°30′, roll 2°15′, pitch −1°10′, heave 0.12 m | offset (north, east, down) = (−2.588056334, 2.233310820, 5.189825353) m; transducer (543212.683310820, 712843.311943666, −0.769825353) m | matches | 5e-9 (all coordinates) | plan plot; note; working text | pass (partial) |
+| hydro-planning | Hydrographic surveying | no published source checked — swath 2·d·tan(θ/2), effective swath × usable, spacing × (1 − overlap), lines by ceiling, times from speed and turns | depth 12 m, opening 120°, overlap 20 %, usable 90 %, 4000 × 900 m area, 2.6 m/s, 180 s turns | swath 41.569219382 m, effective 37.412297443 m, spacing 29.929837955 m, 30 lines, 120 000 m of line, total time 14:16:14 | matches | 5e-10 (lengths), 5e-9 h (times) | single-beam mode; plot; note; working text | pass (partial) |
+| dredging-volume | Hydrographic surveying | no published source checked — template T(x) = D − max(0, \|x\| − B/2)/s integrated exactly against a piecewise-linear bed, volumes by average end area | 4 sections at 0, 100, 200 and 300 m with 7 soundings each, bottom width 120 m, side slope 4H:1V, design depth 9.5 m, over-depth 0.3 m | required areas 107.206611570, 184.403225806, 249.476190476 and 77.590368981 m²; required volume 52 627.790655807 m³, payable 65 242.895731691 m³ | matches | 5e-9 (areas and volumes) | cross-section plot; note; working text | pass (partial) |
+| hydro-fix | Hydrographic surveying | no published source checked — intersection of two ranging circles (range-range fix) | stations Apapa (539600, 711200) and Tarkwa Bay (545300, 710100), ranges 3640.05 and 3935.73 m | fix (541800.000721798, 708300.006754044), baseline 5805.170109480 m, angle of cut 99°58′07.503″ | matches | 5e-9 (coordinates and distances), 5e-6° (angle of cut) | angle-angle and resection methods; plot; working text | pass (partial) |
+| river-discharge | Hydrographic surveying | no published source checked — mid-section velocity-area method with two-point velocities v = (v0.2 + v0.8)/2 | 25 verticals across a 360 m channel, depths 0 to 8.76 m | total area 2227.650000000 m², discharge 1988.490000000 m³/s, mean velocity 0.892640226 m/s | matches | 5e-9 (area and discharge), 5e-10 (widths and velocities) | mean-section method; one-point velocities; plot; notes; working text | pass (partial) |
 
 ## Not yet assessed
 
@@ -96,21 +106,11 @@ These calculators have not been compared with an independent reference. No claim
 | --- | --- | --- |
 | tape-corrections | Triangles & field | not yet assessed |
 | transform-2d | Adjustment & transformation | not yet assessed |
-| sounding-reduction | Hydrographic surveying | not yet assessed |
-| tide-datum | Hydrographic surveying | not yet assessed |
-| sound-velocity | Hydrographic surveying | not yet assessed |
-| iho-s44 | Hydrographic surveying | not yet assessed |
-| cross-line | Hydrographic surveying | not yet assessed |
-| sounding-position | Hydrographic surveying | not yet assessed |
-| hydro-planning | Hydrographic surveying | not yet assessed |
-| dredging-volume | Hydrographic surveying | not yet assessed |
-| hydro-fix | Hydrographic surveying | not yet assessed |
 | deed-closure | Cadastral, construction & mining | not yet assessed |
 | beacon-subdivision | Cadastral, construction & mining | not yet assessed |
 | tolerance-check | Cadastral, construction & mining | not yet assessed |
 | weisbach | Cadastral, construction & mining | not yet assessed |
 | dip-strike | Cadastral, construction & mining | not yet assessed |
-| river-discharge | Hydrographic surveying | not yet assessed |
 | astro-azimuth | Astronomy (optional) | not yet assessed |
 | deformation | Cadastral, construction & mining | not yet assessed |
 | plumb-check | Cadastral, construction & mining | not yet assessed |
