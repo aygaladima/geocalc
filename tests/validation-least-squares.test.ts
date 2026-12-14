@@ -102,6 +102,35 @@ describe("lsq-levelling", () => {
   });
 });
 
+describe("transform-2d: error paths", () => {
+  const base = byId("transform-2d")!.example;
+
+  it("refuses duplicate common points instead of overstating the redundancy", () => {
+    // The same source point twice adds no information: with three rows the fit
+    // would claim two degrees of freedom it does not have.
+    expect(() =>
+      byId("transform-2d")!.compute({ ...base, kind: "conformal", common: "A, 0, 0, 0, 0\nA, 0, 0, 0, 0\nB, 1, 1, 1, 1", pts: "" }, ctx),
+    ).toThrow(/duplicate/i);
+    expect(() =>
+      byId("transform-2d")!.compute({ ...base, kind: "affine", common: "A, 0, 0, 0, 0\nA, 0, 0, 0, 0\nB, 1, 1, 1, 1", pts: "" }, ctx),
+    ).toThrow(/duplicate|collinear/i);
+  });
+
+  it("refuses collinear common points for the affine transformation", () => {
+    expect(() =>
+      byId("transform-2d")!.compute({ ...base, kind: "affine", common: "A, 0, 0, 0, 0\nB, 1, 1, 1, 1\nC, 2, 2, 2, 2", pts: "" }, ctx),
+    ).toThrow(/collinear|duplicate/i);
+  });
+
+  it("says plainly when a conformal fit has no redundancy", () => {
+    const r = byId("transform-2d")!.compute({ ...base, kind: "conformal", common: "A, 0, 0, 0, 0\nB, 1, 1, 1, 1", pts: "" }, ctx);
+    const kv = r.blocks.find((b) => b.kind === "kv");
+    if (!kv || kv.kind !== "kv") throw new Error("no result");
+    expect(kv.rows.find(([k]) => k.startsWith("Degrees of freedom"))![1]).toBe("0");
+    expect(r.blocks.some((b) => b.kind === "note" && /no redundancy/i.test(b.text))).toBe(true);
+  });
+});
+
 describe("lsq-network2d", () => {
   const r = byId("lsq-network2d")!.compute(byId("lsq-network2d")!.example, ctx);
   const coords: [string, number, number, number, number, number, number, number][] = [

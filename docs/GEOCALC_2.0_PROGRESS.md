@@ -30,9 +30,13 @@ Last updated: 2026-12-13.
   - Published worked examples added for traverse (WSDOT), levelling (Open Access Surveying Library, Chapter E) and least squares (Diaz). Sources that could not be accessed as pages are named in the matrix and are not used.
   - Untested modes and outputs closed in the five requested disciplines: UTM reverse and southern hemisphere, convergence and point scale, Vincenty on all seven ellipsoids, every ellipsoid's parameters and meridian arc, Molodensky, the Minna belts and zones, the UNVERIFIED override, the height-of-collimation reduction (the old test passed an invalid option value and silently exercised rise and fall), the traverse direction convention, the adjustment-table selection and the check pass/fail flags.
 
+## Phase 6 started
+
+The first edge-case pass over the core calculators found one defect and confirmed the rest. `transform-2d` accepted a repeated common point and counted it as redundancy, so a fit could look better checked than it was; duplicates are now refused with a message naming both points, and a conformal fit with no redundancy says so. The other error paths probed (an impossible triangle, a singular or datum-defect network, a zero-length traverse leg, an empty level book, a zero curve radius) already fail with plain messages.
+
 ## Test state
 
-`tsc` 0 errors · 1228/1228 tests in 49 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1231/1231 tests in 49 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
