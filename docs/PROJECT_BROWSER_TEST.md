@@ -29,6 +29,7 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
 8. Add a project, for example `Browser test`, and a work package under it. **Expected:** both appear in the list.
 9. Select the project. **Expected:** the top bar shows `Project: Browser test`.
 10. Open a calculator, enter values, press **Compute**. **Expected:** the result appears, and a run is recorded under the open project (check the project's activity or run list if the interface shows one).
+   - Then press **Report** next to the project's name. **Expected:** a full-page report opens naming the project and its workspace, listing the runs newest first with date, method, result, warnings and source data, and listing the observation files with their SHA-256. Press **Print or save as PDF**: the print preview must show the report and nothing of the app behind it. Press **Close** (or Escape): the report goes away.
 11. Press the project name in the top bar and choose **Archive** on the project. **Expected:** it leaves the active list. Undo it if the interface allows, or create a new one for the rest of the test.
 
 ## C. Reload
@@ -57,5 +58,6 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
 
 ## G. What is not built yet
 
-- **Project export/import for the workspace records** (the IndexedDB projects, work packages and runs) does not exist yet. Only the calculator-input projects in the **Projects** dialog can be exported and imported today. The workspace export/import is the first item of Phase 5, because a browser-only store with no backup is not safe for real work.
-- There is no sync, no account and no server, by design.
+- **Activity history** (who changed what, when) is not recorded; the runs and the report are the audit trail today.
+- **Project-level CRS and unit overrides** are not applied to every calculator yet.
+- There is no sync, no account and no server, by design. Workspace and project backup files are the way data leaves this browser.

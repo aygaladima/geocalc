@@ -38,9 +38,13 @@ The first edge-case pass over the core calculators found one defect and confirme
 
 A file read through the import wizard is now carried with its data set: the record holds the original bytes as base64 `sourceBytes`, the media type and the SHA-256 of those bytes. A backup package therefore holds the observation file itself, not only the cells read from it. `parsePackage` recomputes the checksum and refuses a package whose bytes disagree with it, naming the data set, and `importPackage` repeats the check before planning anything, so a damaged package writes nothing. The same import is stored once however many times the user computes with it; a later compute reuses the record and points its run at it.
 
+## Phase 5: printed report of a project's runs
+
+**Report** next to a project in the Workspaces dialog opens a full-page report of that project: its name, workspace and status, its work packages, every saved run newest first with date, method, result, warnings, evidence and source data, and the observation files with their SHA-256, ending with the standard disclaimer and the time and version that generated it. A run whose numbers came from an imported file names that file and its checksum; a run typed by hand prints its inputs instead, because there is no file to point at. The report only reads saved records — it recomputes nothing, so it cannot disagree with them. **Print or save as PDF** prints the report alone; the print styles hide the rest of the app while the report is open.
+
 ## Test state
 
-`tsc` 0 errors · 1236/1236 tests in 50 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1243/1243 tests in 51 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 

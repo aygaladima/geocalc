@@ -3,6 +3,8 @@ import { Modal } from "./Modal";
 import type { ProjectRecord, WorkPackageRecord, WorkspaceRecord } from "../domain/models";
 import {
   DEFAULT_WORKSPACE_NAME,
+  CalculationRunRepository,
+  DatasetRepository,
   ProjectRepository,
   WorkPackageRepository,
   WorkspaceRepository,
@@ -13,6 +15,7 @@ import { requestPersistence, estimateUsage } from "../storage/persistence";
 import { buildPackage, buildProjectPackage, importPackage, parsePackageText, serialisePackage } from "../storage/package";
 import { download } from "./storage";
 import { APP_VERSION } from "../appVersion";
+import { ProjectReportDialog, type ProjectReportData } from "./ProjectReport";
 
 interface Props {
   onClose: () => void;
@@ -43,6 +46,7 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
   const [persistent, setPersistent] = useState<boolean | null>(null);
   const [backupMessage, setBackupMessage] = useState("");
+  const [report, setReport] = useState<ProjectReportData | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const reload = useCallback(async (eng: StorageEngine, wsId?: string, prId?: string) => {
@@ -123,6 +127,29 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
       const total = pkg.workspaces.length + pkg.projects.length + pkg.workPackages.length + pkg.datasets.length + pkg.calculationRuns.length;
       setBackupMessage(`Exported ${total} records to ${name}. Keep that file somewhere safe: this browser is not a backup.`);
     });
+
+  const showReport = async (id: string) => {
+    const p = projects.find((row) => row.id === id);
+    if (!p || !engine) return;
+    try {
+      const [runs, datasets, workPackages] = await Promise.all([
+        new CalculationRunRepository(engine).list(id),
+        new DatasetRepository(engine).list(id),
+        new WorkPackageRepository(engine).list(id),
+      ]);
+      setReport({
+        project: p,
+        workspaceName: workspaces.find((w) => w.id === p.workspaceId)?.name ?? "",
+        workPackages,
+        datasets,
+        runs,
+        generatedAt: new Date().toISOString(),
+        appVersion: APP_VERSION,
+      });
+    } catch {
+      setBackupMessage("The report could not be read from this browser, so nothing was shown.");
+    }
+  };
 
   const exportProject = (id: string) =>
     guard("project", async (eng) => {
@@ -240,6 +267,7 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
                   )}
                   <button className="btn small" onClick={() => { onOpenProject?.(p); onClose(); }}>Open</button>
                   <button className="btn ghost small" onClick={() => exportProject(p.id)}>Export</button>
+                  <button className="btn ghost small" onClick={() => void showReport(p.id)}>Report</button>
                 </li>
               ))}
             </ul>
@@ -303,6 +331,7 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
           </p>
         </>
       )}
+      {report && <ProjectReportDialog data={report} onClose={() => setReport(null)} />}
     </Modal>
   );
 }

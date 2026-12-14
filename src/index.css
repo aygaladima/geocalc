@@ -252,3 +252,30 @@ table.data tr.tot td { font-weight: 700; border-top: 2px solid var(--ink); borde
 .ws-item[aria-current="true"] .btn,
 .ws-item .btn[aria-current="true"] { font-weight: 600; }
 section h2 { font-size: 15px; margin: 14px 0 4px; }
+
+/* ---------- project report ---------- */
+.report-root { position: fixed; inset: 0; z-index: 60; background: #fff; color: #111; overflow: auto; }
+.report-toolbar { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; }
+.report { max-width: 880px; margin: 0 auto; padding: 24px 20px 48px; }
+.report-kicker { color: var(--muted); margin: 0 0 4px; }
+.report h1 { margin: 0 0 12px; }
+.report h2 { margin: 26px 0 8px; border-bottom: 2px solid var(--ink); padding-bottom: 3px; }
+.report h3 { margin: 14px 0 4px; }
+.report-desc { color: var(--muted); }
+.report-list { margin: 0; padding-left: 20px; }
+.report-empty { color: var(--muted); font-style: italic; }
+.report-runs { margin: 0; padding-left: 22px; }
+.report-run { break-inside: avoid; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.report-result { font-family: var(--mono); font-size: 0.95rem; margin: 4px 0; }
+.report-warnings { margin: 4px 0; padding-left: 20px; color: #7a4b00; }
+.report-source { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.report-inputs { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.8rem; background: var(--panel); border: 1px solid var(--line); padding: 8px; }
+.report-hash { font-family: var(--mono); font-size: 0.72rem; overflow-wrap: anywhere; white-space: normal !important; max-width: 280px; }
+.report-foot { margin-top: 32px; border-top: 2px solid var(--ink); padding-top: 10px; color: var(--muted); font-size: 0.9rem; }
+@media print {
+  body.report-open > *:not(.report-root) { display: none !important; }
+  body.report-open .report-root { position: static; overflow: visible; }
+  body.report-open .report-toolbar { display: none !important; }
+  body.report-open .report { max-width: none; padding: 0; }
+  body.report-open .report-run { break-inside: avoid; }
+}

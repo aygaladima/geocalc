@@ -165,6 +165,31 @@ describe("workspace dialog", () => {
     }
   });
 
+  it("opens a printable report of a project's runs", async () => {
+    const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
+    await waitFor(host, "My Workspace");
+    await type(host, "New project name", "Yola Industrial Layout");
+    await click(host, "Add project");
+    await waitFor(host, "Yola Industrial Layout");
+
+    await click(host, "Report");
+    const start = Date.now();
+    while (Date.now() - start < 3000 && !document.body.textContent?.includes("project report")) {
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    }
+    const report = document.body.querySelector(".report-root");
+    expect(report).toBeTruthy();
+    expect(report!.textContent).toContain("Yola Industrial Layout");
+    expect(report!.textContent).toContain("No calculations have been saved for this project yet.");
+    expect(report!.textContent).toContain("For education and checking");
+    expect(document.body.classList.contains("report-open")).toBe(true);
+
+    const close = Array.from(report!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === "Close")!;
+    await act(async () => close.click());
+    expect(document.body.classList.contains("report-open")).toBe(false);
+    expect(document.body.querySelector(".report-root")).toBeNull();
+  });
+
   it("archives a workspace without deleting it", async () => {
     const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
     await waitFor(host, "My Workspace");

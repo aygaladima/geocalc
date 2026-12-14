@@ -53,6 +53,7 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [x] Round-trip, corruption and malicious-file tests (`tests/package.test.ts`).
 - [x] `docs/PROJECT_FORMAT.md`.
 - [x] Gate: export → clean database → import restores equivalent data (tested with a fresh store).
+- [x] A printed report of a project's runs: Workspaces → **Report** opens a full-page report naming the project and workspace, listing each run newest first with date, method, result, warnings and source data, and the observation files with their SHA-256, with the standard disclaimer. **Print or save as PDF** prints the report and nothing else.
 - [x] Carry the original observation files in a package, with their checksums. A file read through the import wizard is stored with its data set as base64 `sourceBytes` with `mediaType`, beside the SHA-256 of those bytes; the package is refused when the two disagree. Data pasted into the wizard has no file to carry, so only its cells and the hash of the pasted text are kept.
 
 ## Phase 6 — Scientific verification and data quality
@@ -66,7 +67,7 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 ## Phase 7 — Workflows, reports and knowledge
 - [ ] Workflow framework reusing calculators (traverse, levelling, GNSS, total station, setting out).
 - [ ] Persisted workflow state and safe resume.
-- [ ] Local report generation with provenance and disclaimer; CSV/JSON exports. A printed report of a project's runs belongs here, not in Phase 5.
+- [ ] Local report generation with provenance and disclaimer; CSV/JSON exports. (The printed report of a project's runs is done in Phase 5; this item is the wider report generation and exports.)
 - [ ] Knowledge pages with purpose, inputs, assumptions, formulae, worked example, references.
 - Gate: selected workflows complete end to end with tests and reports.
 
