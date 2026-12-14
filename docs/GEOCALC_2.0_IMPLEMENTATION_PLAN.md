@@ -49,7 +49,7 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [x] Export/import of the whole store and of a single project — one JSON file, not a zip archive (decision D-010).
 - [x] Workspace backup package.
 - [x] Size, duplicate and malformed-JSON validation before any write; paths do not apply to a single file.
-- [~] Conflict handling: a taken id is copied under a new id and its children re-pointed. "New project" and "replace with backup" are not offered (D-010 explains why).
+- [x] Conflict handling: a taken id is copied under a new id and its children re-pointed; a copy already made from the same file is recognised and not written again. "New project" and "replace with backup" are not offered (D-010 explains why).
 - [x] Round-trip, corruption and malicious-file tests (`tests/package.test.ts`).
 - [x] `docs/PROJECT_FORMAT.md`.
 - [x] Gate: export → clean database → import restores equivalent data (tested with a fresh store).

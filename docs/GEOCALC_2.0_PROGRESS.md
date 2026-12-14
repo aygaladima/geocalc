@@ -44,7 +44,7 @@ A file read through the import wizard is now carried with its data set: the reco
 
 ## Test state
 
-`tsc` 0 errors · 1243/1243 tests in 51 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1243/1243 tests in 51 files · build 935.11 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
@@ -56,7 +56,7 @@ Step 6 has started with its first item, project export/import: `src/storage/pack
 
 A second defect found by hand is fixed: importing the same backup three times after a rename made three copies, because each import made a new copy instead of recognising the one it had already made. A copy is now recognised by content with the id ignored, so the first import makes one copy and later imports of the same file write nothing and say so. A copy that has been edited here is not recognised, so it is never silently replaced.
 
-Per-project export is also done: **Export** next to a project writes that project with its workspace, work packages, data sets and runs, and the same import reads it. Next in Phase 5: the remaining portable-package items in the plan (a package that carries the raw observation files themselves, and a printed report).
+Per-project export is also done: **Export** next to a project writes that project with its workspace, work packages, data sets and runs, and the same import reads it. Phase 5 is complete: packages carry the original observation files with their checksums, and a project's runs can be printed as a report. Next is Phase 6, scientific verification and data quality, which has started with an edge-case pass over the core calculators.
 
 Still open from the validation work: the matrix rows that remain pass (partial) name the outputs not yet asserted (mostly CSV export, working text and plots). The Wolf & Ghilani level-net example and the Klobuchar worked example were not accessible as pages and are not used.
 
