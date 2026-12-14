@@ -34,9 +34,13 @@ Last updated: 2026-12-13.
 
 The first edge-case pass over the core calculators found one defect and confirmed the rest. `transform-2d` accepted a repeated common point and counted it as redundancy, so a fit could look better checked than it was; duplicates are now refused with a message naming both points, and a conformal fit with no redundancy says so. The other error paths probed (an impossible triangle, a singular or datum-defect network, a zero-length traverse leg, an empty level book, a zero curve radius) already fail with plain messages.
 
+## Phase 5: original observation files
+
+A file read through the import wizard is now carried with its data set: the record holds the original bytes as base64 `sourceBytes`, the media type and the SHA-256 of those bytes. A backup package therefore holds the observation file itself, not only the cells read from it. `parsePackage` recomputes the checksum and refuses a package whose bytes disagree with it, naming the data set, and `importPackage` repeats the check before planning anything, so a damaged package writes nothing. The same import is stored once however many times the user computes with it; a later compute reuses the record and points its run at it.
+
 ## Test state
 
-`tsc` 0 errors · 1231/1231 tests in 49 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1236/1236 tests in 50 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 

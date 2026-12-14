@@ -1,6 +1,7 @@
 // Calculation provenance: everything needed to understand a saved run.
 import type { Result } from "../calculators/types";
 import { CalculationRunRecord, DatasetRecord, SCHEMA_VERSION, newId, now } from "./models";
+import { bytesToBase64 } from "../lib/dataio/base64";
 
 /** Warnings and failed checks extracted from a result, in display order. */
 export function resultWarnings(r: Result): string[] {
@@ -89,6 +90,10 @@ export interface DatasetRecordInput {
   sha256: string;
   /** The exact original cell text, one row per observation line. */
   rows: string[][];
+  /** The original file's bytes, so a package can carry them. */
+  sourceBytes?: Uint8Array;
+  /** Media type of the original file, as the browser reported it. */
+  mediaType?: string;
   header?: string[];
   appVersion: string;
 }
@@ -109,6 +114,8 @@ export function buildDatasetRecord(input: DatasetRecordInput): DatasetRecord {
     name: input.fileName.replace(/\.[^.]+$/, "") || input.fileName || "Imported data",
     fileName: input.fileName,
     sha256: input.sha256,
+    ...(input.sourceBytes ? { sourceBytes: bytesToBase64(input.sourceBytes) } : {}),
+    ...(input.mediaType ? { mediaType: input.mediaType } : {}),
     header: input.header,
     rows: input.rows.map((row) => [...row]),
     createdAt: t,

@@ -39,7 +39,7 @@ import {
   summarizeChanges,
   decimalGuessLine,
 } from "./importWizardLogic";
-import type { Ticks, WizardStep } from "./importWizardLogic";
+import type { ImportedFile, Ticks, WizardStep } from "./importWizardLogic";
 
 export interface WizardInitial {
   fileName: string;
@@ -49,7 +49,7 @@ export interface WizardInitial {
 
 export interface ImportWizardProps {
   roles: string[];
-  onApply: (text: string, dataset?: ImportedDataset) => void;
+  onApply: (text: string, dataset?: ImportedDataset, file?: ImportedFile) => void;
   onClose: () => void;
   calcId?: string;
   calcTitle?: string;
@@ -63,6 +63,10 @@ interface LoadedFile {
   name: string;
   size: number;
   sha256: string;
+  /** The original bytes, kept so they can be stored with the data set. */
+  bytes: Uint8Array;
+  /** Media type reported by the browser; may be empty. */
+  mediaType: string;
   text: string;
   encoding: TextEncoding;
   notes: string[];
@@ -175,7 +179,7 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
     }
   };
 
-  const loadBytes = (name: string, bytes: Uint8Array) => {
+  const loadBytes = (name: string, bytes: Uint8Array, mediaType = "") => {
     setChecking(true);
     try {
       const result = openBytes(name, bytes);
@@ -195,6 +199,8 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
         name,
         size: result.size,
         sha256: result.sha256,
+        bytes,
+        mediaType,
         text: result.text,
         encoding: result.encoding,
         notes: result.notes,
@@ -234,7 +240,7 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
     await new Promise((resolve) => setTimeout(resolve, 0));
     try {
       const bytes = new Uint8Array(await chosen.arrayBuffer());
-      loadBytes(chosen.name, bytes);
+      loadBytes(chosen.name, bytes, chosen.type);
     } catch {
       setChecking(false);
       setRejection({
@@ -288,7 +294,7 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
       return;
     }
     if (!dataset) return;
-    onApply(datasetToText(dataset), dataset);
+    onApply(datasetToText(dataset), dataset, { mediaType: file.mediaType, bytes: file.bytes });
     onClose();
   };
 

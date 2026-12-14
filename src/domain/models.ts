@@ -65,6 +65,14 @@ export interface DatasetRecord extends BaseRecord {
   fileName?: string;
   /** SHA-256 of the original bytes, when the import path could compute it. */
   sha256?: string;
+  /**
+   * The original file's bytes, base64-encoded, so a backup package can carry
+   * the observations exactly as the surveyor wrote them. `sha256` is their
+   * checksum; a package is refused when the two disagree.
+   */
+  sourceBytes?: string;
+  /** Media type of the original file, as the browser reported it. */
+  mediaType?: string;
   header?: string[];
   /** Raw cells exactly as imported. Never overwritten by a derived result. */
   rows: string[][];

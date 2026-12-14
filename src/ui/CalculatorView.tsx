@@ -11,6 +11,7 @@ import type { CalculationRunRecord, DatasetRecord } from "../domain/models";
 import type { CurrentProject } from "../storage/currentProject";
 import { APP_VERSION } from "../appVersion";
 import type { ImportedDataset } from "../lib/dataio/types";
+import type { ImportedFile } from "./importWizardLogic";
 
 interface Props {
   calc: Calculator;
@@ -32,7 +33,14 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
   const [dirty, setDirty] = useState(false);
   const [imp, setImp] = useState<Field | null>(null);
   const [copied, setCopied] = useState(false);
-  const [imported, setImported] = useState<{ dataset: ImportedDataset; fieldKey: string; text: string } | null>(null);
+  const [imported, setImported] = useState<{
+    dataset: ImportedDataset;
+    file?: ImportedFile;
+    /** The record already stored for this import, reused on later computes. */
+    saved?: DatasetRecord;
+    fieldKey: string;
+    text: string;
+  } | null>(null);
   const [lastRun, setLastRun] = useState<CalculationRunRecord | null>(null);
   const [saveError, setSaveError] = useState(false);
 
@@ -45,17 +53,23 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
           // When the numbers came from an imported file, store that file's
           // original cells and link the run to them, so the observation can be
           // traced back to what the surveyor wrote.
+          // The same import is stored once: a later compute of the same data
+          // reuses the record, instead of writing the file again.
+          const reused = imported?.saved;
           const dataset =
-            imported && onDatasetSaved
+            reused ??
+            (imported && onDatasetSaved
               ? buildDatasetRecord({
                   projectId: project.projectId,
                   workPackageId: project.workPackageId,
                   fileName: imported.dataset.source.fileName,
                   sha256: imported.dataset.source.sha256,
+                  sourceBytes: imported.file?.bytes,
+                  mediaType: imported.file?.mediaType,
                   rows: imported.dataset.rows.map((row) => row.original),
                   appVersion: APP_VERSION,
                 })
-              : undefined;
+              : undefined);
           const record = buildCalculationRun({
             projectId: project.projectId,
             workPackageId: project.workPackageId,
@@ -72,10 +86,19 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
           });
           setSaveError(false);
           const save = async () => {
-            if (dataset) await onDatasetSaved!(dataset);
+            // A reused record is already in the store: writing it again would
+            // only repeat the file.
+            if (dataset && !reused) await onDatasetSaved!(dataset);
             await onRunSaved(record);
           };
-          void save().then(() => setLastRun(record)).catch(() => setSaveError(true));
+          void save()
+            .then(() => {
+              setLastRun(record);
+              if (dataset && !reused) {
+                setImported((current) => (current && current.dataset === imported?.dataset ? { ...current, saved: dataset } : current));
+              }
+            })
+            .catch(() => setSaveError(true));
         }
       } catch (e) {
         const m = e instanceof Error ? e.message : String(e);
@@ -246,11 +269,11 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
           roles={imp.importColumns ?? []}
           calcId={calc.id}
           onClose={() => setImp(null)}
-          onApply={(text: string, dataset?: ImportedDataset) => {
+          onApply={(text: string, dataset?: ImportedDataset, file?: ImportedFile) => {
             const v = { ...values, [imp.key]: text };
             setValues(v);
             run(v);
-            setImported(dataset ? { dataset, fieldKey: imp.key, text } : null);
+            setImported(dataset ? { dataset, file, fieldKey: imp.key, text } : null);
           }}
         />
       )}

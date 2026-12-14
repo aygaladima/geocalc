@@ -19,6 +19,13 @@ import type {
 
 export type WizardStep = 1 | 2 | 3 | 4;
 
+/** The file an imported data set came from, as the browser read it. */
+export interface ImportedFile {
+  /** Media type reported by the browser, e.g. "text/csv"; may be empty. */
+  mediaType: string;
+  bytes: Uint8Array;
+}
+
 export interface Ticks {
   columns: boolean;
   units: boolean;

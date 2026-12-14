@@ -37,7 +37,7 @@ The files are named `geocalc-backup-YYYY-MM-DD.json` (everything) and `geocalc-p
 | `workspaces` | One record per workspace: `id`, `name`, `archived`, `createdAt`, `updatedAt`. |
 | `projects` | One per project: its `workspaceId`, `name`, `description`, `status` and `settings` (length unit, angle format, decimals, optional CRS). |
 | `workPackages` | One per work package: its `projectId`, `name`, `discipline` and `notes`. |
-| `datasets` | The raw imported cells exactly as read, with the original file name, its SHA-256 when it could be computed, the header and the rows. **Raw observations are never rewritten.** |
+| `datasets` | The raw imported cells exactly as read, with the original file name, its SHA-256 when it could be computed, the header and the rows. **Raw observations are never rewritten.** When the file was read from disk, its bytes are also carried in `sourceBytes` (base64) with `mediaType`, so the package holds the observation file itself and not only its cells. A package whose bytes do not hash to the stored `sha256` is refused as damaged. |
 | `calculationRuns` | One per calculation: the calculator, its inputs, the full result, the provenance fields (method, parameters, units, CRS, assumptions, overrides, source data sets and their hashes, evidence) and the application version. |
 
 Every record also carries `schemaVersion`, `kind` and its own `id`, `createdAt` and `updatedAt`.

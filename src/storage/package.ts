@@ -11,6 +11,8 @@
 //  - a record whose id and content are both already present is skipped.
 import { SCHEMA_VERSION, type AnyRecord } from "../domain/models";
 import { STORE_NAMES, type StorageEngine, type StoreName } from "./engine";
+import { base64ToBytes } from "../lib/dataio/base64";
+import { sha256Hex } from "../lib/dataio/sha256";
 
 export const PACKAGE_FORMAT = "geocalc-package";
 export const PACKAGE_VERSION = 1;
@@ -60,6 +62,12 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 function text(value: unknown, what: string, max = MAX_TEXT_LENGTH): string {
   if (typeof value !== "string") throw new PackageError(`${what} must be text`);
   if (value.length > max) throw new PackageError(`${what} is longer than ${max} characters`);
+  return value;
+}
+
+/** A long text field with no 500-character cap, used for a carried file. */
+function longText(value: unknown, what: string): string {
+  if (typeof value !== "string") throw new PackageError(`${what} is not text`);
   return value;
 }
 
@@ -182,9 +190,33 @@ function sanitiseDataset(rec: unknown, where: string) {
     name: text(rec.name, `${where}: name`),
     ...(rec.fileName === undefined ? {} : { fileName: text(rec.fileName, `${where}: file name`) }),
     ...(rec.sha256 === undefined ? {} : { sha256: text(rec.sha256, `${where}: sha256`) }),
+    ...(rec.mediaType === undefined ? {} : { mediaType: text(rec.mediaType, `${where}: media type`) }),
+    ...(rec.sourceBytes === undefined ? {} : { sourceBytes: longText(rec.sourceBytes, `${where}: source bytes`) }),
     ...(Array.isArray(rec.header) ? { header: rec.header.map((h, i) => text(h, `${where}: header ${i + 1}`)) } : {}),
     rows,
   };
+}
+
+/**
+ * A data set may carry the original observation file. When it does, the bytes
+ * must still hash to the checksum stored beside them; otherwise the package is
+ * damaged and must not be imported. Returns the problem in plain words, or null.
+ */
+export function datasetFileProblem(rec: unknown, where = "data set"): string | null {
+  if (!isPlainObject(rec) || rec.sourceBytes === undefined) return null;
+  if (typeof rec.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(rec.sha256)) {
+    return `${where}: the original file is stored without a valid SHA-256 checksum, so it cannot be checked.`;
+  }
+  let bytes: Uint8Array;
+  try {
+    bytes = base64ToBytes(rec.sourceBytes as string);
+  } catch {
+    return `${where}: the original file is not valid base64, so this package is damaged.`;
+  }
+  if (sha256Hex(bytes) !== rec.sha256) {
+    return `${where}: the original file does not match its SHA-256 checksum, so this package is damaged and was refused.`;
+  }
+  return null;
 }
 
 function sanitiseRun(rec: unknown, where: string) {
@@ -359,6 +391,10 @@ function readPackage(value: unknown): GeoCalcPackage {
       const clean = SANITISERS[store](rec, where);
       const record = clean as unknown as AnyRecord;
       if (seen.has(record.id)) throw new PackageError(`${where}: the id "${record.id}" appears more than once in this package.`);
+      if (store === "datasets") {
+        const problem = datasetFileProblem(record, where);
+        if (problem) throw new PackageError(problem);
+      }
       seen.add(record.id);
       return record;
     });
@@ -414,6 +450,12 @@ function sameRecord(a: unknown, b: unknown): boolean {
  * copied project always arrives with the whole of its subtree.
  */
 export async function importPackage(engine: StorageEngine, pkg: GeoCalcPackage): Promise<ImportReport> {
+  // A carried observation file must match its checksum before anything is
+  // planned, so a damaged package writes nothing at all.
+  pkg.datasets.forEach((record, i) => {
+    const problem = datasetFileProblem(record, `datasets[${i}]`);
+    if (problem) throw new PackageError(problem);
+  });
   const imported: Record<string, number> = {};
   let remapped = 0;
   let skippedIdentical = 0;

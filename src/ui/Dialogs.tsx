@@ -6,6 +6,7 @@ import { Modal } from "./Modal";
 import { DataImportDialog } from "./DataImportDialog";
 import { ImportWizard } from "./ImportWizard";
 import type { ImportedDataset } from "../lib/dataio/types";
+import type { ImportedFile } from "./importWizardLogic";
 
 export { Modal } from "./Modal";
 export { DataImportDialog } from "./DataImportDialog";
@@ -13,7 +14,7 @@ export { DataImportDialog } from "./DataImportDialog";
 /** The four-step import wizard. Pasting data shows the existing quick import instead. */
 export function ImportDialog({ roles, onApply, onClose, calcId, calcTitle }: {
   roles: string[];
-  onApply: (text: string, dataset?: ImportedDataset) => void;
+  onApply: (text: string, dataset?: ImportedDataset, file?: ImportedFile) => void;
   onClose: () => void;
   calcId?: string;
   calcTitle?: string;

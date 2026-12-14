@@ -53,7 +53,7 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [x] Round-trip, corruption and malicious-file tests (`tests/package.test.ts`).
 - [x] `docs/PROJECT_FORMAT.md`.
 - [x] Gate: export → clean database → import restores equivalent data (tested with a fresh store).
-- [ ] Carry the original observation files in a package, with their checksums. The data set store was not populated by the app until 2026-12-13; imported cells and their SHA-256 are now stored with each run, so this item is now possible and still open (the original bytes are not kept, only the raw cells and the hash).
+- [x] Carry the original observation files in a package, with their checksums. A file read through the import wizard is stored with its data set as base64 `sourceBytes` with `mediaType`, beside the SHA-256 of those bytes; the package is refused when the two disagree. Data pasted into the wizard has no file to carry, so only its cells and the hash of the pasted text are kept.
 
 ## Phase 6 — Scientific verification and data quality
 - [ ] Audit every formula, constant and CRS transformation against sources.
