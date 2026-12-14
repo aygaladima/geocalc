@@ -6,8 +6,8 @@ import { resultToCsv, resultToText } from "./exporters";
 import { download } from "./storage";
 import { editedLine, provenanceLine } from "./importWizardLogic";
 import { catalogueById } from "../catalogue";
-import { buildCalculationRun } from "../domain/provenance";
-import type { CalculationRunRecord } from "../domain/models";
+import { buildCalculationRun, buildDatasetRecord } from "../domain/provenance";
+import type { CalculationRunRecord, DatasetRecord } from "../domain/models";
 import type { CurrentProject } from "../storage/currentProject";
 import { APP_VERSION } from "../appVersion";
 import type { ImportedDataset } from "../lib/dataio/types";
@@ -22,9 +22,11 @@ interface Props {
   /** When set, pressing Compute saves a provenance record into this project. */
   project?: CurrentProject | null;
   onRunSaved?: (run: CalculationRunRecord) => Promise<void>;
+  /** When set, an imported data set is stored with the run that used it. */
+  onDatasetSaved?: (dataset: DatasetRecord) => Promise<void>;
 }
 
-export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, project, onRunSaved }: Props) {
+export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, project, onRunSaved, onDatasetSaved }: Props) {
   const [out, setOut] = useState<{ result?: Result; error?: string }>({});
   const [tab, setTab] = useState<"calc" | "working">("calc");
   const [dirty, setDirty] = useState(false);
@@ -40,6 +42,20 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         const result = calc.compute(v, ctx);
         setOut({ result });
         if (saveToProject && project && onRunSaved) {
+          // When the numbers came from an imported file, store that file's
+          // original cells and link the run to them, so the observation can be
+          // traced back to what the surveyor wrote.
+          const dataset =
+            imported && onDatasetSaved
+              ? buildDatasetRecord({
+                  projectId: project.projectId,
+                  workPackageId: project.workPackageId,
+                  fileName: imported.dataset.source.fileName,
+                  sha256: imported.dataset.source.sha256,
+                  rows: imported.dataset.rows.map((row) => row.original),
+                  appVersion: APP_VERSION,
+                })
+              : undefined;
           const record = buildCalculationRun({
             projectId: project.projectId,
             workPackageId: project.workPackageId,
@@ -50,9 +66,16 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
             appVersion: APP_VERSION,
             method: calc.title,
             evidence: catalogueById(calc.id)?.evidence,
+            ...(dataset
+              ? { sourceDatasetIds: [dataset.id], sourceDatasetHashes: { [dataset.id]: dataset.sha256 ?? "" } }
+              : {}),
           });
           setSaveError(false);
-          void onRunSaved(record).then(() => setLastRun(record)).catch(() => setSaveError(true));
+          const save = async () => {
+            if (dataset) await onDatasetSaved!(dataset);
+            await onRunSaved(record);
+          };
+          void save().then(() => setLastRun(record)).catch(() => setSaveError(true));
         }
       } catch (e) {
         const m = e instanceof Error ? e.message : String(e);
@@ -60,7 +83,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
       }
       setDirty(false);
     },
-    [calc, ctx, project, onRunSaved]
+    [calc, ctx, project, onRunSaved, onDatasetSaved, imported]
   );
 
   // Every calculator opens pre-filled and shows its result immediately.

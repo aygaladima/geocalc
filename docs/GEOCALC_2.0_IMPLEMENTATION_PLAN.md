@@ -53,8 +53,7 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [x] Round-trip, corruption and malicious-file tests (`tests/package.test.ts`).
 - [x] `docs/PROJECT_FORMAT.md`.
 - [x] Gate: export → clean database → import restores equivalent data (tested with a fresh store).
-- [ ] Carry the original observation files in a package, with their checksums.
-- [ ] A printed report of a project's runs.
+- [ ] Carry the original observation files in a package, with their checksums. The data set store was not populated by the app until 2026-12-13; imported cells and their SHA-256 are now stored with each run, so this item is now possible and still open (the original bytes are not kept, only the raw cells and the hash).
 
 ## Phase 6 — Scientific verification and data quality
 - [ ] Audit every formula, constant and CRS transformation against sources.
@@ -67,7 +66,7 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 ## Phase 7 — Workflows, reports and knowledge
 - [ ] Workflow framework reusing calculators (traverse, levelling, GNSS, total station, setting out).
 - [ ] Persisted workflow state and safe resume.
-- [ ] Local report generation with provenance and disclaimer; CSV/JSON exports.
+- [ ] Local report generation with provenance and disclaimer; CSV/JSON exports. A printed report of a project's runs belongs here, not in Phase 5.
 - [ ] Knowledge pages with purpose, inputs, assumptions, formulae, worked example, references.
 - Gate: selected workflows complete end to end with tests and reports.
 

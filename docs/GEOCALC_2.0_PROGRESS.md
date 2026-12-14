@@ -10,7 +10,7 @@ Last updated: 2026-12-13.
 | 1 Inventory, taxonomy, navigation | **Done** | Catalogue with 63 entries, four-domain navigation, synonym search, status badges |
 | 2 Typed architecture | **Done** | Tool and workflow definitions, cross-kind validation, 6 new tests |
 | 3 Workspace data foundation | **Partly done** | Engine, repositories, workspace UI and legacy migration exist; migration and failure paths tested with fake-indexeddb, but real-browser reload is still unverified |
-| 4 Project integration and provenance | **Partly done** | Runs saved with provenance when a project is open; dataset links, CRS overrides and activity history still to do |
+| 4 Project integration and provenance | **Partly done** | Runs saved with provenance when a project is open; an imported data set is now stored with the run that used it, and the run points back to it and to the file's SHA-256. CRS overrides and activity history still to do |
 | 5 Portable packages | **Started** | Project backup export/import done: one JSON file, validated before any write, never overwrites (a taken id gets a new one and its children are re-pointed). Format in docs/PROJECT_FORMAT.md. |
 | 6 Scientific verification | Not started | |
 | 7 Workflows, reports, knowledge | Not started | |
@@ -32,7 +32,7 @@ Last updated: 2026-12-13.
 
 ## Test state
 
-`tsc` 0 errors · 1225/1225 tests in 48 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1228/1228 tests in 49 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 

@@ -1,6 +1,6 @@
 // Calculation provenance: everything needed to understand a saved run.
 import type { Result } from "../calculators/types";
-import { CalculationRunRecord, SCHEMA_VERSION, newId, now } from "./models";
+import { CalculationRunRecord, DatasetRecord, SCHEMA_VERSION, newId, now } from "./models";
 
 /** Warnings and failed checks extracted from a result, in display order. */
 export function resultWarnings(r: Result): string[] {
@@ -76,6 +76,41 @@ export function buildCalculationRun(input: CalculationRunInput): CalculationRunR
     sourceDatasetIds: input.sourceDatasetIds,
     sourceDatasetHashes: input.sourceDatasetHashes,
     appVersion: input.appVersion,
+    createdAt: t,
+    updatedAt: t,
+  };
+}
+
+export interface DatasetRecordInput {
+  projectId: string;
+  workPackageId?: string;
+  /** The file the observations came from, as the import wizard read it. */
+  fileName: string;
+  sha256: string;
+  /** The exact original cell text, one row per observation line. */
+  rows: string[][];
+  header?: string[];
+  appVersion: string;
+}
+
+/**
+ * Build the record stored for one imported data set. The cells are the
+ * original text, not the values converted for the calculator, so the raw
+ * observations stay exactly as the surveyor wrote them.
+ */
+export function buildDatasetRecord(input: DatasetRecordInput): DatasetRecord {
+  const t = now();
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    kind: "dataset",
+    id: newId(),
+    projectId: input.projectId,
+    workPackageId: input.workPackageId,
+    name: input.fileName.replace(/\.[^.]+$/, "") || input.fileName || "Imported data",
+    fileName: input.fileName,
+    sha256: input.sha256,
+    header: input.header,
+    rows: input.rows.map((row) => [...row]),
     createdAt: t,
     updatedAt: t,
   };

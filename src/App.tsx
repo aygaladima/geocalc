@@ -7,7 +7,7 @@ import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
 import { WorkspaceDialog } from "./ui/WorkspaceDialog";
 import { getCurrentProject, setCurrentProject, type CurrentProject } from "./storage/currentProject";
 import { openStorage } from "./storage/engine";
-import { CalculationRunRepository } from "./storage/repositories";
+import { CalculationRunRepository, DatasetRepository } from "./storage/repositories";
 import { DEFAULT_SETTINGS, makeCtx, useStored, type Project, type Settings } from "./ui/storage";
 
 const idFromHash = () => {
@@ -156,6 +156,10 @@ export default function App() {
             onRunSaved={async (record) => {
               const engine = await openStorage();
               await new CalculationRunRepository(engine).put(record);
+            }}
+            onDatasetSaved={async (dataset) => {
+              const engine = await openStorage();
+              await new DatasetRepository(engine).put(dataset);
             }}
           />
         </main>
