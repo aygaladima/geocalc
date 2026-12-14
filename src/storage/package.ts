@@ -44,6 +44,11 @@ export interface ImportReport {
   remapped: number;
   /** Records already present with the same id and content. */
   skippedIdentical: number;
+  /**
+   * Records matched to an unchanged copy left by an earlier import of the same
+   * file, so they are not written a second time.
+   */
+  recognised: number;
 }
 
 const DATA_STORES = ["workspaces", "projects", "workPackages", "datasets", "calculationRuns"] as const;
@@ -412,6 +417,21 @@ export async function importPackage(engine: StorageEngine, pkg: GeoCalcPackage):
   const imported: Record<string, number> = {};
   let remapped = 0;
   let skippedIdentical = 0;
+  let recognised = 0;
+  // Content of every record already in a store, with the id blanked, so an
+  // unchanged copy from an earlier import can be recognised without writing it
+  // again. Built once per store.
+  const copies: Record<string, Map<string, string>> = {};
+  const signature = (record: unknown) =>
+    stableStringify({ ...((record as Record<string, unknown>) ?? {}), id: "" });
+  const copyIndex = async (store: StoreName): Promise<Map<string, string>> => {
+    const cached = copies[store];
+    if (cached) return cached;
+    const index = new Map<string, string>();
+    for (const row of await engine.getAll<AnyRecord>(store)) index.set(signature(row), row.id);
+    copies[store] = index;
+    return index;
+  };
   // old id -> new id, per store, for records that had to be renamed.
   const remap: Record<string, Map<string, string>> = {};
   // ids already claimed by this import, so two copies cannot collide.
@@ -460,6 +480,14 @@ export async function importPackage(engine: StorageEngine, pkg: GeoCalcPackage):
         continue;
       }
       if (existing) {
+        // The same file may have been imported before: an unchanged copy of
+        // this record already in the store is that copy, so use it.
+        const copyId = (await copyIndex(store as StoreName)).get(signature(next));
+        if (copyId && copyId !== record.id) {
+          (remap[store] ??= new Map<string, string>()).set(record.id, copyId);
+          recognised++;
+          continue;
+        }
         next.id = await freshId(store as StoreName, record.id);
         (remap[store] ??= new Map<string, string>()).set(record.id, next.id as string);
         remapped++;
@@ -475,7 +503,7 @@ export async function importPackage(engine: StorageEngine, pkg: GeoCalcPackage):
   }
 
   await engine.putAll(writes);
-  return { ok: true, imported, remapped, skippedIdentical };
+  return { ok: true, imported, remapped, skippedIdentical, recognised };
 }
 
 /** Size of a package in bytes, for the 100 MB limit. */

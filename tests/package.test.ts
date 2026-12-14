@@ -436,6 +436,74 @@ describe("importing a package again after something changed here", () => {
     expect(ids).toContain("imported-pr1");
   });
 
+  it("recognises its own copy of a renamed workspace on later imports", async () => {
+    const engine = createMemoryEngine();
+    await seedTree(engine);
+    const pkg = await packageOf(engine);
+    await engine.put("workspaces", { ...(await engine.get("workspaces", "ws1"))!, name: "Renamed office" });
+
+    const first = await importPackage(engine, pkg);
+    expect(first.remapped).toBe(5);
+    expect(Object.values(first.imported).reduce((a, b) => a + b, 0)).toBe(5);
+    const afterFirst = await counts(engine);
+    expect(afterFirst.workspaces).toBe(2);
+
+    for (let i = 0; i < 2; i++) {
+      const again = await importPackage(engine, pkg);
+      expect(again.imported).toEqual({});
+      expect(again.remapped).toBe(0);
+      expect(again.recognised).toBe(5);
+    }
+    expect(await counts(engine)).toEqual(afterFirst);
+    expect(await engine.getAll("workspaces")).toHaveLength(2);
+    expect(await engine.getAll("projects")).toHaveLength(2);
+  });
+
+  it("recognises its own copy of a renamed project on later imports", async () => {
+    const engine = createMemoryEngine();
+    await seedTree(engine);
+    const pkg = await packageOf(engine);
+    await engine.put("projects", { ...(await engine.get("projects", "pr1"))!, name: "Renamed project" });
+
+    const first = await importPackage(engine, pkg);
+    expect(first.remapped).toBe(4);
+    const afterFirst = await counts(engine);
+
+    for (let i = 0; i < 2; i++) {
+      const again = await importPackage(engine, pkg);
+      expect(again.imported).toEqual({});
+      expect(again.remapped).toBe(0);
+      expect(again.recognised).toBe(4);
+      expect(again.skippedIdentical).toBe(1); // the unchanged workspace
+    }
+    expect(await counts(engine)).toEqual(afterFirst);
+    expect(await engine.getAll("projects")).toHaveLength(2);
+    expect(await engine.getAll("workspaces")).toHaveLength(1);
+  });
+
+  it("recognises its own copy of a renamed work package on later imports", async () => {
+    const engine = createMemoryEngine();
+    await seedTree(engine);
+    const pkg = await packageOf(engine);
+    await engine.put("workPackages", { ...(await engine.get("workPackages", "wp1"))!, name: "Renamed package" });
+
+    const first = await importPackage(engine, pkg);
+    expect(first.remapped).toBe(3);
+    const afterFirst = await counts(engine);
+
+    for (let i = 0; i < 2; i++) {
+      const again = await importPackage(engine, pkg);
+      expect(again.imported).toEqual({});
+      expect(again.remapped).toBe(0);
+      expect(again.recognised).toBe(3);
+      expect(again.skippedIdentical).toBe(2); // the unchanged workspace and project
+    }
+    expect(await counts(engine)).toEqual(afterFirst);
+    expect(await engine.getAll("workPackages")).toHaveLength(2);
+    expect(await engine.getAll("datasets")).toHaveLength(2);
+    expect(await engine.getAll("calculationRuns")).toHaveLength(2);
+  });
+
   it("does not pile up copies when the same file is imported again and again", async () => {
     const engine = createMemoryEngine();
     await seedTree(engine);

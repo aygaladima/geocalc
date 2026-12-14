@@ -32,7 +32,7 @@ Last updated: 2026-12-13.
 
 ## Test state
 
-`tsc` 0 errors · 1221/1221 tests in 48 files · build 910.07 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1225/1225 tests in 48 files · build 910.07 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
@@ -41,6 +41,8 @@ Steps 1–4 of the 2026-12-13 request are done. Step 5 could not be run as asked
 The built app is served for the checklist with `npx vite preview --port 4173` (the single-file build, so the service worker can register). `vite.config.ts` now sets `preview.allowedHosts` so the proxied preview host is accepted; this affects the preview server only, not the published build.
 
 Step 6 has started with its first item, project export/import: `src/storage/package.ts` writes and reads one JSON backup file, `docs/PROJECT_FORMAT.md` describes the format and the import rules, and the Workspaces dialog has Export backup file and Import backup file…. A defect found by hand is fixed: importing a package twice after renaming a project produced a copy with no work packages, because an unchanged child was skipped even though its parent had been given a new id. A record now counts as "already here" only when its own fields and every record it points at are unchanged; a copied parent always brings its whole subtree, and a run's `sourceDatasetIds` are re-pointed. The import is also now one transaction across every store, so a failure partway through writes nothing (tested on both engines).
+
+A second defect found by hand is fixed: importing the same backup three times after a rename made three copies, because each import made a new copy instead of recognising the one it had already made. A copy is now recognised by content with the id ignored, so the first import makes one copy and later imports of the same file write nothing and say so. A copy that has been edited here is not recognised, so it is never silently replaced.
 
 Per-project export is also done: **Export** next to a project writes that project with its workspace, work packages, data sets and runs, and the same import reads it. Next in Phase 5: the remaining portable-package items in the plan (a package that carries the raw observation files themselves, and a printed report).
 

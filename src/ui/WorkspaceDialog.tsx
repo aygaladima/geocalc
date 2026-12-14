@@ -156,12 +156,17 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
         return;
       }
       const n = Object.values(report.imported).reduce((a, b) => a + b, 0);
-      setBackupMessage(
-        `Imported ${n} records` +
-          (report.remapped ? `; ${report.remapped} were given a new id because that id was already in use here, so nothing was overwritten` : "") +
-          (report.skippedIdentical ? `; ${report.skippedIdentical} were already here and were left alone` : "") +
-          ".",
-      );
+      if (n === 0) {
+        setBackupMessage("Nothing to import: these records are already here.");
+      } else {
+        setBackupMessage(
+          `Imported ${n} records` +
+            (report.remapped ? `; ${report.remapped} were given a new id because that id was already in use here, so nothing was overwritten` : "") +
+            (report.recognised ? `; ${report.recognised} were already here as an unchanged copy from an earlier import` : "") +
+            (report.skippedIdentical ? `; ${report.skippedIdentical} were already here and were left alone` : "") +
+            ".",
+        );
+      }
       await reload(engine, workspaceId, projectId);
       setUsage(await estimateUsage());
     } catch (e) {

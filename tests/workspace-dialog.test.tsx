@@ -104,6 +104,38 @@ describe("workspace dialog", () => {
     await waitFor(host, "Restored office");
   });
 
+  it("says there is nothing to import when the same backup is imported again", async () => {
+    const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
+    await waitFor(host, "My Workspace");
+    const pkg = {
+      format: "geocalc-package",
+      version: 1,
+      exportedAt: "2026-12-13T09:00:00.000Z",
+      appVersion: "2.0.0",
+      workspaces: [{ schemaVersion: 2, kind: "workspace", id: "ws-again", name: "Restored office", archived: false, createdAt: "2026-12-13T09:00:00.000Z", updatedAt: "2026-12-13T09:00:00.000Z" }],
+      projects: [],
+      workPackages: [],
+      datasets: [],
+      calculationRuns: [],
+    };
+    const file = () => new File([JSON.stringify(pkg)], "backup.json", { type: "application/json" });
+    const choose = async () => {
+      await act(async () => {
+        const input = host.querySelector<HTMLInputElement>('input[aria-label="Backup file to import"]')!;
+        Object.defineProperty(input, "files", { value: [file()], configurable: true });
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    };
+    await choose();
+    await waitFor(host, "Imported 1 records");
+    await waitFor(host, "Restored office");
+
+    await choose();
+    await waitFor(host, "Nothing to import: these records are already here");
+    // Still exactly one workspace with that name.
+    expect(host.querySelectorAll(".ws-item").length).toBe(2); // the default one and the imported one
+  });
+
   it("offers a backup file for export", async () => {
     const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
     await waitFor(host, "My Workspace");
