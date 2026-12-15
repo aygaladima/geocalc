@@ -40,14 +40,18 @@ describe("app shell", () => {
     document.body.appendChild(host);
     const root = createRoot(host);
     await act(async () => root.render(<App />));
-    const ta = host.querySelector<HTMLTextAreaElement>("textarea")!;
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    // The multi-line field is a table: put a bad value in one cell.
+    const cell = host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="1"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     await act(async () => {
-      setter.call(ta, "A, abc, 5\nB, 1, 2");
-      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      setter.call(cell, "abc");
+      cell.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await act(async () => host.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
     expect(host.querySelector(".error")?.textContent).toMatch(/Line 1: Easting "abc" is not a number/);
+    // The bad cell is marked, and the reason is written out.
+    expect(cell.getAttribute("aria-invalid")).toBe("true");
+    expect(host.querySelector(".ti-problems")?.textContent).toMatch(/Row 1, Easting: “abc” is not a number/);
     root.unmount();
   });
 });

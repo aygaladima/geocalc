@@ -163,7 +163,7 @@ const tideDatum: Calculator = {
       key: "gauge", label: "Gauge records: time hh:mm[:ss], height at gauge A, height at gauge B (one per line, times increasing)", type: "textarea", rows: 6,
       showIf: (v) => v.task === "tide", importColumns: ["time", "heightA", "heightB"],
     },
-    { key: "times", label: "Sounding times: hh:mm[:ss] (one per line)", type: "textarea", rows: 5, showIf: (v) => v.task === "tide" },
+    { key: "times", label: "Sounding times: hh:mm[:ss] (one per line)", importColumns: ["Time"], type: "textarea", rows: 5, showIf: (v) => v.task === "tide" },
     {
       key: "posMode", label: "Position of the survey point on the line from gauge A to gauge B", type: "select", half: true, showIf: (v) => v.task === "tide",
       options: optionSet([["fraction", "As a fraction (0 = at A, 1 = at B)"], ["distance", "As distances to each gauge"]]),
@@ -177,7 +177,7 @@ const tideDatum: Calculator = {
     { key: "to", label: "Convert to", type: "select", half: true, showIf: (v) => v.task === "datum", options: optionSet([["cd", "Chart datum (CD)"], ["msl", "Mean sea level (MSL)"], ["local", "Local levelling datum"]]) },
     { key: "off1", label: "Offset CD → MSL (m): height above MSL = height above CD + offset", type: "text", half: true, showIf: (v) => v.task === "datum" },
     { key: "off2", label: "Offset MSL → local datum (m): height above local = height above MSL + offset", type: "text", half: true, showIf: (v) => v.task === "datum" },
-    { key: "heights", label: "Heights: [id,] height in the 'from' datum (one per line)", type: "textarea", rows: 5, showIf: (v) => v.task === "datum" },
+    { key: "heights", label: "Heights: [id,] height in the 'from' datum (one per line)", importColumns: ["Id (optional)", "Height"], type: "textarea", rows: 5, showIf: (v) => v.task === "datum" },
   ],
   example: {
     task: "tide",

@@ -31,11 +31,9 @@ import {
   LENGTH_UNITS,
   livePreview,
   moreLine,
-  nextRule,
+  importBlockReason,
   problemLines,
   separatorGuessLine,
-  STEP_NAMES,
-  stepTitle,
   summarizeChanges,
   decimalGuessLine,
 } from "./importWizardLogic";
@@ -167,7 +165,7 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
     [assignments],
   );
   const crsChoices = useMemo(() => crsOptions(kinds), [kinds]);
-  const rule = nextRule(step, Boolean(file), raw?.damage, raw?.lines.length ?? 0, roles, assignments);
+  const blocked = importBlockReason(Boolean(file), raw?.damage, raw?.lines.length ?? 0, roles, assignments);
   const canUse = allTicksDone(ticks, applicable);
   const preview = useMemo(() => (dataset ? livePreview(dataset) : []), [dataset]);
 
@@ -274,13 +272,6 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
     );
     setTicks(emptyTicks());
   };
-
-  const next = () => {
-    if (rule.blocked) return;
-    setStep((current) => (current + 1) as WizardStep);
-  };
-
-  const back = () => setStep((current) => (current - 1) as WizardStep);
 
   const toggle = (key: keyof Ticks) => {
     setTicks((current) => ({ ...current, [key]: !current[key] }));
@@ -403,18 +394,11 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
 
   return (
     <div className="iw">
-      <ol className="iw-steps" aria-label="Import steps">
-        {([1, 2, 3, 4] as WizardStep[]).map((s) => (
-          <li key={s} aria-current={step === s ? "step" : undefined} className={step === s ? "active" : step > s ? "done" : ""}>
-            {STEP_NAMES[s]}
-          </li>
-        ))}
-      </ol>
+      <p className="hint">Everything is on this one page: choose a file, confirm the format, match the columns and units, then check the preview. Nothing is applied until you press the button at the bottom.</p>
 
-      <h3 className="iw-step-title" ref={headingRef} tabIndex={-1}>{stepTitle(step)}</h3>
-
-      {step === 1 && (
+      {(
         <>
+      <h3 className="iw-sub">1. Choose a file or paste the data</h3>
           <p className="hint">Choose a CSV or TXT file or drop it here. The file is read in your browser and is never changed.</p>
           <input
             ref={fileRef}
@@ -502,12 +486,13 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
               Use pasted data
             </button>
           </div>
-          <p className="hint">Pasting uses the quick import. Choosing a file uses the four steps, so you can confirm the format, the columns and the units.</p>
+          <p className="hint">Pasting opens the quick import. Choosing a file lets you confirm the format, the columns and the units below.</p>
         </>
       )}
 
-      {step === 2 && file && raw && (
+      {file && raw && (
         <>
+      <h3 className="iw-sub">2. Confirm the format</h3>
           <p className="pass">{separatorGuessLine(file.guess)}</p>
           <p className="hint">{decimalGuessLine(file.guess)}</p>
           {file.notes.map((note, index) => (
@@ -598,8 +583,9 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
         </>
       )}
 
-      {step === 3 && raw && (
+      {raw && (
         <>
+      <h3 className="iw-sub">3. Match the columns and units</h3>
           {presetPanel}
 
           <div className="tablewrap iw-scroll">
@@ -694,8 +680,9 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
         </>
       )}
 
-      {step === 4 && file && dataset && (
+      {file && dataset && (
         <>
+      <h3 className="iw-sub">4. Check the preview, then import</h3>
           <h4>Summary</h4>
           <ul className="iw-summary">
             <li>File: {file.name} ({fileSizeText(file.size)})</li>
@@ -753,17 +740,11 @@ export function ImportWizard({ roles, onApply, onClose, calcId, initial, onPaste
       )}
 
       <div className="row iw-actions">
-        {step > 1 && <button type="button" className="btn ghost" onClick={back}>Back</button>}
-        {step < 4 && (
-          <button type="button" className="btn" disabled={rule.blocked} onClick={next}>Next</button>
-        )}
-        {step === 4 && (
-          <button type="button" className="btn" disabled={!canUse} onClick={useRows}>
-            Use these {dataset?.rows.length ?? 0} rows
-          </button>
-        )}
-        {step < 4 && rule.blocked && <span className="hint">{rule.reason}</span>}
-        {step === 4 && !canUse && <span className="hint">Tick every box above to use the rows.</span>}
+        <button type="button" className="btn" disabled={Boolean(blocked) || !canUse} onClick={useRows}>
+          Use these {dataset?.rows.length ?? 0} rows
+        </button>
+        {blocked && <span className="hint">{blocked}</span>}
+        {!blocked && !canUse && <span className="hint">Tick every box above to use the rows.</span>}
       </div>
     </div>
   );

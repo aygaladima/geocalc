@@ -10,7 +10,7 @@ export const anglesTool: Calculator = {
   title: "Angles & bearings",
   hint: "Convert between DMS, decimal degrees, gon, radians and mils; quadrant bearings and back bearings.",
   keywords: "angle conversion dms decimal degrees gon radian mil bearing quadrant back bearing sum mean",
-  fields: [{ key: "rows", label: "Angles, one per line (45 30 15, 45°30′15″, 45.504, N 45 30 E, -12 30)", type: "textarea", rows: 6 }],
+  fields: [{ key: "rows", label: "Angles, one per line (45 30 15, 45°30′15″, 45.504, N 45 30 E, -12 30)", importColumns: ["Angle"], type: "textarea", rows: 6 }],
   example: { rows: "45 30 15\nN 45 30 E\nS 20 15 W\n270\n-12 30 00\n359 59 59.9" },
   compute(v) {
     const rows = splitRows(str(v, "rows"));

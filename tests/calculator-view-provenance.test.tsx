@@ -58,13 +58,11 @@ describe("CalculatorView provenance", () => {
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    await click("Next");
-    await click("Next");
-    await click("Next");
-    for (const box of host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+    for (const box of host.querySelectorAll<HTMLInputElement>('.iw-ticks input[type="checkbox"]')) {
       await act(async () => box.click());
     }
     await click("Use these 3 rows");
+    await click("Replace them");
     await click("Compute");
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 
@@ -118,13 +116,11 @@ describe("CalculatorView provenance", () => {
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    await click("Next");
-    await click("Next");
-    await click("Next");
-    for (const box of host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+    for (const box of host.querySelectorAll<HTMLInputElement>('.iw-ticks input[type="checkbox"]')) {
       await act(async () => box.click());
     }
     await click("Use these 3 rows");
+    await click("Replace them");
     expect(host.textContent).toContain("appears more than once");
     expect(host.textContent).toContain("Give every row a unique name");
 
@@ -170,13 +166,11 @@ describe("CalculatorView provenance", () => {
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    await click("Next");
-    await click("Next");
-    await click("Next");
-    for (const box of host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+    for (const box of host.querySelectorAll<HTMLInputElement>('.iw-ticks input[type="checkbox"]')) {
       await act(async () => box.click());
     }
     await click("Use these 3 rows");
+    await click("Replace them");
     await click("Compute");
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     await click("Compute");

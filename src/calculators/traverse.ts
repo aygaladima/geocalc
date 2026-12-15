@@ -36,7 +36,18 @@ export const traverse: Calculator = {
     { key: "direction", label: "Direction of travel", type: "select", options: [{ value: "cw", label: "Clockwise" }, { value: "ccw", label: "Anticlockwise" }], half: true, showIf: (v) => v.mode === "angles" },
     { key: "c", label: "Angular tolerance c in ±c√n (seconds)", type: "text", half: true },
     { key: "method", label: "Show adjustment", type: "select", options: [{ value: "both", label: "Bowditch and Transit" }, { value: "bowditch", label: "Bowditch only" }, { value: "transit", label: "Transit only" }], half: true },
-    { key: "rows", label: "Rows: station, angle or bearing, distance to next station (comma-separated)", type: "textarea", rows: 7, importColumns: ["Station", "Angle / bearing", "Distance"] },
+    {
+      key: "rows",
+      label: "Rows: station, angle or bearing, distance to next station",
+      type: "textarea",
+      rows: 7,
+      importColumns: ["Station", "Angle / bearing", "Distance"],
+      columns: [
+        { name: "Station", kind: "text" },
+        { name: "Angle / bearing", unit: "°", kind: "angle" },
+        { name: "Distance", unit: "m", kind: "number" },
+      ],
+    },
   ],
   example: {
     mode: "angles", start: "1000.000, 1000.000", end: "", firstBearing: "45 00 00", direction: "cw", c: "30", method: "both",

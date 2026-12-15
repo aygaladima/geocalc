@@ -80,7 +80,7 @@ export const tacheometry: Calculator = {
   fields: [
     { key: "K", label: "Multiplying constant K", type: "text", half: true }, { key: "C", label: "Additive constant C (m)", type: "text", half: true },
     { key: "hi", label: "Height of instrument (m)", type: "text", half: true }, { key: "rl", label: "Reduced level of station (m)", type: "text", half: true },
-    { key: "rows", label: "Observations: point, top hair, middle hair, bottom hair, vertical angle (elevation +)", type: "textarea", rows: 5 },
+    { key: "rows", label: "Observations: point, top hair, middle hair, bottom hair, vertical angle (elevation +)", importColumns: ["Point", "Top hair", "Middle hair", "Bottom hair", "Vertical angle"], type: "textarea", rows: 5 },
   ],
   example: { K: "100", C: "0", hi: "1.450", rl: "100.000", rows: "P1, 2.350, 1.800, 1.250, 3 20 00\nP2, 1.920, 1.450, 0.980, -2 10 30\nP3, 2.100, 1.600, 1.100, 0 00 00" },
   compute(v, ctx) {
@@ -141,7 +141,7 @@ export const wmean: Calculator = {
   title: "Weighted mean & standard error",
   hint: "Mean of repeated observations with standard deviations as weights.",
   keywords: "weighted mean standard deviation standard error observations residual",
-  fields: [{ key: "rows", label: "Observations: value, standard deviation (σ)", type: "textarea", rows: 6 }],
+  fields: [{ key: "rows", label: "Observations: value, standard deviation (σ)", importColumns: ["Value", "Standard deviation"], type: "textarea", rows: 6 }],
   example: { rows: "152.347, 0.004\n152.351, 0.003\n152.344, 0.005\n152.349, 0.004" },
   compute(v, ctx) {
     const rows = splitRows(str(v, "rows"));

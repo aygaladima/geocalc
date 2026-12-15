@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Calculator, Ctx, Field, Result, Values } from "../calculators/types";
+import type { Calculator, Ctx, Field, Result, TableColumn, Values } from "../calculators/types";
 import { Results } from "./Results";
+import { TableInput } from "./TableInput";
 import { ImportDialog } from "./Dialogs";
+import { Modal } from "./Modal";
 import { KnowledgeDialog } from "./KnowledgeDialog";
 import { resultToCsv, resultToJson, resultToText } from "./exporters";
 import { download } from "./storage";
 import { editedLine, provenanceLine } from "./importWizardLogic";
+import { splitRows } from "../lib/parse";
 import { catalogueById } from "../catalogue";
 import { buildCalculationRun, buildDatasetRecord } from "../domain/provenance";
 import type { CalculationRunRecord, DatasetRecord } from "../domain/models";
@@ -14,6 +17,35 @@ import { APP_VERSION } from "../appVersion";
 import type { ImportedDataset } from "../lib/dataio/types";
 import type { ImportedFile } from "./importWizardLogic";
 import { checkImportedDataset } from "../domain/quality";
+
+/*
+ * The columns a table shows: the ones the calculator declares, else its import
+ * roles with a cautious guess at the unit and the kind. A guess only affects
+ * the red mark and the header; it never changes how a value is read.
+ */
+const ANGLE_NAME = /bearing|angle|azimuth|direction|dip/i;
+const NUMBER_NAME =
+  /^(e|n|h|x|y|z)( from| to)?$|easting|northing|height|distance|depth|offset|chainage|length|radius|hair|sigma|deviation|limit|latitude|longitude|rmse/i;
+const METRE_NAME = /^(e|n|h|x|y|z)( from| to)?$|easting|northing|height|distance|depth|offset|chainage|length|radius|hair/i;
+const AREA_NAME = /^area$|area \(/i;
+
+function tableColumns(f: Field): TableColumn[] {
+  if (f.columns?.length) return f.columns;
+  return (f.importColumns ?? []).map((name) => {
+    const col: TableColumn = { name };
+    if (ANGLE_NAME.test(name)) col.kind = "angle";
+    else if (NUMBER_NAME.test(name)) {
+      col.kind = "number";
+      // A unit is shown only where the column is unambiguously a length. A name
+      // with a slash ("Latitude / Easting") has two meanings, so it gets none.
+      if (METRE_NAME.test(name) && !name.includes("/")) col.unit = "m";
+    } else if (AREA_NAME.test(name)) {
+      col.kind = "number";
+      col.unit = "m²";
+    }
+    return col;
+  });
+}
 
 interface Props {
   calc: Calculator;
@@ -46,6 +78,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
   const [lastRun, setLastRun] = useState<CalculationRunRecord | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [about, setAbout] = useState(false);
+  /** An import that would overwrite rows already in the field, waiting for an answer. */
+  const [pending, setPending] = useState<{ field: Field; text: string; dataset?: ImportedDataset; file?: ImportedFile } | null>(null);
 
   const run = useCallback(
     (v: Values, saveToProject = false) => {
@@ -118,6 +152,14 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calc.id, ctx]);
 
+  /** Put imported rows into a field, remember where they came from, and compute. */
+  const applyImport = (field: Field, text: string, dataset?: ImportedDataset, file?: ImportedFile) => {
+    const v = { ...values, [field.key]: text };
+    setValues(v);
+    run(v);
+    setImported(dataset ? { dataset, file, fieldKey: field.key, text } : null);
+  };
+
   const change = (key: string, val: string | boolean) => {
     setValues({ ...values, [key]: val });
     setDirty(true);
@@ -181,7 +223,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
       <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
         <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values, true); }}>
           <h2>Inputs</h2>
-          <p className="sub">One record per line. Separate columns with commas, semicolons or tabs, or use Import data…. The example is already loaded.</p>
+          <p className="sub">The example is already loaded. Paste into any cell, or use Import data… for a file. Nothing is rounded or reformatted: a value keeps the digits you type.</p>
           <div className="fields">
             {calc.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => {
               const id = `f-${calc.id}-${f.key}`;
@@ -200,10 +242,21 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
                     <select id={id} value={String(val ?? "")} onChange={(e) => change(f.key, e.target.value)}>
                       {f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                  ) : f.type === "textarea" && tableColumns(f).length > 0 ? (
+                    <TableInput
+                      value={String(val ?? "")}
+                      onChange={(text) => change(f.key, text)}
+                      columns={tableColumns(f)}
+                      label={f.label}
+                    />
                   ) : f.type === "textarea" ? (
+                    <textarea id={id} rows={f.rows ?? 5} value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
+                  ) : (
+                    <input id={id} type="text" value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
+                  )}
+                  {f.type === "textarea" && (
                     <>
-                      <textarea id={id} rows={f.rows ?? 5} value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
-                      <div style={{ marginTop: 4 }}>
+                      <div style={{ marginTop: 6 }}>
                         <button type="button" className="btn ghost small" onClick={() => setImp(f)} title="Import CSV, TSV or pasted data" aria-label={`Import data for ${f.label}`}>Import data…</button>
                       </div>
                       {imported && imported.fieldKey === f.key && (
@@ -225,8 +278,6 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
                         </>
                       )}
                     </>
-                  ) : (
-                    <input id={id} type="text" value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
                   )}
                 </div>
               );
@@ -301,12 +352,41 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
           calcId={calc.id}
           onClose={() => setImp(null)}
           onApply={(text: string, dataset?: ImportedDataset, file?: ImportedFile) => {
-            const v = { ...values, [imp.key]: text };
-            setValues(v);
-            run(v);
-            setImported(dataset ? { dataset, file, fieldKey: imp.key, text } : null);
+            const existing = String(values[imp.key] ?? "").trim();
+            // Never overwrite rows that are already there without asking.
+            if (existing !== "") {
+              setPending({ field: imp, text, dataset, file });
+              return;
+            }
+            applyImport(imp, text, dataset, file);
           }}
         />
+      )}
+      {pending && (
+        <Modal title="Replace the rows already here?" onClose={() => setPending(null)}>
+          <p>
+            “{pending.field.label}” already has {splitRows(String(values[pending.field.key] ?? "")).length} row
+            {splitRows(String(values[pending.field.key] ?? "")).length === 1 ? "" : "s"}.
+            Replace them with the {splitRows(pending.text).length} imported row{splitRows(pending.text).length === 1 ? "" : "s"}, or add the new rows after them?
+          </p>
+          <div className="row">
+            <button type="button" className="btn" onClick={() => { applyImport(pending.field, pending.text, pending.dataset, pending.file); setPending(null); }}>
+              Replace them
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                const existing = String(values[pending.field.key] ?? "").trimEnd();
+                applyImport(pending.field, existing ? `${existing}\n${pending.text}` : pending.text, pending.dataset, pending.file);
+                setPending(null);
+              }}
+            >
+              Add after them
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setPending(null)}>Cancel</button>
+          </div>
+        </Modal>
       )}
     </article>
   );

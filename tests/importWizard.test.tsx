@@ -53,20 +53,17 @@ describe("import wizard", () => {
 
     expect(host.textContent).toContain("points.csv");
     expect(host.textContent).toContain("SHA-256");
-    await click(host, "Next");
-    expect(host.textContent).toContain("Step 2 of 4: Format");
+    // One panel: the format, the columns and the preview are all on the same page.
     expect(host.textContent).toContain("Fields are separated by commas: high confidence");
-    await click(host, "Next");
-    expect(host.textContent).toContain("Step 3 of 4: Columns");
     expect(host.textContent).toContain("Easting (grid coordinate)");
     expect(host.textContent).toContain("Coordinate system");
-    await click(host, "Next");
-    expect(host.textContent).toContain("Step 4 of 4: Confirm");
+    expect(host.textContent).toContain("4. Check the preview, then import");
 
     const use = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.startsWith("Use these"))!;
     expect(use.disabled).toBe(true);
 
-    const boxes = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    // Only the three confirmations, not the "first row is a header" box.
+    const boxes = Array.from(host.querySelectorAll<HTMLInputElement>('.iw-ticks input[type="checkbox"]'));
     expect(boxes).toHaveLength(3);
     for (const box of boxes) await act(async () => box.click());
 
@@ -87,12 +84,9 @@ describe("import wizard", () => {
         onClose={() => undefined}
       />,
     );
-    await click(host, "Next");
     expect(host.textContent).toContain("Fields are separated by semicolons");
-    await click(host, "Next");
     expect(host.textContent).toContain("1000.5");
     expect(host.textContent).toContain("2000.25");
-    await click(host, "Next");
     expect(host.textContent).toContain("decimal commas changed to decimal points");
     root.unmount();
   });
@@ -106,16 +100,13 @@ describe("import wizard", () => {
         onClose={() => undefined}
       />,
     );
-    await click(host, "Next");
-    await click(host, "Next");
-    await click(host, "Next");
     expect(host.textContent).toContain("The name contains a comma, semicolon or tab");
     expect(host.textContent).toContain("line 2");
     expect(host.textContent).toContain("A,B");
     root.unmount();
   });
 
-  it("shows the exact rejection message and keeps Next disabled for a PDF", async () => {
+  it("shows the exact rejection message and keeps the import button disabled for a PDF", async () => {
     const { host, root } = await render(
       <ImportWizard
         roles={["Name", "Easting"]}
@@ -127,8 +118,9 @@ describe("import wizard", () => {
     const alert = host.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain("This is a PDF document, not a data file.");
     expect(alert?.textContent).toContain("Export the table from the program that made it as CSV or TXT.");
-    const next = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === "Next")!;
-    expect(next.disabled).toBe(true);
+    const use = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.startsWith("Use these"))!;
+    expect(use.disabled).toBe(true);
+    expect(host.textContent).toContain("Choose a file first.");
     expect(host.textContent).toContain("Choose another file");
     root.unmount();
   });
@@ -140,7 +132,7 @@ describe("import wizard", () => {
     const dialog = host.querySelector('[role="dialog"]');
     expect(dialog?.getAttribute("aria-label")).toBe("Import data");
     expect(host.textContent).toContain("Choose a file");
-    expect(host.textContent).toContain("Step 1 of 4: File");
+    expect(host.textContent).toContain("1. Choose a file or paste the data");
     root.unmount();
   });
 });

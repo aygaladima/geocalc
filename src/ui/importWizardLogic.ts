@@ -98,6 +98,24 @@ export function nextRule(
   return { blocked: true, reason: "This is the last step." };
 }
 
+/**
+ * The one reason the rows cannot be used yet. The import is a single panel, so
+ * there is no step to be blocked on: this is what the button says instead.
+ */
+export function importBlockReason(
+  hasFile: boolean,
+  damage: RawTable["damage"],
+  dataRows: number,
+  roles: string[],
+  assignments: ColumnAssignment[],
+): string | null {
+  if (!hasFile) return "Choose a file first.";
+  if (damage) return "The file has a quote that is never closed, so it cannot be read safely. Fix the file and choose it again.";
+  if (dataRows === 0) return "There are no data rows to import.";
+  if (roles.length > 0 && assignments.every((assignment) => assignment.column < 0)) return "Choose at least one file column.";
+  return null;
+}
+
 /** Which confirmations apply to this layout. */
 export function applicableTicks(assignments: ColumnAssignment[]): Ticks {
   const kinds = assignments.filter((assignment) => assignment.column >= 0).map((assignment) => roleInfo(assignment.role).kind);

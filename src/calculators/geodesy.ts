@@ -108,7 +108,7 @@ export const utmTool: Calculator = {
     { key: "mode", label: "Direction", type: "select", options: [{ value: "ll", label: "Latitude/longitude → UTM" }, { value: "utm", label: "UTM → latitude/longitude" }], half: true },
     { key: "zone", label: "Zone (blank = automatic from longitude)", type: "text", half: true },
     { key: "hemi", label: "Hemisphere (UTM → lat/lon)", type: "select", options: [{ value: "N", label: "North" }, { value: "S", label: "South" }], half: true, showIf: (v) => v.mode === "utm" },
-    { key: "rows", label: "Points: name, latitude, longitude  |  name, Easting, Northing", type: "textarea", rows: 5 },
+    { key: "rows", label: "Points: name, latitude, longitude  |  name, Easting, Northing", importColumns: ["Point", "Latitude / Easting", "Longitude / Northing"], type: "textarea", rows: 5 },
   ],
   example: { mode: "ll", zone: "", hemi: "N", rows: "Abuja, 9.0579, 7.4951\nLagos, 6.5244, 3.3792\nKano, 12.0022, 8.5919" },
   compute(v, ctx) {

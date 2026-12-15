@@ -174,7 +174,7 @@ const time: Calculator = {
     { key: "mode", label: "The time you are entering is", type: "select", options: TIME_MODES, half: true },
     { key: "value", label: "Time value", type: "text", half: true, placeholder: "2026-12-05 14:30:15.000" },
     { key: "roll", label: "Week rollovers to add (×1024 weeks), only for the GPS week form", type: "text", half: true, showIf: (x) => x.mode === "week" },
-    { key: "leap", label: "Leap-second table: date, TAI − UTC seconds (one per line; add new steps at the end)", type: "textarea", rows: 8 },
+    { key: "leap", label: "Leap-second table: date, TAI − UTC seconds (one per line; add new steps at the end)", importColumns: ["Date", "TAI − UTC (s)"], type: "textarea", rows: 8 },
   ],
   example: { mode: "utc", value: "2026-12-05 14:30:15.000", roll: "0", leap: leapTableToText(LEAP_SECOND_TABLE) },
   compute(v, ctx) {
