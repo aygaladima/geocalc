@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+// Stage 1 of the redesign: the tokens, the location line, the two-column page
+// and the signals that do not rely on colour. What is asserted here is the
+// stylesheet and the rendered structure; none of it has been seen on screen.
+import { describe, expect, it } from "vitest";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { readFileSync } from "node:fs";
+import App from "../src/App";
+
+const css = readFileSync("src/index.css", "utf8");
+const block = (selector: string) => {
+  const start = css.indexOf(selector);
+  if (start < 0) return "";
+  const open = css.indexOf("{", start);
+  return css.slice(open + 1, css.indexOf("}", open));
+};
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+async function open(hash: string) {
+  localStorage.clear();
+  location.hash = hash;
+  window.scrollTo = () => undefined;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  await act(async () => root.render(<App />));
+  return { host, root };
+}
+
+describe("tokens", () => {
+  it("has one spacing and radius scale", () => {
+    for (const token of ["--space-1: 4px", "--space-2: 8px", "--space-3: 12px", "--space-4: 16px", "--space-5: 24px", "--space-6: 32px"]) {
+      expect(css).toContain(token);
+    }
+    for (const token of ["--radius-sm: 4px", "--radius-md: 8px", "--radius-lg: 12px"]) {
+      expect(css).toContain(token);
+    }
+  });
+
+  it("uses the scale in the shared parts, so buttons, fields and cards match", () => {
+    expect(block(".btn {")).toContain("padding: 10px var(--space-4)");
+    expect(block(".card {")).toContain("padding: var(--space-4)");
+    expect(block(".card {")).toContain("border-radius: var(--radius-md)");
+    expect(block(".dialog {")).toContain("padding: var(--space-5)");
+    expect(block("table.data th {")).toContain("padding: var(--space-2)");
+  });
+
+  it("keeps a dark theme for every colour the new parts use", () => {
+    const dark = css.slice(css.indexOf(':root[data-theme="dark"]'));
+    for (const token of ["--bg", "--panel", "--ink", "--muted", "--line", "--accent", "--accent-ink", "--error", "--success", "--warn"]) {
+      expect(dark.slice(0, 600), token).toContain(`${token}:`);
+    }
+  });
+});
+
+describe("the calculator page", () => {
+  it("shows where you are, above the title", async () => {
+    const { host, root } = await open("/traverse");
+    const crumb = host.querySelector(".crumb")?.textContent ?? "";
+    expect(crumb).toContain("Core Surveying");
+    expect(crumb).toContain("Traverse computation");
+    expect(crumb.indexOf("Core Surveying")).toBeLessThan(crumb.indexOf("Traverse"));
+    root.unmount();
+  });
+
+  it("puts the answers first and marks the block that holds them", async () => {
+    const { host, root } = await open("/area-coordinates");
+    const first = host.querySelector(".calc-results .card");
+    expect(first?.className).toContain("key-answers");
+    // The area is the point of this calculator, so it is in that first block.
+    expect(first?.textContent).toContain("Area (m²)");
+    root.unmount();
+  });
+
+  it("groups related fields under a heading", async () => {
+    const { host, root } = await open("/traverse");
+    const groups = Array.from(host.querySelectorAll(".field-group")).map((g) => g.textContent);
+    expect(groups).toEqual(["Traverse", "Tolerance and method", "Observations"]);
+    root.unmount();
+  });
+
+  it("says pass and fail with a sign as well as a colour", async () => {
+    const { host, root } = await open("/traverse");
+    const passes = Array.from(host.querySelectorAll(".check-line .pass"));
+    expect(passes.length).toBeGreaterThan(0);
+    for (const p of passes) {
+      expect(p.textContent).toMatch(/^✓/);
+      expect(p.getAttribute("aria-label")).toBe("Passes");
+    }
+    root.unmount();
+  });
+
+  it("has one main button and quieter ones beside it", async () => {
+    const { host, root } = await open("/traverse");
+    const bar = host.querySelector(".row.no-print")!;
+    const buttons = Array.from(bar.querySelectorAll("button"));
+    expect(buttons.filter((b) => b.className.includes("ghost")).length).toBeGreaterThan(1);
+    expect(buttons.filter((b) => !b.className.includes("ghost")).length).toBe(1);
+    root.unmount();
+  });
+});
+
+describe("layout", () => {
+  it("uses two columns only when there is room for both", () => {
+    const wide = css.slice(css.indexOf("@media (min-width: 1080px)"));
+    expect(wide).toContain("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)");
+    expect(block(".calc-grid {")).toContain("grid-template-columns: minmax(0, 1fr)");
+  });
+
+  it("keeps table headings in view while a long table scrolls", () => {
+    expect(block("table.data th {")).toContain("position: sticky");
+    expect(block("table.data th {")).toContain("top: 0");
+    expect(block(".tablewrap {")).toContain("overflow: auto");
+  });
+
+  it("folds the top-bar actions away on a phone", () => {
+    const narrow = css.slice(css.indexOf("@media (max-width: 760px)"));
+    expect(narrow).toContain(".tb-actions { display: none; }");
+    expect(narrow).toContain(".tb-more { display: inline-block; }");
+  });
+
+  it("gives the folded actions a menu with the same items", async () => {
+    const { host, root } = await open("/traverse");
+    const more = host.querySelector<HTMLButtonElement>(".tb-more")!;
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => more.click());
+    const sheet = host.querySelector("nav.tb-sheet")!;
+    const labels = Array.from(sheet.querySelectorAll("button")).map((b) => b.textContent);
+    expect(labels).toEqual(["Workspaces", "Workflows", "Saved inputs", "Settings"]);
+    root.unmount();
+  });
+});

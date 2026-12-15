@@ -33,6 +33,8 @@ export interface Field {
   columns?: TableColumn[];
   /** Occupy half the width on wide screens. */
   half?: boolean;
+  /** A heading above this field, to group related inputs. */
+  group?: string;
 }
 
 export interface Ctx {

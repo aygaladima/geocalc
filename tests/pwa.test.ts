@@ -36,7 +36,7 @@ describe("service worker", () => {
   });
 
   it("removes only its own old caches and never touches stored data", () => {
-    expect(sw).toContain("keys.filter((k) => k !== CACHE)");
+    expect(sw).toContain('keys.filter((k) => k.startsWith("geocalc-") && k !== CACHE)');
     // The only deletion is of old cache names, never of the databases that
     // hold the user's projects.
     expect(sw).not.toMatch(/indexedDB|localStorage/);
@@ -54,10 +54,17 @@ describe("service worker", () => {
     expect(main).not.toMatch(/register\("\/sw\.js"/);
   });
 
-  it("keeps a background cache write alive with waitUntil", () => {
-    // Without waitUntil the browser may stop the worker before the fresh copy
-    // is stored, so the cache would never catch up with a new deployment.
-    expect(sw).toMatch(/e\.waitUntil\(caches\.open\(CACHE\)\.then\(\(c\) => c\.put\(req, copy\)\)\)/);
+  it("hands the refresh to waitUntil before responding, not from a callback", () => {
+    // waitUntil must be called while the event is still active. Calling it from
+    // inside a later callback lets the browser stop the worker first, so the
+    // fresh copy is never stored.
+    const until = sw.indexOf("e.waitUntil(refresh)");
+    const respond = sw.indexOf("e.respondWith(");
+    expect(until).toBeGreaterThan(0);
+    expect(respond).toBeGreaterThan(until);
+    // install, activate and fetch are the only three places it is called, and
+    // each calls it while its event is still active.
+    expect(sw.match(/e\.waitUntil/g)?.length).toBe(3);
   });
 
   it("has a cache name newer than the first shell it shipped with", () => {

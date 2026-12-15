@@ -9,7 +9,7 @@ import { resultToCsv, resultToJson, resultToText } from "./exporters";
 import { download } from "./storage";
 import { editedLine, provenanceLine } from "./importWizardLogic";
 import { splitRows } from "../lib/parse";
-import { catalogueById } from "../catalogue";
+import { DOMAINS, catalogueById } from "../catalogue";
 import { buildCalculationRun, buildDatasetRecord } from "../domain/provenance";
 import type { CalculationRunRecord, DatasetRecord } from "../domain/models";
 import type { CurrentProject } from "../storage/currentProject";
@@ -198,11 +198,26 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
   };
 
   const entry = catalogueById(calc.id);
+  const visibleFields = calc.fields.filter((f) => !f.showIf || f.showIf(values));
+  // A group heading appears once, above the first field that names it.
+  const seenGroups = new Set<string>();
+  const groupedFields = visibleFields.map((f) => {
+    const start = Boolean(f.group) && !seenGroups.has(f.group!);
+    if (f.group) seenGroups.add(f.group);
+    return { field: f, groupStart: start };
+  });
 
   return (
     <article>
       <div className="titlebar">
         <div>
+          {entry && (
+            <p className="crumb">
+              {DOMAINS.find((d) => d.id === entry.domain)?.name ?? "GeoCalc"}
+              {" / "}
+              {entry.discipline}
+            </p>
+          )}
           <h1 className="page">{calc.title}</h1>
           <p className="hint">{calc.hint}</p>
           {entry && (
@@ -221,11 +236,12 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
       </div>
 
       <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
+        <div className="calc-grid">
         <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values, true); }}>
           <h2>Inputs</h2>
           <p className="sub">The example is already loaded. Paste into any cell, or use Import data… for a file. Nothing is rounded or reformatted: a value keeps the digits you type.</p>
           <div className="fields">
-            {calc.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => {
+            {groupedFields.map(({ field: f, groupStart }) => {
               const id = `f-${calc.id}-${f.key}`;
               const val = values[f.key];
               const cls = f.half ? "" : "full";
@@ -237,6 +253,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
                 );
               return (
                 <div key={f.key} className={cls}>
+                  {groupStart && <h3 className="field-group">{f.group}</h3>}
                   <label className="lbl" htmlFor={id}>{f.label}</label>
                   {f.type === "select" ? (
                     <select id={id} value={String(val ?? "")} onChange={(e) => change(f.key, e.target.value)}>
@@ -292,6 +309,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
           </div>
         </form>
 
+        <div className="calc-results">
         {saveError && <div className="error" role="alert">The result was computed but could not be saved to the project. Export it now if you need a copy.</div>}
         {lastRun && project && (
           <div className="hint iw-provenance" role="status">
@@ -326,6 +344,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
             </div>
           </>
         )}
+        </div>
+        </div>
       </div>
 
       <section className={`card working ${tab === "working" ? "open" : ""}`} aria-label="Working">

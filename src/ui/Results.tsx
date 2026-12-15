@@ -9,7 +9,7 @@ export function Results({ blocks }: { blocks: Block[] }) {
         switch (b.kind) {
           case "kv":
             return (
-              <section className="card" key={i}>
+              <section className={`card${i === 0 ? " key-answers" : ""}`} key={i}>
                 {b.title && <h3>{b.title}</h3>}
                 <div className="kv">
                   {b.rows.map(([k, v], j) => (
@@ -42,14 +42,20 @@ export function Results({ blocks }: { blocks: Block[] }) {
                 <h3>Checks</h3>
                 {b.items.map((c, j) => (
                   <div className="check-line" key={j}>
-                    <span className={c.pass ? "pass" : "fail"}>{c.pass ? "Passes" : "Fails"}</span>
+                    <span className={c.pass ? "pass" : "fail"} aria-label={c.pass ? "Passes" : "Fails"}>
+                      {c.pass ? "✓ Passes" : "✕ Fails"}
+                    </span>
                     <span>{c.label}{c.detail ? <span className="check-detail" style={{ color: "var(--muted)" }}> — {c.detail}</span> : null}</span>
                   </div>
                 ))}
               </section>
             );
           case "note":
-            return <div key={i} className={`note ${b.tone === "warn" ? "warn" : ""}`}>{b.text}</div>;
+            return (
+              <div key={i} className={`note ${b.tone === "warn" ? "warn" : ""}`} role={b.tone === "warn" ? "status" : undefined}>
+                {b.text}
+              </div>
+            );
           case "plot":
             return (
               <section className="card no-break" key={i}>

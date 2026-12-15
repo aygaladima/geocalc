@@ -32,6 +32,8 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState<null | "settings" | "projects" | "workspace" | "workflows">(null);
+  /** The top-bar actions, folded away on a phone. */
+  const [more, setMore] = useState(false);
   const [project, setProject] = useState<CurrentProject | null>(() => getCurrentProject());
   const [rev, setRev] = useState(0);
 
@@ -105,6 +107,16 @@ export default function App() {
     if (byId(p.current)) go(p.current);
   };
 
+  const actions = [
+    { id: "workspace", label: "Workspaces", title: "Workspaces hold projects, work packages, runs and backups", run: () => setDialog("workspace") },
+    { id: "workflows", label: "Workflows", title: "Guided sequences of calculators for a whole job", run: () => setDialog("workflows") },
+    ...(project
+      ? [{ id: "project", label: `Project: ${project.projectName}`, title: "Change the open project", run: () => setDialog("workspace") }]
+      : []),
+    { id: "inputs", label: "Saved inputs", title: "Save or load the numbers typed into every calculator", run: () => setDialog("projects") },
+    { id: "settings", label: "Settings", title: "Decimals, angle format and theme", run: () => setDialog("settings") },
+  ];
+
   return (
     <>
       <a className="skip" href="#main">Skip to the calculator</a>
@@ -114,16 +126,27 @@ export default function App() {
         <div className="search">
           <input type="search" aria-label="Search calculators and tools" placeholder="Search: bowditch, curve, UTM, RL…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <button className="btn ghost small" onClick={() => setDialog("workspace")} title="Workspaces hold projects, work packages, runs and backups">Workspaces</button>
-        <button className="btn ghost small" onClick={() => setDialog("workflows")}>Workflows</button>
-        {project && (
-          <button className="btn ghost small" onClick={() => setDialog("workspace")} title="Change the open project">
-            Project: {project.projectName}
-          </button>
-        )}
-        <button className="btn ghost small" onClick={() => setDialog("projects")} title="Save or load the numbers typed into every calculator">Saved inputs</button>
-        <button className="btn ghost small" onClick={() => setDialog("settings")}>Settings</button>
+        <div className="tb-actions">
+          {actions.map((a) => (
+            <button key={a.id} className="btn ghost small" title={a.title} onClick={a.run}>{a.label}</button>
+          ))}
+        </div>
+        <button
+          className="btn ghost small tb-more"
+          aria-expanded={more}
+          aria-label="More actions"
+          onClick={() => setMore((open) => !open)}
+        >
+          More
+        </button>
       </header>
+      {more && (
+        <nav className="tb-sheet no-print" aria-label="More actions">
+          {actions.map((a) => (
+            <button key={a.id} className="btn ghost" title={a.title} onClick={() => { setMore(false); a.run(); }}>{a.label}</button>
+          ))}
+        </nav>
+      )}
 
       <UpdateNotice />
       <div className="shell">

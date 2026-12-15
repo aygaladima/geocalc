@@ -114,9 +114,10 @@ export const transform2D: Calculator = {
   hint: "Estimate a 4-parameter (conformal) or 6-parameter (affine) fit and transform other points with residuals.",
   keywords: "transformation conformal affine helmert 2d common points localisation calibration rotation scale translation residuals",
   fields: [
-    { key: "kind", label: "Model", type: "select", options: [{ value: "conformal", label: "Conformal (translation, rotation, one scale): 4 parameters" }, { value: "affine", label: "Affine (two scales, rotation, skew): 6 parameters" }] },
+    { key: "kind", label: "Model", type: "select", group: "Model", options: [{ value: "conformal", label: "Conformal (translation, rotation, one scale): 4 parameters" }, { value: "affine", label: "Affine (two scales, rotation, skew): 6 parameters" }] },
     {
       key: "common",
+      group: "Common points",
       label: "Common points, from system then to system",
       type: "textarea",
       rows: 6,
@@ -131,6 +132,7 @@ export const transform2D: Calculator = {
     },
     {
       key: "pts",
+      group: "Points to transform",
       label: "Points to transform (optional)",
       type: "textarea",
       rows: 3,

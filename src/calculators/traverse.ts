@@ -29,15 +29,16 @@ export const traverse: Calculator = {
   hint: "Angular and linear misclosure, Bowditch and Transit adjustment, adjusted coordinates.",
   keywords: "traverse bowditch transit adjustment misclosure closed loop link angular linear precision coordinates",
   fields: [
-    { key: "mode", label: "Observations are", type: "select", options: [{ value: "angles", label: "Interior angles (closed loop)" }, { value: "bearings", label: "Whole-circle bearings (loop or link)" }] },
+    { key: "mode", label: "Observations are", type: "select", group: "Traverse", options: [{ value: "angles", label: "Interior angles (closed loop)" }, { value: "bearings", label: "Whole-circle bearings (loop or link)" }] },
     { key: "start", label: "Start station: Easting, Northing", type: "text", half: true },
     { key: "end", label: "Closing point for a link traverse: Easting, Northing (blank for a closed loop)", type: "text", half: true },
     { key: "firstBearing", label: "Bearing of the first line", type: "text", half: true, showIf: (v) => v.mode === "angles" },
     { key: "direction", label: "Direction of travel", type: "select", options: [{ value: "cw", label: "Clockwise" }, { value: "ccw", label: "Anticlockwise" }], half: true, showIf: (v) => v.mode === "angles" },
-    { key: "c", label: "Angular tolerance c in ±c√n (seconds)", type: "text", half: true },
+    { key: "c", label: "Angular tolerance c in ±c√n (seconds)", type: "text", half: true, group: "Tolerance and method" },
     { key: "method", label: "Show adjustment", type: "select", options: [{ value: "both", label: "Bowditch and Transit" }, { value: "bowditch", label: "Bowditch only" }, { value: "transit", label: "Transit only" }], half: true },
     {
       key: "rows",
+      group: "Observations",
       label: "Rows: station, angle or bearing, distance to next station",
       type: "textarea",
       rows: 7,
