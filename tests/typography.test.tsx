@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import App from "../src/App";
 import { CALCULATORS } from "../src/calculators";
-import { catalogueById, searchCatalogue } from "../src/catalogue";
+import { catalogueById, menuLabel, searchCatalogue } from "../src/catalogue";
 
 const css = readFileSync("src/index.css", "utf8");
 const rule = (selector: string) => {
@@ -26,8 +26,6 @@ describe("type scale", () => {
     const expected: [string, string][] = [
       ["--fs-page-title", "2.125rem"], // 34px
       ["--lh-page-title", "2.375rem"], // 38px
-      ["--fs-menu-domain", "1.375rem"], // 22px
-      ["--lh-menu-domain", "1.75rem"], // 28px
       ["--fs-section", "1.375rem"], // 22px
       ["--lh-section", "1.75rem"], // 28px
       ["--fs-body", "1rem"], // 16px
@@ -78,22 +76,71 @@ describe("type scale", () => {
 });
 
 describe("menu", () => {
-  it("gives every item at least 44px, a 20px indent and a solid rounded highlight", () => {
+  it("uses one size and one face for every line of the menu", () => {
+    // The three lines that set type, and the two that only override weight,
+    // colour and indent — the levels must not re-declare a size or a face.
+    for (const line of [rule(".rail h3 {"), rule(".rail button.item {"), rule(".rail summary {")]) {
+      expect(line, line).toContain("font-size: var(--fs-menu-item)");
+      expect(line, line).toContain("line-height: var(--lh-menu-item)");
+      expect(line, line).toContain("font-family: var(--font-body)");
+    }
+    for (const line of [rule(".rail .domain > summary {"), rule(".rail .discipline > summary {")]) {
+      expect(line, line).not.toContain("font-size");
+      expect(line, line).not.toContain("font-family");
+    }
+    // No menu rule may use the condensed face.
+    for (const r of css.match(/\.rail[^{}]*\{[^}]*\}/g) ?? []) {
+      expect(r, r).not.toContain("var(--font-display)");
+    }
+    // 15px over 20px, which is what the two tokens stand for.
+    expect(css).toContain("--fs-menu-item: 0.9375rem;");
+    expect(css).toContain("--lh-menu-item: 1.25rem;");
+  });
+
+  it("tells the levels apart by weight, colour and indent only", () => {
+    const domain = rule(".rail .domain > summary {");
+    expect(domain).toContain("font-weight: var(--w-semibold)");
+    expect(domain).toContain("color: var(--ink)");
+    expect(domain).toContain("padding-left: 12px");
+
+    const discipline = rule(".rail .discipline > summary {");
+    expect(discipline).toContain("font-weight: var(--w-semibold)");
+    expect(discipline).toContain("color: var(--muted)");
+    // 12px further in than the domain, after the same 12px arrow.
+    expect(discipline).toContain("padding-left: 24px");
+
     const item = rule(".rail button.item {");
-    expect(item).toContain("min-height: 44px");
-    expect(item).toContain("padding: 8px 12px 8px 20px");
-    expect(item).toContain("border-radius: 6px");
-    expect(item).toContain("font-size: var(--fs-menu-item)");
     expect(item).toContain("font-weight: var(--w-regular)");
+    expect(item).toContain("color: var(--ink)");
+    // 28px further in than the domain: 12 + 12 arrow + 28.
+    expect(item).toContain("padding: 0 12px 0 52px");
+  });
+
+  it("gives every level the same height and the same arrow", () => {
+    for (const selector of [".rail summary {", ".rail button.item {"]) {
+      expect(rule(selector), selector).toContain("min-height: 44px");
+    }
+    const arrow = rule(".rail summary::before {");
+    expect(arrow).toContain('content: "▸"');
+    expect(arrow).toContain("width: 12px");
+    expect(css).toContain('.rail details[open] > summary::before { content: "▾"; }');
+  });
+
+  it("groups the levels with a rule and air, and keeps the selected item solid", () => {
+    const between = rule(".rail .domain + .domain {");
+    expect(between).toContain("border-top: 1px solid var(--line)");
+    expect(rule(".rail .discipline {")).toContain("margin-top: var(--space-2)");
     const selected = rule('.rail button.item[aria-current="page"]');
     expect(selected).toContain("background: var(--accent)");
     expect(selected).toContain("font-weight: var(--w-semibold)");
   });
 
-  it("puts 16px above each discipline heading and drops the domain description", () => {
-    expect(rule(".rail .discipline {")).toContain("margin-top: 16px");
-    expect(css).not.toContain(".domain-note");
-    expect(readFileSync("src/App.tsx", "utf8")).not.toContain("domain-note");
+  it("drops the bracketed suffix from a menu label but keeps it in search", () => {
+    expect(menuLabel("Coordinate geometry (COGO)")).toBe("Coordinate geometry");
+    expect(menuLabel("Traverse computation")).toBe("Traverse computation");
+    // The suffix is still searchable, because search reads the full discipline.
+    expect(searchCatalogue("COGO").length).toBeGreaterThan(0);
+    expect(searchCatalogue("COGO").every((e) => e.discipline === "Coordinate geometry (COGO)")).toBe(true);
   });
 
   it("shows a short name in the menu and the full name on the page", async () => {

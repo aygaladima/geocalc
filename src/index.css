@@ -27,8 +27,6 @@
   /* Type scale, in rem so it follows the browser's base size. 1rem = 16px. */
   --fs-page-title: 2.125rem;   /* 34px */
   --lh-page-title: 2.375rem;   /* 38px */
-  --fs-menu-domain: 1.375rem;  /* 22px */
-  --lh-menu-domain: 1.75rem;   /* 28px */
   --fs-section: 1.375rem;      /* 22px */
   --lh-section: 1.75rem;       /* 28px */
   --fs-body: 1rem;             /* 16px */
@@ -103,13 +101,17 @@ a { color: var(--accent); }
 .search input { width: 100%; }
 .shell { display: flex; gap: 20px; max-width: 1240px; margin: 0 auto; padding: 20px 16px 40px; align-items: flex-start; }
 .rail { width: 272px; flex: none; position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 6px; }
-.rail h3 { margin: 12px 14px 4px; font-family: var(--font-body); font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--w-semibold); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-/* Menu items: at least 44px tall for a thumb, 20px indent, and a solid rounded
-   highlight on the open calculator so it can be found without reading. */
+/* Every line of the menu is Barlow at 15px over 20px. The three levels are told
+   apart only by weight, colour and how far in they start. */
+.rail h3 {
+  margin: var(--space-3) var(--space-3) var(--space-1);
+  font-family: var(--font-body); font-size: var(--fs-menu-item); line-height: var(--lh-menu-item);
+  font-weight: var(--w-semibold); color: var(--muted);
+}
 .rail button.item {
   display: flex; align-items: center; width: 100%; min-height: 44px;
   text-align: left; background: none; border: 0; border-radius: 6px;
-  padding: 8px 12px 8px 20px; cursor: pointer;
+  padding: 0 12px 0 52px; cursor: pointer;
   font-family: var(--font-body); font-size: var(--fs-menu-item); line-height: var(--lh-menu-item);
   font-weight: var(--w-regular); color: var(--ink);
 }
@@ -268,38 +270,46 @@ table.data tr.tot td { font-weight: 700; border-top: 2px solid var(--ink); borde
   .iw .fields { grid-template-columns: 1fr; }
 }
 
-/* Four-domain navigation: collapsible domains and disciplines. */
+/* Four-domain navigation: collapsible domains and disciplines.
+   Every level is the same height and uses the same arrow. */
 .rail summary {
+  display: flex; align-items: center;
+  min-height: 44px;
   cursor: pointer;
-  font-weight: var(--w-semibold);
-  padding: 6px 14px;
+  padding: 0 12px;
   list-style: none;
+  font-family: var(--font-body); font-size: var(--fs-menu-item); line-height: var(--lh-menu-item);
 }
 .rail summary::-webkit-details-marker { display: none; }
 .rail summary::before {
   content: "▸";
-  display: inline-block;
+  flex: none;
   width: 12px;
   color: var(--muted);
 }
 .rail details[open] > summary::before { content: "▾"; }
-/* A domain ("Core Surveying") is the loudest thing in the menu after the brand. */
+
+/* Domain: full colour, weight 600, at the left edge. Its text starts 12px in,
+   after the arrow; the levels below are measured from there. */
 .rail .domain > summary {
-  font-family: var(--font-display);
-  font-size: var(--fs-menu-domain);
-  line-height: var(--lh-menu-domain);
-  font-weight: var(--w-bold);
-  padding: 6px 10px;
-}
-/* 16px of air above every discipline heading. */
-.rail .discipline { margin-left: 0; margin-top: 16px; }
-.rail .discipline > summary {
-  font-family: var(--font-body);
-  font-size: var(--fs-small);
-  line-height: var(--lh-small);
   font-weight: var(--w-semibold);
-  padding: 4px 10px 4px 20px;
+  color: var(--ink);
+  padding-left: 12px;
 }
+/* Discipline: muted, weight 600, 12px further in. */
+.rail .discipline > summary {
+  font-weight: var(--w-semibold);
+  color: var(--muted);
+  padding-left: 24px;
+}
+/* A thin rule between domains, and air above a discipline, instead of a
+   different size. */
+.rail .domain + .domain {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.rail .discipline { margin-left: 0; margin-top: var(--space-2); }
 
 /* Implementation and evidence badges: two independent statuses, never one label. */
 .status-line { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }

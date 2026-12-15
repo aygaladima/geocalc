@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CALCULATORS, byId } from "./calculators";
-import { catalogueById, domainGroups, searchCatalogue } from "./catalogue";
+import { catalogueById, domainGroups, menuLabel, searchCatalogue } from "./catalogue";
 import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
@@ -77,7 +77,7 @@ export default function App() {
   const item = (id: string) => {
     const c = byId(id);
     return c ? (
-      <button key={id} className="item" aria-current={id === calc.id ? "page" : undefined} onClick={() => go(id)}>{catalogueById(id)?.menuTitle ?? c.title}</button>
+      <button key={id} className="item" aria-current={id === calc.id ? "page" : undefined} onClick={() => go(id)}>{menuLabel(catalogueById(id)?.menuTitle ?? c.title)}</button>
     ) : null;
   };
   /** A search result: the full name, because the menu name may be too terse to recognise. */
@@ -166,7 +166,7 @@ export default function App() {
                   <summary>{g.domain.name}</summary>
                   {g.disciplines.map((d) => (
                     <details key={d.discipline} className="discipline">
-                      <summary>{d.discipline}</summary>
+                      <summary>{menuLabel(d.discipline)}</summary>
                       {d.items.map((entry) => item(entry.id))}
                     </details>
                   ))}

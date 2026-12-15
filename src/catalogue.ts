@@ -287,6 +287,15 @@ export function searchCatalogue(query: string): CatalogueEntry[] {
   });
 }
 
+/**
+ * The name shown in the menu: without a bracketed suffix such as "(COGO)".
+ * The full name stays on the page and in search, so "COGO" still finds the
+ * coordinate geometry tools.
+ */
+export function menuLabel(name: string): string {
+  return name.replace(/\s*\([^()]*\)\s*$/, "").trim();
+}
+
 export function catalogueById(id: string): CatalogueEntry | undefined {
   return CATALOGUE.find((e) => e.id === id);
 }
