@@ -79,6 +79,17 @@ describe("workflow state", () => {
     expect(parseWorkflowState({ ...good, completed: "observe" })).toBeNull();
     expect(parseWorkflowState(null)).toBeNull();
   });
+
+  it("does not let a repeated stage inflate the progress", () => {
+    // A hand-edited or damaged record could list one stage twice. Counting it
+    // twice would show 100 % for a workflow that is not finished.
+    const good = completeStage(startWorkflow("wf-traverse", "p1")!, "observe");
+    const repeated = parseWorkflowState({ ...good, completed: ["observe", "observe"] });
+    expect(repeated?.completed).toEqual(["observe"]);
+    // wf-traverse has three stages, so one distinct stage is one third, not two thirds.
+    expect(progress(repeated!)).toBeCloseTo(1 / 3, 12);
+    expect(isComplete(repeated!)).toBe(false);
+  });
 });
 
 describe("workflow storage", () => {

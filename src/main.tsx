@@ -9,12 +9,10 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>
 );
 
-// PWA: manifest and service worker (only when served over http(s); the single-file offline copy needs neither).
+// PWA: the manifest is linked from index.html (a relative path, so it also works
+// under /geocalc/). Only the service worker is registered here, and only when
+// served over http(s): the single-file offline copy needs no worker.
 if (location.protocol.startsWith("http")) {
-  const link = document.createElement("link");
-  link.rel = "manifest";
-  link.href = new URL("manifest.webmanifest", location.href).href;
-  document.head.appendChild(link);
   if ("serviceWorker" in navigator && import.meta.env.PROD) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register(new URL("sw.js", location.href).href).catch(() => undefined);

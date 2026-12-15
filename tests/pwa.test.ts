@@ -53,13 +53,28 @@ describe("service worker", () => {
     expect(main).toContain('new URL("sw.js", location.href)');
     expect(main).not.toMatch(/register\("\/sw\.js"/);
   });
+
+  it("keeps a background cache write alive with waitUntil", () => {
+    // Without waitUntil the browser may stop the worker before the fresh copy
+    // is stored, so the cache would never catch up with a new deployment.
+    expect(sw).toMatch(/e\.waitUntil\(caches\.open\(CACHE\)\.then\(\(c\) => c\.put\(req, copy\)\)\)/);
+  });
+
+  it("has a cache name newer than the first shell it shipped with", () => {
+    // The shell changed in Phase 8. Keeping the old name would leave returning
+    // visitors on the previous page.
+    expect(sw).toContain('const CACHE = "geocalc-v2"');
+  });
 });
 
 describe("the built page", () => {
-  it("links the manifest and icon by relative path", () => {
+  it("links the manifest and icon by relative path, once", () => {
     const index = read("index.html");
     expect(index).toMatch(/manifest\.webmanifest/);
     expect(index).not.toMatch(/href="\/manifest/);
     expect(index).not.toMatch(/src="\/assets\//);
+    // The page owns the manifest link; main.tsx must not add a second one.
+    expect(index.match(/rel="manifest"/g)?.length).toBe(1);
+    expect(read("src/main.tsx")).not.toMatch(/rel = "manifest"/);
   });
 });

@@ -97,8 +97,8 @@ export function ProjectsDialog({ projects, setProjects, onSave, onLoad, onClose 
     }
   };
   return (
-    <Modal title="Projects" onClose={onClose}>
-      <p className="hint">A project stores the inputs of every calculator under a name, in this browser only. Export to keep a copy or move it to another device.</p>
+    <Modal title="Saved inputs" onClose={onClose}>
+      <p className="hint">This saves the numbers typed into every calculator under one name, in this browser only. It is separate from a workspace: a workspace also holds runs, datasets and work packages. Export to keep a copy or move it to another device.</p>
       <div className="row" style={{ marginTop: 0 }}>
         <input type="text" aria-label="Project name" placeholder="Project name, e.g. Plot 14 Garki" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
         <button className="btn" disabled={!name.trim()} onClick={() => { onSave(name.trim()); setMsg(`Saved "${name.trim()}".`); setName(""); }}>Save current work</button>

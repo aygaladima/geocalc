@@ -80,10 +80,10 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [ ] Gate: offline tests pass; no project data lost on update. **Not passed:** the data-survival and cache rules are tested statically, but the offline acceptance test needs a real browser.
 
 ## Phase 9 — Documentation, QA and handoff
-- [ ] Synchronise README, catalogue, docs and progress.
-- [ ] Add `test`, `typecheck`, `build`, `bundle` scripts (no dependency changes).
-- [ ] Three review passes (correctness, architecture/safety, UX/regression) recorded.
-- [ ] Final tests, build, bundle and secret scan.
-- [ ] Push branch; open a draft PR if authorised; do not merge.
-- [ ] Handoff report with branch ZIP URL.
-- Gate: branch ready for owner review; no production deployment.
+- [x] Synchronise README, catalogue, docs and progress. README now describes projects, workflows, knowledge pages and export, and the new scripts; the catalogue's stale "source audit pending (Phase 6)" text is replaced; `package.json` is renamed from the template's `react-vite-tailwind@0.0.0` to `geocalc@2.0.0-dev`.
+- [x] Add `test`, `typecheck`, `build`, `bundle` scripts (no dependency changes). `bundle` builds, checks the page is self-contained, writes the offline copy and prints sizes; it needs no coverage package.
+- [x] Three review passes (correctness, architecture/safety, UX/regression) recorded in `docs/GEOCALC_2.0_QA_REPORT.md`. They found five defects, each fixed with a failing test first, and one naming problem.
+- [x] Final tests, build, bundle and secret scan: 1301 tests in 61 files, type check clean, build 928.69 kB, offline copy 928.64 kB, 0 secrets.
+- [x] Push branch; do not merge. A pull request was **not** opened: it was not authorised.
+- [x] Handoff report with branch ZIP URL: `docs/GEOCALC_2.0_HANDOFF.md`.
+- Gate: **passed for owner review.** The branch is ready for a person to review. Nothing is merged, tagged or deployed, and Phase 8's real-browser gate is still open.

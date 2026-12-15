@@ -164,7 +164,7 @@ function entryFor(calc: (typeof CALCULATORS)[number]): CatalogueEntry {
     keywords: Array.from(new Set([calc.title, group, ...splitKeywords(calc.keywords), ...(SYNONYMS[calc.id] ?? [])])),
     implementation: status?.implementation ?? "beta",
     evidence: status?.evidence ?? "source-identified",
-    statusBasis: status?.basis ?? "Implemented and covered by the registry example and empty-input tests; formula source audit pending (Phase 6).",
+    statusBasis: status?.basis ?? "Implemented and covered by the registry example and empty-input tests; the formula source has not been audited line by line.",
     version: 1,
   };
 }

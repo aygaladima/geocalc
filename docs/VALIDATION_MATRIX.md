@@ -136,7 +136,13 @@ None. All 63 calculators now carry a verdict. The assessment order was: CRS and 
 
 ## Defects found
 
-None in the assessed set. No fix was required, so no failing-test-first cycle was triggered.
+One defect was found in the assessed set and fixed, with a failing test written first (`ed93c21`).
+
+| Calculator | Defect | Before the fix | After the fix | Test |
+| --- | --- | --- | --- | --- |
+| transform-2d (conformal and affine) | A repeated common point added no information but was counted as redundancy, so a fit could report degrees of freedom it did not have | Three common points, two of them the same point, gave 2 degrees of freedom and a reported perfect fit | Duplicate common points are refused with a message naming both points; a fit with no redundancy says so | `tests/validation-least-squares.test.ts` — "refuses duplicate common points instead of overstating the redundancy" |
+
+The other error paths checked in the same pass — an impossible triangle, a singular or datum-defect network, a zero-length traverse leg, an empty level book and a zero curve radius — already failed with plain messages, and those cases are now asserted. No other calculator in the assessed set needed a fix.
 
 ## Human validation still required
 

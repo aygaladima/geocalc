@@ -65,7 +65,8 @@ export function parseWorkflowState(value: unknown): WorkflowState | null {
   return {
     workflowId: record.workflowId,
     projectId: record.projectId,
-    completed: record.completed as string[],
+    // One entry per stage: a repeated id must not count twice.
+    completed: Array.from(new Set(record.completed as string[])),
     updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : "",
   };
 }

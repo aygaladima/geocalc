@@ -15,7 +15,7 @@ Last updated: 2026-12-13.
 | 6 Scientific verification | **Done** | Every citation fetched or marked not checked; edge-case tests; deterministic data-quality rules with severity and remedy; provenance visible after each run. Gate recorded in the plan. |
 | 7 Workflows, reports, knowledge | **Done** | Five workflows with persisted progress and safe resume; knowledge page on every calculator; CSV and JSON result exports; the project report is reachable from a completed workflow. |
 | 8 PWA/offline/accessibility | **Partly done** | Manifest linked, update notice, relative base path checked, cache rules tested, accessible names and 360 px layout tested. Real-browser offline, install and update checks are outstanding, so the gate is not passed. |
-| 9 Documentation, QA, handoff | Not started | |
+| 9 Documentation, QA, handoff | **Done** | README and catalogue synced; `test`, `typecheck`, `build` and `bundle` scripts; three review passes found five defects, all fixed with a failing test first; QA, human-actions and technical-references reports written; handoff with the branch ZIP URL. |
 | Validation matrix | **Done** | All 63 calculators assessed: 1 pass, 62 pass (partial), 0 fail, 0 not verifiable; see docs/VALIDATION_MATRIX.md |
 | Saved projects in a real browser | **Not done — manual checklist** | No browser in this environment; see docs/PROJECT_BROWSER_TEST.md |
 
@@ -53,11 +53,11 @@ A file read through the import wizard is now carried with its data set: the reco
 
 ## Test state
 
-`tsc` 0 errors · 1296/1296 tests in 60 files · build 935.11 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1301/1301 tests in 61 files · build 928.69 kB (gzip 368.81 kB) · offline copy 928.64 kB, self-contained.
 
 ## Resume point
 
-Steps 1–4 of the 2026-12-13 request are done. Step 5 could not be run as asked: this sandbox has no browser binary and no browser automation, so a real-browser test of saved projects, reload and offline is impossible here. `docs/PROJECT_BROWSER_TEST.md` gives the manual checklist (saved inputs, workspace and project records, reload, offline, install) and states plainly what was checked without a browser and what that does not prove. Step 6 is next: resume Phases 5–9 with project export/import first.
+Steps 1–4 of the 2026-12-13 request are done. Step 5 could not be run as asked: this sandbox has no browser binary and no browser automation, so a real-browser test of saved projects, reload and offline is impossible here. `docs/PROJECT_BROWSER_TEST.md` gives the manual checklist (saved inputs, workspace and project records, reload, offline, install) and states plainly what was checked without a browser and what that does not prove. Step 6 is complete: Phases 5–9 are done, with Phase 8's real-browser gate still open. The next work is the list in `docs/GEOCALC_2.0_HANDOFF.md` point 7.
 
 The built app is served for the checklist with `npx vite preview --port 4173` (the single-file build, so the service worker can register). `vite.config.ts` now sets `preview.allowedHosts` so the proxied preview host is accepted; this affects the preview server only, not the published build.
 

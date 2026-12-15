@@ -106,14 +106,14 @@ export default function App() {
         <div className="search">
           <input type="search" aria-label="Search calculators and tools" placeholder="Search: bowditch, curve, UTM, RL…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <button className="btn ghost small" onClick={() => setDialog("workspace")}>Workspaces</button>
+        <button className="btn ghost small" onClick={() => setDialog("workspace")} title="Workspaces hold projects, work packages, runs and backups">Workspaces</button>
         <button className="btn ghost small" onClick={() => setDialog("workflows")}>Workflows</button>
         {project && (
           <button className="btn ghost small" onClick={() => setDialog("workspace")} title="Change the open project">
             Project: {project.projectName}
           </button>
         )}
-        <button className="btn ghost small" onClick={() => setDialog("projects")}>Projects</button>
+        <button className="btn ghost small" onClick={() => setDialog("projects")} title="Save or load the numbers typed into every calculator">Saved inputs</button>
         <button className="btn ghost small" onClick={() => setDialog("settings")}>Settings</button>
       </header>
 
