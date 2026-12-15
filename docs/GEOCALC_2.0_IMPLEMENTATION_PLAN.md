@@ -57,12 +57,12 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [x] Carry the original observation files in a package, with their checksums. A file read through the import wizard is stored with its data set as base64 `sourceBytes` with `mediaType`, beside the SHA-256 of those bytes; the package is refused when the two disagree. Data pasted into the wizard has no file to carry, so only its cells and the hash of the pasted text are kept.
 
 ## Phase 6 — Scientific verification and data quality
-- [ ] Audit every formula, constant and CRS transformation against sources.
-- [ ] Independent reference fixtures per module.
-- [ ] Edge-case and error-path tests (bearings at 0/90/180/360, SSA, collinear, singular networks).
-- [ ] Deterministic data-quality rules with severity and remedy.
-- [ ] Provenance visible in the UI.
-- Gate: no known high-severity mathematical or status misrepresentation; uncertainty documented.
+- [~] Audit every formula, constant and CRS transformation against sources. Every calculator has a row in `docs/VALIDATION_MATRIX.md` that says whether a published source was checked or only a formula or an independent tool was used; the rows that are not checked say so.
+- [x] Independent reference fixtures per module. All 63 rows have expected values from pyproj, GeographicLib, a closed formula in the test, an independent Python solver, or a fetched published example.
+- [x] Edge-case and error-path tests (bearings at 0/90/180/360, SSA, collinear, singular networks) — `tests/validation-edge-cases.test.ts`, `tests/validation-least-squares.test.ts`.
+- [x] Deterministic data-quality rules with severity and remedy — `src/domain/quality.ts`, shown under the imported file's provenance line.
+- [x] Provenance visible in the UI — the saved-run line shows method, units, CRS, evidence, application version and the source file with its SHA-256.
+- [x] Gate: no known high-severity mathematical or status misrepresentation; uncertainty documented. Every catalogue status basis now names a test file that exists (guarded by a test), the unfetched Diaz deck is no longer cited, and the matrix has an Uncertainty section.
 
 ## Phase 7 — Workflows, reports and knowledge
 - [ ] Workflow framework reusing calculators (traverse, levelling, GNSS, total station, setting out).

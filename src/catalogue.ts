@@ -101,27 +101,27 @@ const STATUS: Record<string, { implementation: ImplementationStatus; evidence: E
   "geodesic-vincenty": {
     implementation: "stable",
     evidence: "independently-tested",
-    basis: "Geoscience Australia Vincenty direct/inverse reference example in tests/geodesy.test.ts.",
+    basis: "GeographicLib 2.1 direct and inverse reference values for the Flinders Peak–Buninyong line in tests/validation-geodesy.test.ts; no published example is claimed as checked.",
   },
   "utm-wgs84": {
     implementation: "stable",
     evidence: "independently-tested",
-    basis: "UTM meridian-arc known values and round trips in tests/geodesy.test.ts.",
+    basis: "pyproj 3.7.2 (PROJ 9.5.1) reference values and round trips in tests/validation-geodesy.test.ts and tests/geo.test.ts.",
   },
   "crs-convert": {
     implementation: "stable",
     evidence: "independently-tested",
-    basis: "EPSG belt origins and parameters checked against epsg.io; round trips and known points in tests/geodesy.test.ts.",
+    basis: "pyproj 3.7.2 (PROJ 9.5.1) reference values for EPSG:1168, EPSG:1754, UTM zones and Minna belts, with round trips and known points, in tests/validation-geodesy.test.ts.",
   },
   "lsq-network2d": {
     implementation: "stable",
     evidence: "independently-tested",
-    basis: "Noise-free recovery and residual/covariance behaviour in tests/adjustment.test.ts.",
+    basis: "Noise-free recovery and residual/covariance behaviour in tests/validation-least-squares.test.ts.",
   },
   "lsq-levelling": {
     implementation: "stable",
     evidence: "independently-tested",
-    basis: "Noise-free recovery and chi-square behaviour in tests/adjustment.test.ts.",
+    basis: "Noise-free recovery and chi-square behaviour in tests/validation-least-squares.test.ts.",
   },
 };
 

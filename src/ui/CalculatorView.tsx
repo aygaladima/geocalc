@@ -12,6 +12,7 @@ import type { CurrentProject } from "../storage/currentProject";
 import { APP_VERSION } from "../appVersion";
 import type { ImportedDataset } from "../lib/dataio/types";
 import type { ImportedFile } from "./importWizardLogic";
+import { checkImportedDataset } from "../domain/quality";
 
 interface Props {
   calc: Calculator;
@@ -204,11 +205,22 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
                         <button type="button" className="btn ghost small" onClick={() => setImp(f)} title="Import CSV, TSV or pasted data" aria-label={`Import data for ${f.label}`}>Import data…</button>
                       </div>
                       {imported && imported.fieldKey === f.key && (
-                        <p className="hint iw-provenance">
-                          {String(values[f.key] ?? "") === imported.text
-                            ? provenanceLine(imported.dataset)
-                            : editedLine(imported.dataset.source.fileName)}
-                        </p>
+                        <>
+                          <p className="hint iw-provenance">
+                            {String(values[f.key] ?? "") === imported.text
+                              ? provenanceLine(imported.dataset)
+                              : editedLine(imported.dataset.source.fileName)}
+                          </p>
+                          {checkImportedDataset(imported.dataset).map((finding) => (
+                            <p
+                              key={finding.id}
+                              className={finding.severity === "error" ? "error" : "note warn"}
+                              role={finding.severity === "error" ? "alert" : "status"}
+                            >
+                              <strong>{finding.severity === "error" ? "Data problem." : "Check."}</strong> {finding.message} {finding.remedy}
+                            </p>
+                          ))}
+                        </>
                       )}
                     </>
                   ) : (
@@ -228,10 +240,24 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
 
         {saveError && <div className="error" role="alert">The result was computed but could not be saved to the project. Export it now if you need a copy.</div>}
         {lastRun && project && (
-          <p className="hint iw-provenance" role="status">
-            Saved to project “{project.projectName}” · {lastRun.calculatorId} v{lastRun.calculatorVersion} · GeoCalc {lastRun.appVersion} · {new Date(lastRun.createdAt).toLocaleString()}
-            {lastRun.warnings.length > 0 ? " · " + lastRun.warnings.length + " warning(s) recorded" : ""}
-          </p>
+          <div className="hint iw-provenance" role="status">
+            <p>
+              Saved to project “{project.projectName}” · {lastRun.calculatorId} v{lastRun.calculatorVersion} · GeoCalc {lastRun.appVersion} · {new Date(lastRun.createdAt).toLocaleString()}
+              {lastRun.warnings.length > 0 ? " · " + lastRun.warnings.length + " warning(s) recorded" : ""}
+            </p>
+            <p>
+              Method: {lastRun.method}
+              {lastRun.units && Object.keys(lastRun.units).length > 0 ? " · Units: " + Object.entries(lastRun.units).map(([k, v]) => `${k} ${v}`).join(", ") : ""}
+              {lastRun.crs ? " · CRS: " + lastRun.crs : " · No CRS"}
+              {" · Evidence: " + lastRun.evidence}
+            </p>
+            {imported?.saved && (
+              <p>
+                Source data: {imported.saved.fileName ?? imported.saved.name}
+                {imported.saved.sha256 ? " · SHA-256 " + imported.saved.sha256 : ""}
+              </p>
+            )}
+          </div>
         )}
         {out.error && <div className="error" role="alert">{out.error}</div>}
         {!out.error && !out.result && <div className="note">Enter your data and press Compute.</div>}

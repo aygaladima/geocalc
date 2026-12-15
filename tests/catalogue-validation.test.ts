@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CALCULATORS } from "../src/calculators";
-import { validateCatalogue, validateItems, type CatalogueItem } from "../src/catalogue";
+import { catalogueById, validateCatalogue, validateItems, type CatalogueItem } from "../src/catalogue";
 
 const known = new Set(CALCULATORS.map((c) => c.id));
 
@@ -53,5 +53,21 @@ describe("catalogue validation", () => {
   it("reports an empty title", () => {
     const problems = validateItems([calculator({ title: "   " })], known);
     expect(problems.some((p) => p.includes("empty title"))).toBe(true);
+  });
+});
+
+describe("status basis", () => {
+  it("names a test file that exists for every calculator with a raised status", async () => {
+    const { existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const entries = CALCULATORS.map((c) => catalogueById(c.id)!);
+    for (const entry of entries) {
+      if (entry.evidence === "source-identified") continue;
+      const files = Array.from(entry.statusBasis.matchAll(/tests\/[\w./-]+\.test\.tsx?/g)).map((m) => m[0]);
+      expect(files.length, `${entry.id}: ${entry.statusBasis}`).toBeGreaterThan(0);
+      for (const file of files) {
+        expect(existsSync(join(process.cwd(), file)), `${entry.id} names ${file}`).toBe(true);
+      }
+    }
   });
 });

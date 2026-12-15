@@ -11,8 +11,8 @@ Last updated: 2026-12-13.
 | 2 Typed architecture | **Done** | Tool and workflow definitions, cross-kind validation, 6 new tests |
 | 3 Workspace data foundation | **Partly done** | Engine, repositories, workspace UI and legacy migration exist; migration and failure paths tested with fake-indexeddb, but real-browser reload is still unverified |
 | 4 Project integration and provenance | **Partly done** | Runs saved with provenance when a project is open; an imported data set is now stored with the run that used it, and the run points back to it and to the file's SHA-256. CRS overrides and activity history still to do |
-| 5 Portable packages | **Started** | Project backup export/import done: one JSON file, validated before any write, never overwrites (a taken id gets a new one and its children are re-pointed). Format in docs/PROJECT_FORMAT.md. |
-| 6 Scientific verification | Not started | |
+| 5 Portable packages | **Done** | One JSON file for the whole store, one workspace or one project; validated before any write; never overwrites (a taken id gets a new one and its children are re-pointed); carries original observation files with SHA-256 and refuses a checksum mismatch. Format in docs/PROJECT_FORMAT.md. |
+| 6 Scientific verification | **Done** | Every citation fetched or marked not checked; edge-case tests; deterministic data-quality rules with severity and remedy; provenance visible after each run. Gate recorded in the plan. |
 | 7 Workflows, reports, knowledge | Not started | |
 | 8 PWA/offline/accessibility | Not started | |
 | 9 Documentation, QA, handoff | Not started | |
@@ -53,7 +53,7 @@ A file read through the import wizard is now carried with its data set: the reco
 
 ## Test state
 
-`tsc` 0 errors · 1245/1245 tests in 51 files · build 935.11 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1265/1265 tests in 53 files · build 935.11 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 

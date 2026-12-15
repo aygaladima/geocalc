@@ -84,6 +84,57 @@ describe("CalculatorView provenance", () => {
     expect(runs[0].sourceDatasetHashes).toEqual({ [datasets[0].id]: datasets[0].sha256 });
   });
 
+  it("shows a data-quality warning and the provenance of the saved run", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const calc = byId("traverse")!;
+    await act(async () =>
+      root.render(
+        <CalculatorView
+          calc={calc}
+          values={{ ...calc.example }}
+          setValues={() => undefined}
+          ctx={ctx}
+          fav={false}
+          toggleFav={() => undefined}
+          project={{ projectId: "p1", projectName: "Yola Industrial Layout" }}
+          onRunSaved={async () => undefined}
+          onDatasetSaved={async () => undefined}
+        />,
+      ),
+    );
+    const click = async (text: string) => {
+      const button = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === text);
+      expect(button, text).toBeTruthy();
+      await act(async () => button!.click());
+    };
+    await click("Import data…");
+    const input = host.querySelector<HTMLInputElement>('input[aria-label="Data file"]')!;
+    // The same station name twice: the quality rules must say so.
+    const file = new File(["Station,Angle,Distance\nA,90,100\nA,90,100\nB,90,100\n"], "loop.csv", { type: "text/csv" });
+    await act(async () => {
+      Object.defineProperty(input, "files", { value: [file], configurable: true });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    await click("Next");
+    await click("Next");
+    await click("Next");
+    for (const box of host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+      await act(async () => box.click());
+    }
+    await click("Use these 3 rows");
+    expect(host.textContent).toContain("appears more than once");
+    expect(host.textContent).toContain("Give every row a unique name");
+
+    await click("Compute");
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(host.textContent).toContain("Method:");
+    expect(host.textContent).toContain("Evidence:");
+    expect(host.textContent).toContain("Source data: loop.csv");
+  });
+
   it("stores the imported file once, however many times the same data is computed", async () => {
     const host = document.createElement("div");
     document.body.appendChild(host);

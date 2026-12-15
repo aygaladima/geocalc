@@ -51,6 +51,14 @@ No page or equation number is quoted for any other row. The Klobuchar ionosphere
 | not yet assessed | 0 |
 | **Total** | **63** |
 
+## Uncertainty
+
+- **What the expected values are.** Each row states where its expected values come from: an external tool (`pyproj`, `GeographicLib`), a closed formula implemented in the test, an independent Python solver (`scripts/validation/lsq_reference.py`), or a published worked example that was actually fetched. No expected value is taken from GeoCalc's own output.
+- **What a tolerance means.** Every tolerance is the exact number used in the test code and is tied to the display precision of that value. A value printed at 4 decimal places is tested at half a unit in that place unless the row says otherwise.
+- **What "pass (partial)" means.** The calculator's main outputs match, but the row names outputs that are not asserted (often CSV export, working text or plots). It is not a claim that the whole calculator is verified.
+- **What is not checked.** Rows that say "no published source checked" were validated against a formula or an independent tool, not against a published worked example. Sources that could not be fetched are marked **not checked** rather than cited.
+- **What no test can show.** Agreement with pyproj shows that GeoCalc reproduces an EPSG operation as implemented in PROJ; it does not show that the operation suits a particular site. No calculator is marked expert-reviewed, because that requires a named qualified human.
+
 ## Assessed calculators
 
 | Calculator | Discipline | Source | Inputs | Expected (independent) | Actual (GeoCalc) | Tolerance (test code) | Not asserted | Verdict |
