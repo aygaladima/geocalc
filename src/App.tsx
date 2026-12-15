@@ -6,6 +6,7 @@ import { CalculatorView } from "./ui/CalculatorView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
 import { WorkspaceDialog } from "./ui/WorkspaceDialog";
 import { WorkflowDialog } from "./ui/WorkflowDialog";
+import { UpdateNotice } from "./ui/UpdateNotice";
 import { getCurrentProject, setCurrentProject, type CurrentProject } from "./storage/currentProject";
 import { openStorage } from "./storage/engine";
 import { CalculationRunRepository, DatasetRepository } from "./storage/repositories";
@@ -116,6 +117,7 @@ export default function App() {
         <button className="btn ghost small" onClick={() => setDialog("settings")}>Settings</button>
       </header>
 
+      <UpdateNotice />
       <div className="shell">
         <nav className={`rail no-print ${menu ? "open" : ""}`} aria-label="Calculators">
           {results ? (

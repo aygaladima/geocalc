@@ -72,12 +72,12 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [x] Gate: selected workflows complete end to end with tests and reports. `tests/workflow-dialog.test.tsx` starts a workflow, marks every stage done and opens the project report containing a saved run.
 
 ## Phase 8 — PWA, offline, performance and accessibility
-- [ ] Manifest/service-worker review and update notice.
-- [ ] `/geocalc/` base-path verification.
-- [ ] Cache invalidation and data-survival tests.
-- [ ] Offline acceptance tests; document the tested matrix and limits.
-- [ ] Responsive and keyboard review at 360 px; contrast and focus.
-- Gate: offline tests pass; no project data lost on update.
+- [x] Manifest/service-worker review and update notice. The review found that the manifest was never linked from `index.html`; it is now. A new worker taking control shows an update notice with a reload.
+- [x] `/geocalc/` base-path verification. Manifest, shell paths and registration are relative; a build with `--base=/geocalc/` was checked.
+- [x] Cache invalidation and data-survival tests. The worker deletes only its own old caches and never opens IndexedDB or local storage (asserted on the shipped file).
+- [ ] Offline acceptance tests; document the tested matrix and limits. `docs/OFFLINE_AND_PWA.md` records what is tested without a browser and what is not. A real-browser offline load, install and update test has **not** been run and remains outstanding.
+- [x] Responsive and keyboard review at 360 px; contrast and focus. Every control in a calculator has an accessible name (tested); a 360 px layout rule and a visible focus ring are in the stylesheet. Real screen-reader and keyboard-only use remain outstanding.
+- [ ] Gate: offline tests pass; no project data lost on update. **Not passed:** the data-survival and cache rules are tested statically, but the offline acceptance test needs a real browser.
 
 ## Phase 9 — Documentation, QA and handoff
 - [ ] Synchronise README, catalogue, docs and progress.

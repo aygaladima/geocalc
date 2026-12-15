@@ -279,3 +279,15 @@ section h2 { font-size: 15px; margin: 14px 0 4px; }
   body.report-open .report { max-width: none; padding: 0; }
   body.report-open .report-run { break-inside: avoid; }
 }
+
+/* ---------- very narrow screens (360 px) ---------- */
+@media (max-width: 400px) {
+  .topbar { flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; }
+  .brand { font-size: 1.1rem; }
+  .search { order: 9; flex-basis: 100%; max-width: none; margin-left: 0; }
+  .topbar .btn.small { padding: 4px 7px; font-size: 0.9rem; }
+  .shell { padding: 10px 8px 28px; }
+  .card { padding: 10px 10px; }
+  h1.page { font-size: 1.8rem; }
+  .row { flex-wrap: wrap; }
+}

@@ -14,7 +14,7 @@ Last updated: 2026-12-13.
 | 5 Portable packages | **Done** | One JSON file for the whole store, one workspace or one project; validated before any write; never overwrites (a taken id gets a new one and its children are re-pointed); carries original observation files with SHA-256 and refuses a checksum mismatch. Format in docs/PROJECT_FORMAT.md. |
 | 6 Scientific verification | **Done** | Every citation fetched or marked not checked; edge-case tests; deterministic data-quality rules with severity and remedy; provenance visible after each run. Gate recorded in the plan. |
 | 7 Workflows, reports, knowledge | **Done** | Five workflows with persisted progress and safe resume; knowledge page on every calculator; CSV and JSON result exports; the project report is reachable from a completed workflow. |
-| 8 PWA/offline/accessibility | Not started | |
+| 8 PWA/offline/accessibility | **Partly done** | Manifest linked, update notice, relative base path checked, cache rules tested, accessible names and 360 px layout tested. Real-browser offline, install and update checks are outstanding, so the gate is not passed. |
 | 9 Documentation, QA, handoff | Not started | |
 | Validation matrix | **Done** | All 63 calculators assessed: 1 pass, 62 pass (partial), 0 fail, 0 not verifiable; see docs/VALIDATION_MATRIX.md |
 | Saved projects in a real browser | **Not done — manual checklist** | No browser in this environment; see docs/PROJECT_BROWSER_TEST.md |
@@ -53,7 +53,7 @@ A file read through the import wizard is now carried with its data set: the reco
 
 ## Test state
 
-`tsc` 0 errors · 1284/1284 tests in 57 files · build 935.11 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1296/1296 tests in 60 files · build 935.11 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 
