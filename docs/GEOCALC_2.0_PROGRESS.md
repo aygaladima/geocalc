@@ -27,8 +27,17 @@ Last updated: 2026-12-13.
 - **Validation, steps 1–4 of the 2026-12-13 request (uncommitted at the time of writing):**
   - `scripts/validation/crs_reference.py` now loads every CRS and operation by EPSG code (`CRS.from_epsg`, `TransformerGroup` with a description match) and retypes no parameters. Tool versions: pyproj 3.7.2, PROJ 9.5.1, EPSG dataset v11.022. pyproj 3.8.0 could not be installed (it needs Python ≥ 3.12; this environment has 3.11.2), so the re-check of EPSG:1168 and EPSG:1754 was done with 3.7.2 and that is what the notes say.
   - EPSG:1168 and EPSG:1754 re-checked against the registry: parameters, accuracy (15 m and 5 m) and areas of use match; EPSG:1754 is now VERIFIED and is refused outside “Nigeria - onshore south”, with a test for the refusal.
-  - Published worked examples added for traverse (WSDOT), levelling (Open Access Surveying Library, Chapter E) and least squares (Diaz). Sources that could not be accessed as pages are named in the matrix and are not used.
+  - Published worked examples added for traverse (WSDOT agency webinar deck, fetched 2026-12-09) and levelling (Open Access Surveying Library, Chapter E, page 3, fetched 2026-12-09). The Diaz slide deck was never fetched and is no longer cited: the least-squares values are computed independently by `scripts/validation/lsq_reference.py`. The Geoscience Australia Vincenty page and the Titterton & Weston textbook could not be accessed, so those claims are marked not checked.
   - Untested modes and outputs closed in the five requested disciplines: UTM reverse and southern hemisphere, convergence and point scale, Vincenty on all seven ellipsoids, every ellipsoid's parameters and meridian arc, Molodensky, the Minna belts and zones, the UNVERIFIED override, the height-of-collimation reduction (the old test passed an invalid option value and silently exercised rise and fall), the traverse direction convention, the adjustment-table selection and the check pass/fail flags.
+
+## Phase 5 differences from the prompt
+
+- **One JSON file, not a ZIP.** The architecture note described a ZIP container with a `manifest.json`, a `project.json` and folders. Decision D-010 records why the package is one JSON file instead: the browser can write and read it with no compression library, and one file is easier to keep and inspect. The format and version are at the top level of the JSON.
+- **Original observation files travel inside the JSON.** A file read through the import wizard is stored with its data set as base64 `sourceBytes`, with its SHA-256, not as separate entries in a folder. Data pasted into the wizard has no file to carry, so only its cells and the hash of the pasted text are kept.
+- **Conflicts keep both records.** "New project" and "replace with backup" are not offered. A record whose id is taken is copied under a new id and its children are re-pointed; a repeated import of the same file is recognised by content and writes nothing (D-010).
+- **Limits are 100 MB and 5,000 entries** for the one file (D-009), not a per-entry limit.
+- **Three export sizes** are offered: the whole store, one workspace (added 2026-12-09) and one project.
+- **A printed report of a project's runs** is part of Phase 5, and was built here rather than left to a later phase.
 
 ## Phase 6 started
 
@@ -44,7 +53,7 @@ A file read through the import wizard is now carried with its data set: the reco
 
 ## Test state
 
-`tsc` 0 errors · 1243/1243 tests in 51 files · build 935.11 kB · offline bundle 885 kB self-contained.
+`tsc` 0 errors · 1245/1245 tests in 51 files · build 935.11 kB · offline bundle 885 kB self-contained.
 
 ## Resume point
 

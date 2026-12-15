@@ -206,38 +206,38 @@ describe("levelling: Open Access Surveying Library, level network adjustment", (
   });
 });
 
-describe("least squares: published levelling network", () => {
-  // Advanced Least Squares Adjustment Techniques for Geodesy and Surveying
-  // (Diaz), slides 9–22: HA = 124.180 m; observations dh1 = +6.14 (A→B),
-  // dh2 = +8.34 (B→C), dh3 = −14.48 (C→A), dh4 = −8.35 (C→B),
-  // dh5 = −6.16 (B→A). Published solution B = 130.326 m, C = 138.667 m and
-  // redundancy factors 0.625, 0.625, 0.500, 0.625, 0.625.
+describe("least squares: levelling network with independent expected values", () => {
+  // No published source is claimed for this network. The expected values are
+  // computed independently by scripts/validation/lsq_reference.py (case 2),
+  // which solves the normal equations in pure Python and does not import
+  // GeoCalc. Fixed A = 124.180 m; observations dh = +6.14 (A→B), +8.34 (B→C),
+  // −14.48 (C→A), −8.35 (C→B), −6.16 (B→A), each over 1000 m.
   const r = compute("lsq-levelling", {
     fixed: "A, 124.180",
     sig: "1",
     obs: "A, B, 6.14, 1000\nB, C, 8.34, 1000\nC, A, -14.48, 1000\nC, B, -8.35, 1000\nB, A, -6.16, 1000",
   });
 
-  it("adjusts to the published heights", () => {
+  it("adjusts to the independently computed heights", () => {
     const t = table(r, "Adjusted heights");
-    expect(Math.abs(num(t.rows[0][1]) - 130.326)).toBeLessThan(0.0005);
-    expect(Math.abs(num(t.rows[1][1]) - 138.667)).toBeLessThan(0.0005);
+    // The independent solution is B = 130.32625 m and C = 138.66750 m. B lies
+    // exactly on the 4-dp rounding boundary, so the printed value may differ
+    // by one unit in the last printed place; that is the tolerance used here.
+    expect(Math.abs(num(t.rows[0][1]) - 130.32625)).toBeLessThanOrEqual(1e-4);
+    expect(Math.abs(num(t.rows[1][1]) - 138.6675)).toBeLessThan(5e-5);
   });
 
-  it("reports the published redundancy factors", () => {
+  it("reports the independently computed redundancy factors", () => {
     const t = table(r, "Residuals");
     const expected = [0.625, 0.625, 0.5, 0.625, 0.625];
-    t.rows.forEach((row, i) => expect(Math.abs(num(row[5]) - expected[i])).toBeLessThan(0.0005));
+    t.rows.forEach((row, i) => expect(Math.abs(num(row[5]) - expected[i])).toBeLessThan(5e-4));
   });
 
-  it("reports residuals consistent with the published corrections", () => {
-    // The source prints v = +0.006, +0.001, −0.007, +0.009, +0.014 m.
+  it("reports the independently computed residuals", () => {
+    // scripts/validation/lsq_reference.py, case 2: +6.25, +1.25, −7.50,
+    // +8.75, +13.75 mm.
     const t = table(r, "Residuals");
-    const expected = [6, 1, -7, 9, 14]; // mm, to the source's 0.001 m
-    t.rows.forEach((row, i) => {
-      // Half a unit in the source's last printed place (0.001 m = 1 mm).
-      expect(Math.abs(Math.abs(num(row[3])) - Math.abs(expected[i]))).toBeLessThanOrEqual(0.5);
-      expect(Math.sign(num(row[3]))).toBe(Math.sign(expected[i]));
-    });
+    const expected = [6.25, 1.25, -7.5, 8.75, 13.75];
+    t.rows.forEach((row, i) => expect(Math.abs(num(row[3]) - expected[i])).toBeLessThan(0.005));
   });
 });

@@ -165,6 +165,35 @@ describe("workspace dialog", () => {
     }
   });
 
+  it("offers one workspace for export on its own", async () => {
+    const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
+    await waitFor(host, "My Workspace");
+    await type(host, "New workspace name", "Kano Office");
+    await click(host, "Add workspace");
+    await waitFor(host, "Kano Office");
+
+    const createObjectURL = (globalThis.URL as unknown as { createObjectURL?: (b: Blob) => string }).createObjectURL;
+    const revokeObjectURL = (globalThis.URL as unknown as { revokeObjectURL?: (u: string) => void }).revokeObjectURL;
+    let downloaded = "";
+    (globalThis.URL as unknown as { createObjectURL: (b: Blob) => string }).createObjectURL = () => "blob:geocalc-test";
+    (globalThis.URL as unknown as { revokeObjectURL: (u: string) => void }).revokeObjectURL = () => undefined;
+    const anchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      downloaded = this.download;
+    };
+    try {
+      const row = Array.from(host.querySelectorAll<HTMLLIElement>(".ws-item")).find((li) => li.textContent?.includes("Kano Office"))!;
+      const button = Array.from(row.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === "Export")!;
+      await act(async () => button.click());
+      await waitFor(host, "Exported 1 records of this workspace");
+      expect(downloaded).toBe("geocalc-workspace-Kano_Office.json");
+    } finally {
+      HTMLAnchorElement.prototype.click = anchorClick;
+      if (createObjectURL) (globalThis.URL as unknown as { createObjectURL: (b: Blob) => string }).createObjectURL = createObjectURL;
+      if (revokeObjectURL) (globalThis.URL as unknown as { revokeObjectURL: (u: string) => void }).revokeObjectURL = revokeObjectURL;
+    }
+  });
+
   it("opens a printable report of a project's runs", async () => {
     const { host } = await render(<WorkspaceDialog onClose={() => undefined} engineFactory={async () => createMemoryEngine()} />);
     await waitFor(host, "My Workspace");

@@ -62,63 +62,84 @@ def chi2_quantile2(p):
 
 print("Python", __import__("sys").version.split()[0])
 print()
+def solve_level(fixed, unknowns, obs, sig_per_sqrt_km, approx):
+    """Weighted least-squares adjustment of height differences.
+
+    fixed: name -> height; unknowns: names in order; obs: (from, to, dh, distance m);
+    sig_per_sqrt_km: a-priori sigma of a 1 km line in mm; approx: name -> approx height.
+    """
+    rows = []
+    for frm, to, dh, dist in obs:
+        a = [0.0] * len(unknowns)
+        if to in unknowns:
+            a[unknowns.index(to)] += 1.0
+        if frm in unknowns:
+            a[unknowns.index(frm)] -= 1.0
+        h_to = approx.get(to, fixed.get(to))
+        h_frm = approx.get(frm, fixed.get(frm))
+        l = dh - (h_to - h_frm)
+        p = 1.0 / (sig_per_sqrt_km ** 2 * (dist / 1000.0))
+        rows.append((a, l, p, dist))
+
+    n = len(unknowns)
+    atpa = [[sum(r[2] * r[0][i] * r[0][j] for r in rows) for j in range(n)] for i in range(n)]
+    atpl = [sum(r[2] * r[0][i] * r[1] for r in rows) for i in range(n)]
+    qxx = inverse(atpa)
+    x = mat_vec(qxx, atpl)
+    v = [sum(r[0][i] * x[i] for i in range(n)) - r[1] for r in rows]
+    m = len(rows)
+    dof = m - n
+    vtpv = sum(r[2] * (vi * 1000.0) ** 2 for r, vi in zip(rows, v))  # v in mm, p in 1/mm^2
+    s02 = vtpv / dof
+    s0 = math.sqrt(s02)
+
+    print("adjusted heights")
+    for name, val in zip(unknowns, x):
+        print("  %s %.4f" % (name, approx[name] + val))
+    print("sigma heights (mm)")
+    for i, name in enumerate(unknowns):
+        print("  %s %.2f" % (name, s0 * math.sqrt(qxx[i][i])))
+    print("s0^2 %.3f  s0 %.3f" % (s02, s0))
+    print("implied sigma per sqrt(km) %.2f mm" % (s0 * sig_per_sqrt_km))
+    print("vtpv %.3f  chi-square 95%% two-sided %.3f to %.3f" % (vtpv, chi2_quantile2(0.025), chi2_quantile2(0.975)))
+    print("residuals")
+    for (frm, to, dh, dist), r, vi in zip(obs, rows, v):
+        ri = 1.0 - r[2] * sum(r[0][i] * qxx[i][j] * r[0][j] for i in range(n) for j in range(n))
+        sig_i = sig_per_sqrt_km * math.sqrt(dist / 1000.0)
+        w = abs(vi * 1000.0) / (sig_i * math.sqrt(ri))
+        print("  %s-%s residual %.2f mm  r %.3f  w %.2f" % (frm, to, vi * 1000.0, ri, w))
+
+
 print("LEV ELLING NETWORK (fixed BM1 = 100.000, sigma = 10 mm per sqrt(km))")
-fixed = {"BM1": 100.000}
-unknowns = ["A", "B", "C"]
-# from, to, observed dh (m), distance (m)
-obs = [
-    ("BM1", "A", 1.254, 800.0),
-    ("A", "B", -0.482, 650.0),
-    ("B", "C", 2.103, 900.0),
-    ("C", "BM1", -2.862, 1100.0),
-    ("A", "C", 1.628, 1200.0),
-]
-sig_per_sqrt_km = 10.0  # mm
+solve_level(
+    {"BM1": 100.000},
+    ["A", "B", "C"],
+    [
+        ("BM1", "A", 1.254, 800.0),
+        ("A", "B", -0.482, 650.0),
+        ("B", "C", 2.103, 900.0),
+        ("C", "BM1", -2.862, 1100.0),
+        ("A", "C", 1.628, 1200.0),
+    ],
+    10.0,
+    {"A": 101.254, "B": 100.772, "C": 102.875},
+)
 
-# Approximate heights from the first observations that reach each point.
-approx = {"A": fixed["BM1"] + obs[0][2], "B": fixed["BM1"] + obs[0][2] + obs[1][2], "C": fixed["BM1"] + obs[0][2] + obs[1][2] + obs[2][2]}
-print("approx", {k: round(v, 4) for k, v in approx.items()})
-
-rows = []
-for frm, to, dh, dist in obs:
-    a = [0.0] * len(unknowns)
-    if to in unknowns:
-        a[unknowns.index(to)] += 1.0
-    if frm in unknowns:
-        a[unknowns.index(frm)] -= 1.0
-    h_to = approx.get(to, fixed.get(to))
-    h_frm = approx.get(frm, fixed.get(frm))
-    l = dh - (h_to - h_frm)
-    p = 1.0 / (sig_per_sqrt_km ** 2 * (dist / 1000.0))
-    rows.append((a, l, p, dist))
-
-n = len(unknowns)
-atpa = [[sum(r[2] * r[0][i] * r[0][j] for r in rows) for j in range(n)] for i in range(n)]
-atpl = [sum(r[2] * r[0][i] * r[1] for r in rows) for i in range(n)]
-qxx = inverse(atpa)
-x = mat_vec(qxx, atpl)
-v = [sum(r[0][i] * x[i] for i in range(n)) - r[1] for r in rows]
-m = len(rows)
-dof = m - n
-vtpv = sum(r[2] * (vi * 1000.0) ** 2 for r, vi in zip(rows, v))  # v in mm, p in 1/mm^2
-s02 = vtpv / dof
-s0 = math.sqrt(s02)
-
-print("adjusted heights")
-for name, val in zip(unknowns, x):
-    print("  %s %.4f" % (name, approx[name] + val))
-print("sigma heights (mm)")
-for i, name in enumerate(unknowns):
-    print("  %s %.2f" % (name, s0 * math.sqrt(qxx[i][i])))
-print("s0^2 %.3f  s0 %.3f" % (s02, s0))
-print("implied sigma per sqrt(km) %.2f mm" % (s0 * sig_per_sqrt_km))
-print("vtpv %.3f  chi-square 95%% two-sided %.3f to %.3f" % (vtpv, chi2_quantile2(0.025), chi2_quantile2(0.975)))
-print("residuals")
-for (frm, to, dh, dist), r, vi in zip(obs, rows, v):
-    ri = 1.0 - r[2] * sum(r[0][i] * qxx[i][j] * r[0][j] for i in range(n) for j in range(n))
-    sig_i = sig_per_sqrt_km * math.sqrt(dist / 1000.0)
-    w = abs(vi * 1000.0) / (sig_i * math.sqrt(ri))
-    print("  %s-%s residual %.2f mm  r %.3f  w %.2f" % (frm, to, vi * 1000.0, ri, w))
+print()
+print("LEV ELLING NETWORK 2 (fixed A = 124.180, sigma = 1 mm per sqrt(km))")
+solve_level(
+    {"A": 124.180},
+    ["B", "C"],
+    [
+        ("A", "B", 6.14, 1000.0),
+        ("B", "C", 8.34, 1000.0),
+        ("C", "A", -14.48, 1000.0),
+        ("C", "B", -8.35, 1000.0),
+        ("B", "A", -6.16, 1000.0),
+    ],
+    1.0,
+    {"B": 130.320, "C": 138.660},
+)
 
 # ---------------------------------------------------------------- 2D network
 

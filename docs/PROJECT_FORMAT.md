@@ -10,7 +10,9 @@ Nothing is uploaded. The file is produced by the browser's own download and read
 
 **Export** next to a project's name in the same dialog writes just that project: its workspace, its work packages, its data sets and its calculation runs. The workspace travels with it so the file can be imported on its own.
 
-The files are named `geocalc-backup-YYYY-MM-DD.json` (everything) and `geocalc-project-<name>.json` (one project).
+**Export** next to a workspace's name writes that workspace and everything in it: all of its projects, their work packages, data sets and calculation runs.
+
+The files are named `geocalc-backup-YYYY-MM-DD.json` (everything), `geocalc-workspace-<name>.json` (one workspace) and `geocalc-project-<name>.json` (one project).
 
 ## What is in the file
 

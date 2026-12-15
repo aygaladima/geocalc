@@ -12,7 +12,7 @@ import {
 } from "../storage/repositories";
 import { createMemoryEngine, openStorage, type StorageEngine } from "../storage/engine";
 import { requestPersistence, estimateUsage } from "../storage/persistence";
-import { buildPackage, buildProjectPackage, importPackage, parsePackageText, serialisePackage } from "../storage/package";
+import { buildPackage, buildProjectPackage, buildWorkspacePackage, importPackage, parsePackageText, serialisePackage } from "../storage/package";
 import { download } from "./storage";
 import { APP_VERSION } from "../appVersion";
 import { ProjectReportDialog, type ProjectReportData } from "./ProjectReport";
@@ -166,6 +166,21 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
       setBackupMessage(`Exported ${total} records of this project to geocalc-project-${name}.json.`);
     });
 
+  const exportWorkspace = (id: string) =>
+    guard("workspace", async (eng) => {
+      const pkg = await buildWorkspacePackage(eng, id, APP_VERSION);
+      if (!pkg) {
+        setBackupMessage("That workspace is no longer in this browser, so there is nothing to export.");
+        return;
+      }
+      const name = ((pkg.workspaces[0] as { name?: string } | undefined)?.name ?? "workspace")
+        .replace(/[^\w-]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "workspace";
+      download(`geocalc-workspace-${name}.json`, serialisePackage(pkg), "application/json");
+      const total = pkg.workspaces.length + pkg.projects.length + pkg.workPackages.length + pkg.datasets.length + pkg.calculationRuns.length;
+      setBackupMessage(`Exported ${total} records of this workspace to geocalc-workspace-${name}.json.`);
+    });
+
   const importBackup = async (file: File | undefined) => {
     if (!file || !engine) return;
     setError("");
@@ -245,6 +260,7 @@ export function WorkspaceDialog({ onClose, onOpenProject, engineFactory = openSt
                   {!w.archived && workspaces.length > 1 && (
                     <button className="btn ghost small" onClick={() => archiveWorkspace(w.id)}>Archive</button>
                   )}
+                  <button className="btn ghost small" onClick={() => exportWorkspace(w.id)}>Export</button>
                 </li>
               ))}
             </ul>

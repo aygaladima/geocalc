@@ -333,6 +333,42 @@ export async function buildProjectPackage(engine: StorageEngine, projectId: stri
   };
 }
 
+/**
+ * A package holding one workspace and everything in it: its projects, their
+ * work packages, and the data sets and runs that belong to those projects or
+ * work packages. Records of other workspaces are left out.
+ */
+export async function buildWorkspacePackage(engine: StorageEngine, workspaceId: string, appVersion: string): Promise<GeoCalcPackage | undefined> {
+  const workspace = await engine.get<{ id: string }>("workspaces", workspaceId);
+  if (!workspace) return undefined;
+  const [workspaces, projects, workPackages, datasets, calculationRuns] = await Promise.all([
+    engine.getAll<AnyRecord>("workspaces"),
+    engine.getAll<AnyRecord>("projects"),
+    engine.getAll<AnyRecord>("workPackages"),
+    engine.getAll<AnyRecord>("datasets"),
+    engine.getAll<AnyRecord>("calculationRuns"),
+  ]);
+  const projectIds = new Set(projects.filter((p) => (p as { workspaceId: string }).workspaceId === workspaceId).map((p) => p.id));
+  const packageIds = new Set(workPackages.filter((w) => projectIds.has((w as { projectId: string }).projectId)).map((w) => w.id));
+  return {
+    format: PACKAGE_FORMAT,
+    version: PACKAGE_VERSION,
+    exportedAt: new Date().toISOString(),
+    appVersion,
+    workspaces: workspaces.filter((w) => w.id === workspaceId),
+    projects: projects.filter((p) => projectIds.has(p.id)),
+    workPackages: workPackages.filter((w) => packageIds.has(w.id)),
+    datasets: datasets.filter((d) => {
+      const r = d as { projectId: string; workPackageId?: string };
+      return projectIds.has(r.projectId) || (r.workPackageId !== undefined && packageIds.has(r.workPackageId));
+    }),
+    calculationRuns: calculationRuns.filter((r) => {
+      const run = r as { projectId: string; workPackageId?: string };
+      return projectIds.has(run.projectId) || (run.workPackageId !== undefined && packageIds.has(run.workPackageId));
+    }),
+  };
+}
+
 export function serialisePackage(pkg: GeoCalcPackage): string {
   return JSON.stringify(pkg, null, 2);
 }

@@ -10,6 +10,7 @@ import {
   PACKAGE_VERSION,
   buildPackage,
   buildProjectPackage,
+  buildWorkspacePackage,
   importPackage,
   parsePackage,
   parsePackageText,
@@ -243,6 +244,32 @@ describe("package export and import", () => {
 
     // A project that is not there gives no package.
     expect(await buildProjectPackage(engine, "missing", "2.0.0")).toBeUndefined();
+  });
+
+  it("exports one workspace with all of its projects, work packages, data sets and runs", async () => {
+    const engine = createMemoryEngine();
+    const { ws, pr } = await seed(engine);
+    // A second workspace whose records must not travel with the first.
+    await engine.put("workspaces", { ...ws, id: "ws2", name: "Kano Office", createdAt: "2026-12-13T08:30:00.000Z", updatedAt: "2026-12-13T08:30:00.000Z" });
+    await engine.put("projects", { ...pr, id: "pr2", workspaceId: "ws2", name: "Other job", createdAt: "2026-12-13T08:30:00.000Z", updatedAt: "2026-12-13T08:30:00.000Z" });
+    await engine.put("datasets", { schemaVersion: SCHEMA_VERSION, kind: "dataset", id: "ds2", projectId: "pr2", name: "other.csv", rows: [], createdAt: "2026-12-13T08:30:00.000Z", updatedAt: "2026-12-13T08:30:00.000Z" });
+
+    const pkg = await buildWorkspacePackage(engine, "ws1", "2.0.0");
+    expect(pkg).toBeTruthy();
+    expect(pkg!.workspaces.map((w) => w.id)).toEqual(["ws1"]);
+    expect(pkg!.projects.map((p) => p.id)).toEqual(["pr1"]);
+    expect(pkg!.workPackages.map((w) => w.id)).toEqual(["wp1"]);
+    expect(pkg!.datasets.map((d) => d.id)).toEqual(["ds1"]);
+    expect(pkg!.calculationRuns.map((r) => r.id)).toEqual(["run1"]);
+
+    // It imports on its own into an empty store.
+    const target = createMemoryEngine();
+    const report = await importPackage(target, pkg!);
+    expect(report.ok).toBe(true);
+    expect(await counts(target)).toEqual({ workspaces: 1, projects: 1, workPackages: 1, datasets: 1, calculationRuns: 1 });
+
+    // A workspace that is not there gives no package.
+    expect(await buildWorkspacePackage(engine, "missing", "2.0.0")).toBeUndefined();
   });
 
   it("exports every store and never the internal meta records", async () => {
