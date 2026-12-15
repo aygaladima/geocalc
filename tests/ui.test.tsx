@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import App from "../src/App";
 import { CALCULATORS } from "../src/calculators";
+import { catalogueById } from "../src/catalogue";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,7 +20,9 @@ describe("app shell", () => {
     const buttons = () => Array.from(host.querySelectorAll<HTMLButtonElement>("nav button.item"));
     expect(buttons().length).toBe(CALCULATORS.length);
     for (const c of CALCULATORS) {
-      const b = buttons().find((x) => x.textContent === c.title)!;
+      // The menu shows the short name; the page keeps the full one.
+      const menuName = catalogueById(c.id)?.menuTitle ?? c.title;
+      const b = buttons().find((x) => x.textContent === menuName)!;
       expect(b, c.title).toBeTruthy();
       await act(async () => b.click());
       expect(host.querySelector("h1.page")?.textContent).toBe(c.title);

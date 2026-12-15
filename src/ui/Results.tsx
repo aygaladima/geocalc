@@ -43,7 +43,7 @@ export function Results({ blocks }: { blocks: Block[] }) {
                 {b.items.map((c, j) => (
                   <div className="check-line" key={j}>
                     <span className={c.pass ? "pass" : "fail"}>{c.pass ? "Passes" : "Fails"}</span>
-                    <span>{c.label}{c.detail ? <span style={{ color: "var(--muted)", fontFamily: "var(--mono)", fontSize: "0.85rem" }}> — {c.detail}</span> : null}</span>
+                    <span>{c.label}{c.detail ? <span className="check-detail" style={{ color: "var(--muted)" }}> — {c.detail}</span> : null}</span>
                   </div>
                 ))}
               </section>

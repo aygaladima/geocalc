@@ -287,8 +287,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         <h3>Inputs used</h3>
         {calc.fields.filter((f) => f.type !== "checkbox" && (!f.showIf || f.showIf(values))).map((f) => (
           <div key={f.key} style={{ marginBottom: 6 }}>
-            <div style={{ fontWeight: 700 }}>{f.label}</div>
-            <pre style={{ margin: 0, fontFamily: "var(--mono)", fontSize: "0.8rem", whiteSpace: "pre-wrap" }}>{f.type === "select" ? f.options?.find((o) => o.value === values[f.key])?.label : String(values[f.key] ?? "")}</pre>
+            <div style={{ fontWeight: "var(--w-medium)", fontSize: "var(--fs-small)", lineHeight: "var(--lh-small)" }}>{f.label}</div>
+            <pre className="raw-value" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{f.type === "select" ? f.options?.find((o) => o.value === values[f.key])?.label : String(values[f.key] ?? "")}</pre>
           </div>
         ))}
         <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>

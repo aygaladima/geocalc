@@ -53,7 +53,7 @@ A file read through the import wizard is now carried with its data set: the reco
 
 ## Test state
 
-`tsc` 0 errors · 1301/1301 tests in 61 files · build 928.69 kB (gzip 368.81 kB) · offline copy 928.64 kB, self-contained.
+`tsc` 0 errors · 1310/1310 tests in 62 files · build 1098.56 kB (gzip 493.04 kB) · offline copy 1098.50 kB, self-contained. The build grew by about 170 kB when Barlow 400, 500 and 600 were added and inlined for offline use.
 
 ## Resume point
 

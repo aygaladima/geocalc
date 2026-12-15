@@ -46,7 +46,10 @@ export interface CatalogueEntry {
   kind: "calculator";
   domain: DomainId;
   discipline: string;
+  /** Full name, used on the page, in the browser tab and in search results. */
   title: string;
+  /** Shorter name for the menu only. */
+  menuTitle: string;
   description: string;
   keywords: string[];
   implementation: ImplementationStatus;
@@ -126,6 +129,77 @@ const STATUS: Record<string, { implementation: ImplementationStatus; evidence: E
   },
 };
 
+/**
+ * Shorter names for the menu. The full title stays on the page, in the browser
+ * tab and in search results; only the menu uses these, so a 272px rail can show
+ * a whole name without truncation.
+ */
+const SHORT_TITLES: Record<string, string> = {
+  "cogo-join-polar": "Join and polar",
+  "cogo-intersection": "Intersections",
+  "cogo-offset": "Offset from a line",
+  traverse: "Traverse",
+  "level-book": "Level book",
+  "curvature-refraction": "Curvature and refraction",
+  "area-coordinates": "Area by coordinates",
+  "area-offsets": "Area from offsets",
+  "volumes-sections": "Volumes from sections",
+  "curve-simple": "Circular curve",
+  "curve-vertical": "Vertical curve",
+  "triangle-solver": "Triangle solver",
+  "tape-corrections": "Tape corrections",
+  tacheometry: "Stadia tacheometry",
+  "lsq-levelling": "Levelling network",
+  "lsq-network2d": "2D network",
+  "transform-2d": "2D transformation",
+  "weighted-mean": "Weighted mean",
+  "crs-convert": "Coordinates and datum",
+  "utm-wgs84": "UTM converter",
+  "geodesic-vincenty": "Vincenty direct and inverse",
+  "ellipsoid-params": "Ellipsoid parameters",
+  angles: "Angles and bearings",
+  units: "Units",
+  "map-scale": "Map scale",
+  "uav-flight-plan": "UAV flight plan",
+  "photo-scale-relief": "Photo scale and relief",
+  "band-indices": "Spectral indices",
+  "dn-reflectance": "DN to reflectance",
+  "class-accuracy": "Classification accuracy",
+  "world-file": "World file",
+  "georef-fit": "Georeferencing",
+  "lidar-density": "LiDAR density",
+  "map-accuracy": "Map accuracy",
+  collinearity: "Collinearity",
+  "sounding-reduction": "Sounding reduction",
+  "tide-datum": "Tide and datum",
+  "sound-velocity": "Sound velocity",
+  "iho-s44": "IHO S-44",
+  "cross-line": "Cross-line check",
+  "sounding-position": "Transducer position",
+  "hydro-planning": "Line planning",
+  "dredging-volume": "Dredging volume",
+  "hydro-fix": "Position fixing",
+  "deed-closure": "Deed closure",
+  "beacon-subdivision": "Plot subdivision",
+  "tolerance-check": "Tolerance check",
+  weisbach: "Weisbach triangle",
+  "dip-strike": "Dip and strike",
+  "river-discharge": "River discharge",
+  "gnss-atmosphere": "Atmospheric delay",
+  "astro-azimuth": "Astronomical azimuth",
+  deformation: "Deformation monitoring",
+  "plumb-check": "Plumb check",
+  "astro-latitude": "Astronomical latitude",
+  "gnss-baseline": "Baseline vectors",
+  "gnss-loop-closure": "Loop closure",
+  "gnss-time": "GNSS time",
+  "gnss-dop": "DOP and sky plot",
+  "nmea-decoder": "NMEA decoder",
+  "gnss-accuracy": "Expected accuracy",
+  "gnss-calibration": "Site calibration",
+  "gnss-network": "GNSS network",
+};
+
 /** Extra search terms that are not in the calculator title or hint. */
 const SYNONYMS: Record<string, string[]> = {
   "level-book": ["RL", "reduced level", "rise and fall", "height of collimation", "booking", "level sheet"],
@@ -160,6 +234,7 @@ function entryFor(calc: (typeof CALCULATORS)[number]): CatalogueEntry {
     domain: GROUP_DOMAIN[group] ?? "A",
     discipline: GROUP_DISCIPLINE[group] ?? group,
     title: calc.title,
+    menuTitle: SHORT_TITLES[calc.id] ?? calc.title,
     description: calc.hint,
     keywords: Array.from(new Set([calc.title, group, ...splitKeywords(calc.keywords), ...(SYNONYMS[calc.id] ?? [])])),
     implementation: status?.implementation ?? "beta",

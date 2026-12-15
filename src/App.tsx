@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CALCULATORS, byId } from "./calculators";
-import { domainGroups, searchCatalogue } from "./catalogue";
+import { catalogueById, domainGroups, searchCatalogue } from "./catalogue";
 import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
@@ -71,7 +71,15 @@ export default function App() {
   const setValues = useCallback((v: Values) => setAll((a) => ({ ...a, [calc.id]: v })), [calc.id, setAll]);
 
   const results = query.trim() ? searchCatalogue(query) : null;
+  /** A menu entry: the short name, so the rail stays readable. */
   const item = (id: string) => {
+    const c = byId(id);
+    return c ? (
+      <button key={id} className="item" aria-current={id === calc.id ? "page" : undefined} onClick={() => go(id)}>{catalogueById(id)?.menuTitle ?? c.title}</button>
+    ) : null;
+  };
+  /** A search result: the full name, because the menu name may be too terse to recognise. */
+  const itemFull = (id: string) => {
     const c = byId(id);
     return c ? (
       <button key={id} className="item" aria-current={id === calc.id ? "page" : undefined} onClick={() => go(id)}>{c.title}</button>
@@ -123,7 +131,7 @@ export default function App() {
           {results ? (
             <>
               <h3>{results.length} found</h3>
-              {results.map((c) => item(c.id))}
+              {results.map((c) => itemFull(c.id))}
               {results.length === 0 && <p style={{ margin: "8px 14px", color: "var(--muted)" }}>Nothing matches. Try “traverse”, “level”, “area” or “UTM”.</p>}
             </>
           ) : (
@@ -133,7 +141,6 @@ export default function App() {
               {domainGroups().map((g) => (
                 <details key={g.domain.id} className="domain" open={g.domain.id === "A"}>
                   <summary>{g.domain.name}</summary>
-                  <p className="domain-note">{g.domain.description}</p>
                   {g.disciplines.map((d) => (
                     <details key={d.discipline} className="discipline">
                       <summary>{d.discipline}</summary>
