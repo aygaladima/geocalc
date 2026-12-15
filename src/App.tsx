@@ -5,6 +5,7 @@ import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
 import { WorkspaceDialog } from "./ui/WorkspaceDialog";
+import { WorkflowDialog } from "./ui/WorkflowDialog";
 import { getCurrentProject, setCurrentProject, type CurrentProject } from "./storage/currentProject";
 import { openStorage } from "./storage/engine";
 import { CalculationRunRepository, DatasetRepository } from "./storage/repositories";
@@ -29,7 +30,7 @@ export default function App() {
   const [currentId, setCurrentId] = useState(() => (byId(idFromHash()) ? idFromHash() : byId(last) ? last : CALCULATORS[0].id));
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
-  const [dialog, setDialog] = useState<null | "settings" | "projects" | "workspace">(null);
+  const [dialog, setDialog] = useState<null | "settings" | "projects" | "workspace" | "workflows">(null);
   const [project, setProject] = useState<CurrentProject | null>(() => getCurrentProject());
   const [rev, setRev] = useState(0);
 
@@ -105,6 +106,7 @@ export default function App() {
           <input type="search" aria-label="Search calculators and tools" placeholder="Search: bowditch, curve, UTM, RL…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <button className="btn ghost small" onClick={() => setDialog("workspace")}>Workspaces</button>
+        <button className="btn ghost small" onClick={() => setDialog("workflows")}>Workflows</button>
         {project && (
           <button className="btn ghost small" onClick={() => setDialog("workspace")} title="Change the open project">
             Project: {project.projectName}
@@ -171,6 +173,9 @@ export default function App() {
       </footer>
 
       {dialog === "workspace" && <WorkspaceDialog onClose={() => setDialog(null)} onOpenProject={openProject} />}
+      {dialog === "workflows" && (
+        <WorkflowDialog project={project} onClose={() => setDialog(null)} onOpenCalculator={(id) => { setDialog(null); go(id); }} />
+      )}
       {dialog === "settings" && <SettingsDialog settings={settings} set={setSettings} onClose={() => setDialog(null)} />}
       {dialog === "projects" && <ProjectsDialog projects={projects} setProjects={setProjects} onSave={saveProject} onLoad={loadProject} onClose={() => setDialog(null)} />}
     </>

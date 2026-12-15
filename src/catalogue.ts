@@ -5,6 +5,7 @@
 // src/calculators stay untouched. A test enforces that the catalogue and the
 // registry agree exactly (no missing entry, no duplicate, no orphan).
 import { CALCULATORS } from "./calculators";
+import { WORKFLOW_DEFINITIONS } from "./workflows/definitions";
 
 export type DomainId = "A" | "B" | "C" | "D";
 export type ItemKind = "calculator" | "tool" | "workflow" | "knowledge";
@@ -249,8 +250,8 @@ export interface WorkflowDefinition extends Omit<ToolDefinition, "kind"> {
 /** Tools are added in later phases; the type and validation exist now. */
 export const TOOLS: ToolDefinition[] = [];
 
-/** Workflows are added in Phase 7; the type and validation exist now. */
-export const WORKFLOWS: WorkflowDefinition[] = [];
+/** The guided workflows, defined in src/workflows/definitions.ts and shown in the Workflows dialog. */
+export const WORKFLOWS: WorkflowDefinition[] = WORKFLOW_DEFINITIONS;
 
 export type CatalogueItem = CatalogueEntry | ToolDefinition | WorkflowDefinition;
 

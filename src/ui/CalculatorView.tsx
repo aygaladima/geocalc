@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { Calculator, Ctx, Field, Result, Values } from "../calculators/types";
 import { Results } from "./Results";
 import { ImportDialog } from "./Dialogs";
-import { resultToCsv, resultToText } from "./exporters";
+import { KnowledgeDialog } from "./KnowledgeDialog";
+import { resultToCsv, resultToJson, resultToText } from "./exporters";
 import { download } from "./storage";
 import { editedLine, provenanceLine } from "./importWizardLogic";
 import { catalogueById } from "../catalogue";
@@ -44,6 +45,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
   } | null>(null);
   const [lastRun, setLastRun] = useState<CalculationRunRecord | null>(null);
   const [saveError, setSaveError] = useState(false);
+  const [about, setAbout] = useState(false);
 
   const run = useCallback(
     (v: Values, saveToProject = false) => {
@@ -234,6 +236,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
             <button type="submit" className="btn">Compute</button>
             <button type="button" className="btn ghost" onClick={loadExample}>Load example</button>
             <button type="button" className="btn ghost" onClick={clear}>Clear</button>
+            <button type="button" className="btn ghost" onClick={() => setAbout(true)}>About</button>
             {dirty && <span className="stale" role="status">Inputs changed: press Compute.</span>}
           </div>
         </form>
@@ -267,6 +270,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
             <div className="row no-print" style={{ marginBottom: 14 }}>
               <button className="btn ghost" onClick={copy}>{copied ? "Copied ✓" : "Copy results"}</button>
               <button className="btn ghost" onClick={() => download(`${calc.id}.csv`, resultToCsv(calc.title, out.result!), "text/csv")}>Export CSV</button>
+              <button className="btn ghost" onClick={() => download(`${calc.id}.json`, resultToJson(calc.title, out.result!), "application/json")}>Export JSON</button>
               <button className="btn ghost" onClick={() => window.print()}>Print or save as PDF</button>
             </div>
           </>
@@ -290,6 +294,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
+      {about && <KnowledgeDialog calculatorId={calc.id} onClose={() => setAbout(false)} />}
       {imp && (
         <ImportDialog
           roles={imp.importColumns ?? []}

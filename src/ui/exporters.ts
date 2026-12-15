@@ -54,3 +54,8 @@ export function resultToText(title: string, r: Result): string {
 export function parseCsv(text: string): string[][] {
   return parseDelimited(text, { delimiter: "auto", header: false }).rows.map((r) => r.cells);
 }
+
+/** A result as JSON, with the format named so a reader can tell what it is. */
+export function resultToJson(title: string, r: Result): string {
+  return JSON.stringify({ format: "geocalc-result", version: 1, calculator: title, blocks: r.blocks, working: r.working ?? [] }, null, 2);
+}

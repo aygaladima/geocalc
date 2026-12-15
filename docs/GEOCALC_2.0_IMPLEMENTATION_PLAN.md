@@ -65,11 +65,11 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [x] Gate: no known high-severity mathematical or status misrepresentation; uncertainty documented. Every catalogue status basis now names a test file that exists (guarded by a test), the unfetched Diaz deck is no longer cited, and the matrix has an Uncertainty section.
 
 ## Phase 7 — Workflows, reports and knowledge
-- [ ] Workflow framework reusing calculators (traverse, levelling, GNSS, total station, setting out).
-- [ ] Persisted workflow state and safe resume.
-- [ ] Local report generation with provenance and disclaimer; CSV/JSON exports. (The printed report of a project's runs is done in Phase 5; this item is the wider report generation and exports.)
-- [ ] Knowledge pages with purpose, inputs, assumptions, formulae, worked example, references.
-- Gate: selected workflows complete end to end with tests and reports.
+- [x] Workflow framework reusing calculators (traverse, levelling, GNSS, total station, setting out) — `src/workflows/definitions.ts`, registered in the catalogue and shown in the Workflows dialog.
+- [x] Persisted workflow state and safe resume — `src/workflows/state.ts` and `storage.ts`; a damaged or unknown record is ignored instead of resumed.
+- [x] Local report generation with provenance and disclaimer; CSV/JSON exports. The printed report of a project's runs was built in Phase 5; results can also be exported as CSV and now as JSON (`resultToJson`).
+- [x] Knowledge pages with purpose, inputs, assumptions, formulae, worked example, references — `src/knowledge/pages.ts` and the **About** button on every calculator.
+- [x] Gate: selected workflows complete end to end with tests and reports. `tests/workflow-dialog.test.tsx` starts a workflow, marks every stage done and opens the project report containing a saved run.
 
 ## Phase 8 — PWA, offline, performance and accessibility
 - [ ] Manifest/service-worker review and update notice.
