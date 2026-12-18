@@ -498,7 +498,10 @@ const ihoS44: Calculator = {
     { key: "order", label: "Survey order", type: "select", half: true, options: ORDER_OPTIONS },
     { key: "achTvu", label: "Achieved TVU, 95 % (m, optional)", type: "text", half: true },
     { key: "achThu", label: "Achieved THU, 95 % (m, optional)", type: "text", half: true },
-    { key: "depths", label: "Depths for the limit table: depth (m), several per line or one per line", type: "textarea", rows: 5 },
+    {
+      key: "depths", label: "Depths for the limit table: depth (m), several per line or one per line", type: "textarea", rows: 5,
+      dynamicColumns: (width) => Array.from({ length: width }, (_, i) => ({ name: `Depth ${i + 1}`, unit: "m", kind: "number" })),
+    },
   ],
   example: { depth: "12.5", order: "special", achTvu: "0.31", achThu: "1.4", depths: "2\n5\n10\n20\n30\n50" },
   compute(v, ctx) {

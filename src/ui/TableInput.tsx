@@ -26,20 +26,20 @@ interface Parsed {
   mixed: boolean;
 }
 
-export function readTableText(text: string, width: number): Parsed {
+export function readTableText(text: string, width: number, raw = false): Parsed {
   const rows: string[][] = [];
   const comments: Parsed["comments"] = [];
   const extra: number[] = [];
   String(text ?? "")
     .split(/\r?\n/)
-    .forEach((raw, i) => {
-      const t = raw.trim();
+    .forEach((line, i) => {
+      const t = line.trim();
       if (!t) return;
       if (t.startsWith("#") || t.startsWith("//")) {
-        comments.push({ line: i + 1, text: raw });
+        comments.push({ line: i + 1, text: line });
         return;
       }
-      const cells = splitCells(t);
+      const cells = raw ? [t] : splitCells(t);
       if (cells.slice(width).some((c) => c.trim() !== "")) extra.push(i + 1);
       rows.push(cells);
     });
@@ -48,7 +48,9 @@ export function readTableText(text: string, width: number): Parsed {
 }
 
 /** Join rows into the text format, using the one separator the text already uses. */
-export function writeTableText(rows: string[][], current: string): string | null {
+export function writeTableText(rows: string[][], current: string, raw = false): string | null {
+  // A raw table has one value per line, so a separator inside a value is data.
+  if (raw) return rows.map((r) => r[0] ?? "").join("\n");
   const kinds = new Set(current.match(/[,;\t]/g) ?? []);
   const sep = kinds.size === 1 ? [...kinds][0] : ",";
   if (rows.flat().some((cell) => SEPARATORS.some((s) => cell.includes(s)))) return null;
@@ -79,15 +81,26 @@ export function TableInput({
   columns,
   label,
   minRows = 1,
+  raw = false,
 }: {
   value: string;
   onChange: (text: string) => void;
-  columns: TableColumn[];
+  /** Fixed columns, or a function that builds them once the widest row is known. */
+  columns: TableColumn[] | ((width: number) => TableColumn[]);
   label: string;
   minRows?: number;
+  /** Each line is one value, even when it contains a separator. */
+  raw?: boolean;
 }) {
-  const width = columns.length;
-  const parsed = useMemo(() => readTableText(value, width), [value, width]);
+  const fixed = typeof columns === "function" ? null : columns;
+  // A table whose width varies is measured before it is given headings.
+  const measured = useMemo(
+    () => readTableText(value, fixed ? fixed.length : Number.POSITIVE_INFINITY, raw),
+    [value, fixed, raw],
+  );
+  const width = fixed ? fixed.length : Math.max(1, ...measured.rows.map((r) => r.length));
+  const cols = fixed ?? (columns as (w: number) => TableColumn[])(width);
+  const parsed = useMemo(() => readTableText(value, width, raw), [value, width, raw]);
   const [asText, setAsText] = useState(false);
   const [undo, setUndo] = useState<{ value: string; label: string } | null>(null);
   /** Cells the user has typed but which cannot be stored yet. */
@@ -101,12 +114,12 @@ export function TableInput({
 
   const rows = parsed.rows.length
     ? parsed.rows
-    : Array.from({ length: minRows }, () => columns.map(() => ""));
+    : Array.from({ length: minRows }, () => cols.map(() => ""));
 
   const key = (r: number, c: number) => `${r}:${c}`;
 
   const problems = rows.flatMap((row, r) =>
-    columns.flatMap((col, c) => {
+    cols.flatMap((col, c) => {
       const raw = draft[key(r, c)] ?? row[c] ?? "";
       const why = draft[key(r, c)] !== undefined
         ? `“${raw}” cannot be stored: a comma, semicolon or tab separates columns.`
@@ -116,7 +129,7 @@ export function TableInput({
   );
 
   const commit = (next: string[][], message?: string) => {
-    const text = writeTableText(next, value);
+    const text = writeTableText(next, value, raw);
     if (text === null) {
       setNotice("A comma, semicolon or tab separates columns, so one cannot appear inside a value. Use a dot for decimals.");
       return false;
@@ -127,7 +140,7 @@ export function TableInput({
   };
 
   const edit = (r: number, c: number, text: string) => {
-    if (SEPARATORS.some((s) => text.includes(s))) {
+    if (!raw && SEPARATORS.some((s) => text.includes(s))) {
       // Keep what was typed so the user can see it, but do not store it: the
       // text format has no way to write a separator inside a value.
       setDraft((d) => ({ ...d, [key(r, c)]: text }));
@@ -141,7 +154,7 @@ export function TableInput({
     });
     setNotice(null);
     const next = rows.map((row) => [...row]);
-    while (next.length <= r) next.push(columns.map(() => ""));
+    while (next.length <= r) next.push(cols.map(() => ""));
     const row = next[r];
     while (row.length < width) row.push("");
     row[c] = text;
@@ -152,7 +165,7 @@ export function TableInput({
 
   const addRow = () => {
     snapshot("Add row");
-    commit([...rows, columns.map(() => "")]);
+    commit([...rows, cols.map(() => "")]);
   };
 
   const deleteRow = (r: number) => {
@@ -164,12 +177,12 @@ export function TableInput({
   const paste = (text: string, r0: number, c0: number) => {
     const lines = text.replace(/\r/g, "").split("\n");
     if (lines[lines.length - 1] === "") lines.pop();
-    const block = lines.map((l) => splitCells(l));
+    const block = lines.map((l) => (raw ? [l] : splitCells(l)));
     const next = rows.map((row) => [...row]);
     let outside = 0;
     block.forEach((cellsInLine, dr) => {
       const r = r0 + dr;
-      while (next.length <= r) next.push(columns.map(() => ""));
+      while (next.length <= r) next.push(cols.map(() => ""));
       const row = next[r];
       while (row.length < width) row.push("");
       cellsInLine.forEach((cell, dc) => {
@@ -286,7 +299,7 @@ export function TableInput({
         <table className="ti">
           <thead>
             <tr>
-              {columns.map((col) => (
+              {cols.map((col) => (
                 <th key={col.name} scope="col">
                   {col.name}
                   {col.unit && <span className="ti-unit"> {col.unit}</span>}
@@ -298,7 +311,7 @@ export function TableInput({
           <tbody>
             {rows.map((row, r) => (
               <tr key={r}>
-                {columns.map((col, c) => {
+                {cols.map((col, c) => {
                   const raw = draft[key(r, c)] ?? row[c] ?? "";
                   const why = draft[key(r, c)] !== undefined ? "separator" : problem(raw, col);
                   const id = `${label}-${r}-${c}`;
@@ -347,7 +360,7 @@ export function TableInput({
         <ul className="ti-problems" role="alert">
           {problems.slice(0, 6).map((p) => (
             <li key={`${p.r}-${p.c}`}>
-              Row {p.r + 1}, {columns[p.c].name}: {p.why}
+              Row {p.r + 1}, {cols[p.c].name}: {p.why}
             </li>
           ))}
           {problems.length > 6 && <li>And {problems.length - 6} more.</li>}

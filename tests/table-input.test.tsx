@@ -16,28 +16,36 @@ import { readTableText, writeTableText } from "../src/ui/TableInput";
 const ctx = { dec: 4, angle: "dms" as const, f: (n: number, d?: number) => n.toFixed(d ?? 4), ang: (d: number) => String(d) };
 const css = readFileSync("src/index.css", "utf8");
 
-/** Every multi-line field that the app shows as a table. */
+/** Every multi-line field, which the app shows as a table. */
 const tableFields = CALCULATORS.flatMap((calc) =>
   calc.fields
-    .filter((f) => f.type === "textarea" && ((f.columns?.length ?? 0) > 0 || (f.importColumns?.length ?? 0) > 0))
+    .filter((f) => f.type === "textarea")
     .map((f) => ({ calc, field: f })),
 );
 
+/** The width of a table: declared, or measured from the text when it varies. */
+function widthOf(field: (typeof tableFields)[number]["field"], text: string): number {
+  const declared = (field.columns ?? field.importColumns ?? []).length;
+  if (declared) return declared;
+  return Math.max(1, ...readTableText(text, Number.POSITIVE_INFINITY, field.rawLines).rows.map((r) => r.length));
+}
+
 describe("the table does not change a value", () => {
-  it("is used for a multi-line field, and leaves free text alone", () => {
-    expect(tableFields.length).toBeGreaterThan(30);
-    // A field with no columns is still a text box, such as the NMEA sentence.
-    const nmea = CALCULATORS.find((c) => c.id === "nmea-decoder")!;
-    expect(nmea.fields.every((f) => f.type !== "textarea" || (f.importColumns?.length ?? 0) === 0)).toBe(true);
+  it("is used for every multi-line field, with no text box left behind", () => {
+    expect(tableFields.length).toBe(60);
+    for (const { calc, field } of tableFields) {
+      const tabular = (field.columns?.length ?? 0) > 0 || (field.importColumns?.length ?? 0) > 0 || Boolean(field.dynamicColumns);
+      expect(tabular, `${calc.id}.${field.key}`).toBe(true);
+    }
   });
 
   it("gives back exactly the example it was given, for every calculator", () => {
     for (const { calc, field } of tableFields) {
       const text = String(calc.example[field.key] ?? "");
-      const width = (field.columns ?? field.importColumns ?? []).length;
-      const parsed = readTableText(text, width);
+      const width = widthOf(field, text);
+      const parsed = readTableText(text, width, field.rawLines);
       if (parsed.comments.length || parsed.extra.length || parsed.mixed) continue; // checked below
-      const back = writeTableText(parsed.rows, text);
+      const back = writeTableText(parsed.rows, text, field.rawLines);
       expect(back, `${calc.id}.${field.key}`).toBe(text);
     }
   });
@@ -245,6 +253,89 @@ describe("importing into a field that already has rows", () => {
     await act(async () => replace.click());
     expect(host.querySelectorAll("table.ti tbody tr").length).toBe(2);
     expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="0"]')!.value).toBe("X");
+    root.unmount();
+  });
+});
+
+describe("the fields that were still text boxes", () => {
+  async function open(hash: string) {
+    localStorage.clear();
+    location.hash = hash;
+    window.scrollTo = () => undefined;
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<App />));
+    return { host, root };
+  }
+  const setValue = async (el: HTMLInputElement, value: string) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(el, value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+
+  it("reads and writes a raw table with one value per line", () => {
+    const text = "$GPGGA,1,2*00\n$GPRMC,3,4*00";
+    expect(readTableText(text, 1, true).rows).toEqual([["$GPGGA,1,2*00"], ["$GPRMC,3,4*00"]]);
+    expect(writeTableText([["$GPGGA,1,2*00"], ["$GPRMC,3,4*00"]], text, true)).toBe(text);
+    // A separator inside a value is data here, not a column boundary.
+    expect(writeTableText([["$GPGGA,1,2*00"]], "", true)).toBe("$GPGGA,1,2*00");
+  });
+
+  it("shows the offsets as a table as wide as the row", async () => {
+    const { host, root } = await open("/area-offsets");
+    expect(host.querySelectorAll("table.ti tbody tr").length).toBe(1);
+    expect(host.querySelectorAll("table.ti thead th").length).toBe(8); // 7 values + the row button
+    expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="6"]')!.value).toBe("0");
+    await setValue(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="0"]')!, "1");
+    // The stored text keeps the separator it had, so the calculator reads the same shape.
+    expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="1"]')!.value).toBe("4.2");
+    expect(host.querySelector(".error")).toBeNull();
+    root.unmount();
+  });
+
+  it("shows the IHO depth list one value per row", async () => {
+    const { host, root } = await open("/iho-s44");
+    expect(host.querySelectorAll("table.ti tbody tr").length).toBe(6);
+    expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="0"]')!.value).toBe("2");
+    expect(host.querySelector<HTMLInputElement>('input[data-row="5"][data-col="0"]')!.value).toBe("50");
+    root.unmount();
+  });
+
+  it("shows a confusion matrix with as many columns as it has classes", async () => {
+    const { host, root } = await open("/class-accuracy");
+    expect(host.querySelectorAll("table.ti thead th").length).toBe(5); // 4 classes + the row button
+    expect(host.querySelectorAll("table.ti tbody tr").length).toBe(4);
+    expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="3"]')!.value).toBe("24");
+    root.unmount();
+  });
+
+  it("shows the six world-file numbers one per row", async () => {
+    const { host, root } = await open("/world-file");
+    const mode = host.querySelector<HTMLSelectElement>("select#f-world-file-mode")!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(mode, "reverse");
+      mode.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(host.querySelectorAll("table.ti thead th").length).toBe(2); // one column + the row button
+    expect(host.querySelectorAll("table.ti tbody tr").length).toBe(6);
+    expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="0"]')!.value).toBe("0.05");
+    root.unmount();
+  });
+
+  it("keeps a whole NMEA sentence in one cell", async () => {
+    const { host, root } = await open("/nmea-decoder");
+    expect(host.querySelectorAll("table.ti thead th").length).toBe(2); // one column + the row button
+    const first = host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="0"]')!;
+    expect(first.value.startsWith("$GNGGA,")).toBe(true);
+    expect(first.value).toContain(",");
+    await setValue(first, "$TEST,1,2*00");
+    expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="0"]')!.value).toBe("$TEST,1,2*00");
+    // The other sentences are still there, one per row.
+    expect(host.querySelectorAll("table.ti tbody tr").length).toBe(9);
     root.unmount();
   });
 });

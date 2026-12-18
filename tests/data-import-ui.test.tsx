@@ -88,7 +88,8 @@ describe("data import dialog", () => {
     const ask = Array.from(host.querySelectorAll<HTMLElement>('[role="dialog"]')).find((d) => d.textContent?.includes("already has"))!;
     const replace = Array.from(ask!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Replace them")!;
     await act(async () => replace.click());
-    expect(host.querySelector<HTMLTextAreaElement>("textarea")!.value).toBe(sentence);
+    // The field is a table now: the whole sentence is the first cell, commas and all.
+    expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="0"]')!.value).toBe(sentence);
     root.unmount();
   });
 

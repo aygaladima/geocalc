@@ -31,6 +31,10 @@ export interface Field {
    * this is left out, the table falls back to `importColumns` with no units.
    */
   columns?: TableColumn[];
+  /** Build the columns from the widest row, for a table whose width varies. */
+  dynamicColumns?: (width: number) => TableColumn[];
+  /** Each line is one value, even when it contains a separator (NMEA sentences). */
+  rawLines?: boolean;
   /** Occupy half the width on wide screens. */
   half?: boolean;
   /** A heading above this field, to group related inputs. */

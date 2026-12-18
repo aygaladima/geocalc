@@ -30,8 +30,9 @@ const NUMBER_NAME =
 const METRE_NAME = /^(e|n|h|x|y|z)( from| to)?$|easting|northing|height|distance|depth|offset|chainage|length|radius|hair/i;
 const AREA_NAME = /^area$|area \(/i;
 
-function tableColumns(f: Field): TableColumn[] {
+function tableColumns(f: Field): TableColumn[] | ((width: number) => TableColumn[]) {
   if (f.columns?.length) return f.columns;
+  if (f.dynamicColumns) return f.dynamicColumns;
   return (f.importColumns ?? []).map((name) => {
     const col: TableColumn = { name };
     if (ANGLE_NAME.test(name)) col.kind = "angle";
@@ -248,6 +249,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
               const id = `f-${calc.id}-${f.key}`;
               const val = values[f.key];
               const cls = f.half ? "" : "full";
+              const cols = f.type === "textarea" ? tableColumns(f) : null;
+              const tabular = cols !== null && (typeof cols === "function" || cols.length > 0);
               if (f.type === "checkbox")
                 return (
                   <div key={f.key} className={cls || "full"}>
@@ -262,11 +265,12 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
                     <select id={id} value={String(val ?? "")} onChange={(e) => change(f.key, e.target.value)}>
                       {f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
-                  ) : f.type === "textarea" && tableColumns(f).length > 0 ? (
+                  ) : tabular ? (
                     <TableInput
                       value={String(val ?? "")}
                       onChange={(text) => change(f.key, text)}
-                      columns={tableColumns(f)}
+                      columns={cols!}
+                      raw={f.rawLines}
                       label={f.label}
                     />
                   ) : f.type === "textarea" ? (

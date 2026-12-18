@@ -255,7 +255,11 @@ export const areaOffsets: Calculator = {
   keywords: "area offsets trapezoidal simpson irregular boundary",
   fields: [
     { key: "h", label: "Interval between offsets", type: "text", half: true },
-    { key: "offs", label: "Offsets (commas or spaces)", type: "textarea", rows: 3 },
+    {
+      key: "offs", label: "Offsets (commas or spaces)", type: "textarea", rows: 3,
+      // The count varies with the data, so the table takes its width from the text.
+      dynamicColumns: (width) => Array.from({ length: width }, (_, i) => ({ name: `Offset ${i + 1}`, unit: "m", kind: "number" })),
+    },
   ],
   example: { h: "10", offs: "0, 4.2, 5.8, 6.1, 5.0, 3.3, 0" },
   compute(v, ctx) {

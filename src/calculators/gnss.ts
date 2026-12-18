@@ -298,7 +298,8 @@ const nmea: Calculator = {
   title: "NMEA 0183 decoder",
   hint: "Paste NMEA sentences to check checksums and read positions, fix quality, DOP and satellites.",
   keywords: "nmea gga rmc gsa gsv vtg gll checksum gps receiver log decode",
-  fields: [{ ...area("NMEA sentences (one per line, starting with $)", "text", 10), importColumns: [] }],
+  // Each line is one sentence: the commas inside it are data, not separators.
+  fields: [{ ...area("NMEA sentences (one per line, starting with $)", "text", 10), columns: [{ name: "NMEA sentence" }], rawLines: true }],
   example: { text: nmeaExample },
   compute(v, ctx) {
     const text = str(v, "text");
