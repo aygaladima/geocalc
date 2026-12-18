@@ -175,11 +175,13 @@ select { font-family: var(--font-mono); font-weight: var(--w-regular); font-size
 .btn.danger { color: var(--error); }
 .stale { color: var(--warn); font-weight: 700; }
 
-.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; margin: 0; }
+/* The value column may take up to 60% of the card, so a long result can never
+   squeeze its label away; values stay right-aligned at every width. */
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 60%); gap: 0; margin: 0; }
 .kv > div { padding: 4px 0; border-bottom: 1px dotted var(--line); }
 .kv > div:nth-child(odd) { color: var(--muted); padding-right: 14px; }
 .kv > div:nth-child(even) { font-family: var(--font-mono); font-weight: var(--w-regular); font-size: var(--fs-mono); text-align: right; overflow-wrap: anywhere; padding-left: 8px; }
-@media (max-width: 600px) { .kv { grid-template-columns: 1fr; } .kv > div:nth-child(even) { text-align: left; padding-left: 0; } .kv > div:nth-child(odd) { border-bottom: 0; padding-bottom: 0; } }
+@media (max-width: 600px) { .kv > div:nth-child(odd) { border-bottom: 0; padding-bottom: 0; } }
 
 /* A long table scrolls inside its own box so the headings stay in view. */
 .tablewrap { max-height: 26rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
@@ -195,6 +197,9 @@ table.data tr.tot td { font-weight: 700; border-top: 2px solid var(--ink); borde
 .error { color: var(--error); font-weight: var(--w-semibold); border-left: 4px solid var(--error); padding: var(--space-2) var(--space-3); background: color-mix(in srgb, var(--error) 8%, var(--panel)); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; margin-bottom: var(--space-4); }
 .note { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); margin-bottom: var(--space-4); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .note.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+.note.warn .note-icon { color: var(--warn); font-weight: var(--w-bold); margin-right: 6px; }
+.note.error { border-left-color: var(--error); background: color-mix(in srgb, var(--error) 8%, var(--panel)); }
+.note.error .note-icon { color: var(--error); font-weight: var(--w-bold); margin-right: 6px; }
 
 .working { display: none; font-family: var(--font-mono); font-weight: var(--w-regular); font-size: var(--fs-small); line-height: 1.45; }
 .working.open { display: block; }

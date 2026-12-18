@@ -55,7 +55,13 @@ export function Results({ blocks }: { blocks: Block[] }) {
             );
           case "note":
             return (
-              <div key={i} className={`note ${b.tone === "warn" ? "warn" : ""}`} role={b.tone === "warn" ? "status" : undefined}>
+              <div
+                key={i}
+                className={`note ${b.tone === "warn" ? "warn" : b.tone === "error" ? "error" : ""}`}
+                role={b.tone === "warn" || b.tone === "error" ? "status" : undefined}
+              >
+                {b.tone === "warn" && <span className="note-icon" aria-hidden="true">⚠</span>}
+                {b.tone === "error" && <span className="note-icon" aria-hidden="true">✕</span>}
                 {b.text}
               </div>
             );

@@ -7,6 +7,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import App from "../src/App";
+import { Results } from "../src/ui/Results";
+import { Plot } from "../src/ui/Plot";
 
 const css = readFileSync("src/index.css", "utf8");
 const block = (selector: string) => {
@@ -179,5 +181,59 @@ describe("the menu on a phone", () => {
     expect(host.querySelector("nav.rail")!.classList.contains("open")).toBe(false);
     root.unmount();
     unstub();
+  });
+});
+
+describe("results, checks and charts", () => {
+  it("keeps numbers right-aligned at every width", () => {
+    expect(block(".kv > div:nth-child(even)")).toContain("text-align: right");
+    // A phone must not switch the values to the left.
+    const narrow = css.slice(css.indexOf("@media (max-width: 600px)"));
+    expect(narrow).not.toContain(".kv { grid-template-columns: 1fr; }");
+    expect(narrow).not.toContain("text-align: left; padding-left: 0;");
+    expect(block("table.data td {")).toContain("text-align: right");
+    // The first column holds names, so it stays left.
+    expect(block("table.data th:first-child, table.data td:first-child {")).toContain("text-align: left");
+  });
+
+  it("writes a warning with an icon as well as its colour", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () =>
+      root.render(
+        <Results
+          blocks={[
+            { kind: "note", tone: "warn", text: "The angular misclosure is near the limit." },
+            { kind: "checks", items: [{ label: "Angular closure", pass: false, detail: "12″ over 10″" }] },
+          ]}
+        />,
+      ),
+    );
+    const icon = host.querySelector(".note.warn .note-icon")!;
+    expect(icon.textContent).toBe("⚠");
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(host.querySelector(".note.warn")?.textContent).toContain("The angular misclosure");
+    const fail = host.querySelector(".check-line .fail")!;
+    expect(fail.textContent).toBe("✕ Fails");
+    expect(fail.getAttribute("aria-label")).toBe("Fails");
+    root.unmount();
+  });
+
+  it("keeps a chart label on the drawing at the right edge", async () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () =>
+      root.render(<Plot data={{ points: [{ e: 0, n: 0, label: "A" }, { e: 100, n: 0, label: "B" }] }} title="Two points" />),
+    );
+    const b = Array.from(host.querySelectorAll<SVGTextElement>("text")).find((t) => t.textContent === "B")!;
+    const a = Array.from(host.querySelectorAll<SVGTextElement>("text")).find((t) => t.textContent === "A")!;
+    expect(b.getAttribute("text-anchor")).toBe("end");
+    // The label ends 8 units before its point, which is at the right edge.
+    expect(Number(b.getAttribute("x"))).toBeLessThanOrEqual(604);
+    expect(Number(b.getAttribute("x"))).toBeGreaterThan(Number(a.getAttribute("x"))!);
+    expect(a.getAttribute("text-anchor")).toBe("start");
+    root.unmount();
   });
 });

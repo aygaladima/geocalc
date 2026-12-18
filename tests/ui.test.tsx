@@ -34,6 +34,21 @@ describe("app shell", () => {
       expect(host.querySelector("form.card > h2")?.textContent, `${c.title}: inputs`).toBe("Inputs");
       expect(Array.from(host.querySelectorAll<HTMLButtonElement>("form.card button")).some((b) => b.textContent === "Compute"), `${c.title}: Compute`).toBe(true);
       expect(host.querySelector(".key-answers"), `${c.title}: key answers`).toBeTruthy();
+      // Every check and warning the result holds is shown with its icon and word.
+      const result = c.compute(c.example, { dec: 3, angle: "dms", f: (n: number) => String(n), ang: (d: number) => String(d) });
+      const checks = result.blocks.flatMap((b) => (b.kind === "checks" ? b.items : []));
+      if (checks.length) expect(host.querySelectorAll(".check-line").length, `${c.title}: checks`).toBe(checks.length);
+      const warns = result.blocks.filter((b) => b.kind === "note" && b.tone === "warn").length;
+      if (warns) expect(host.querySelectorAll(".note.warn .note-icon").length, `${c.title}: warnings`).toBe(warns);
+      // A table with a short row would render out of line; a plot with nothing
+      // to draw would show an empty frame.
+      for (const b of result.blocks) {
+        if (b.kind === "table") expect(b.rows.every((r) => r.length === b.columns.length), `${c.title}: table shape`).toBe(true);
+        if (b.kind === "plot")
+          expect((b.data.polys?.length ?? 0) + (b.data.points?.length ?? 0) + (b.data.circles?.length ?? 0) + (b.data.ellipses?.length ?? 0), `${c.title}: plot data`).toBeGreaterThan(0);
+      }
+      const plots = result.blocks.filter((b) => b.kind === "plot").length;
+      if (plots) expect(host.querySelectorAll("svg.plot").length, `${c.title}: plots`).toBe(plots);
       const working = host.querySelector("section[aria-label='Working']");
       const sources = host.querySelector("section[aria-label='Sources']");
       expect(working, `${c.title}: working`).toBeTruthy();

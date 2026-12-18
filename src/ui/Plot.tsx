@@ -33,7 +33,17 @@ export function Plot({ data, title }: { data: PlotData; title?: string }) {
       {data.points?.map((p, i) => (
         <g key={"t" + i}>
           {p.fixed ? <path d={`M${X(p.e) - 6},${Y(p.n) + 5} L${X(p.e) + 6},${Y(p.n) + 5} L${X(p.e)},${Y(p.n) - 6} Z`} fill="var(--ink)" /> : <circle cx={X(p.e)} cy={Y(p.n)} r={3.5} fill="var(--ink)" />}
-          {p.label && <text x={X(p.e) + 8} y={Y(p.n) - 7}>{p.label}</text>}
+          {p.label && (
+            // A label near the right edge is anchored to the left of its point,
+            // so it is written on the drawing instead of past it.
+            <text
+              x={X(p.e) > W - 120 ? X(p.e) - 8 : X(p.e) + 8}
+              y={Y(p.n) - 7}
+              textAnchor={X(p.e) > W - 120 ? "end" : "start"}
+            >
+              {p.label}
+            </text>
+          )}
         </g>
       ))}
       {maxA > 0 && <text x={8} y={H - 8}>ellipses magnified ×{mag < 10 ? mag.toFixed(1) : Math.round(mag)}</text>}
