@@ -28,6 +28,19 @@ describe("app shell", () => {
       expect(host.querySelector("h1.page")?.textContent).toBe(c.title);
       expect(host.querySelector(".error"), `${c.title}: ${host.querySelector(".error")?.textContent}`).toBeNull();
       expect(host.querySelectorAll("section.card").length, c.title).toBeGreaterThan(1);
+      // The page layout, in order: title and description, inputs, Compute,
+      // results, checks and warnings, working, sources.
+      expect(host.querySelector(".titlebar .hint")?.textContent?.length, `${c.title}: description`).toBeGreaterThan(0);
+      expect(host.querySelector("form.card > h2")?.textContent, `${c.title}: inputs`).toBe("Inputs");
+      expect(Array.from(host.querySelectorAll<HTMLButtonElement>("form.card button")).some((b) => b.textContent === "Compute"), `${c.title}: Compute`).toBe(true);
+      expect(host.querySelector(".key-answers"), `${c.title}: key answers`).toBeTruthy();
+      const working = host.querySelector("section[aria-label='Working']");
+      const sources = host.querySelector("section[aria-label='Sources']");
+      expect(working, `${c.title}: working`).toBeTruthy();
+      expect(sources, `${c.title}: sources`).toBeTruthy();
+      // Sources come after the working, and say what the method rests on.
+      expect(working!.compareDocumentPosition(sources!) & Node.DOCUMENT_POSITION_FOLLOWING, `${c.title}: sources after working`).toBeTruthy();
+      expect(sources!.querySelectorAll("li").length, `${c.title}: a source`).toBeGreaterThan(0);
     }
     // saved inputs survive a re-render
     expect(localStorage.getItem("sc.last")).toBeTruthy();

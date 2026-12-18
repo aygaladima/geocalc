@@ -5,6 +5,7 @@ import { TableInput } from "./TableInput";
 import { ImportDialog } from "./Dialogs";
 import { Modal } from "./Modal";
 import { KnowledgeDialog } from "./KnowledgeDialog";
+import { knowledgePage } from "../knowledge/pages";
 import { resultToCsv, resultToJson, resultToText } from "./exporters";
 import { download } from "./storage";
 import { editedLine, provenanceLine } from "./importWizardLogic";
@@ -198,6 +199,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
   };
 
   const entry = catalogueById(calc.id);
+  /** What this calculator's method rests on. Empty only if a page is missing. */
+  const references = knowledgePage(calc.id)?.references ?? [];
   const visibleFields = calc.fields.filter((f) => !f.showIf || f.showIf(values));
   // A group heading appears once, above the first field that names it.
   const seenGroups = new Set<string>();
@@ -348,12 +351,6 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         </div>
       </div>
 
-      <section className={`card working ${tab === "working" ? "open" : ""}`} aria-label="Working">
-        <h2 style={{ fontFamily: "var(--text)" }}>Working</h2>
-        <p className="sub" style={{ fontFamily: "var(--text)", textIndent: 0, paddingLeft: 0 }}>Formulas with your numbers substituted.</p>
-        {out.result?.working?.length ? out.result.working.map((w, i) => <p key={i}>{w}</p>) : <p style={{ paddingLeft: 0, textIndent: 0 }}>Compute a result first to see the working.</p>}
-      </section>
-
       <section className="card print-only" aria-hidden="true">
         <h3>Inputs used</h3>
         {calc.fields.filter((f) => f.type !== "checkbox" && (!f.showIf || f.showIf(values))).map((f) => (
@@ -364,6 +361,25 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         ))}
         <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
+
+      <section className={`card working ${tab === "working" ? "open" : ""}`} aria-label="Working">
+        <h2 style={{ fontFamily: "var(--text)" }}>Working</h2>
+        <p className="sub" style={{ fontFamily: "var(--text)", textIndent: 0, paddingLeft: 0 }}>Formulas with your numbers substituted.</p>
+        {out.result?.working?.length ? out.result.working.map((w, i) => <p key={i}>{w}</p>) : <p style={{ paddingLeft: 0, textIndent: 0 }}>Compute a result first to see the working.</p>}
+      </section>
+
+      <section className="card sources" aria-label="Sources">
+        <h2>Sources</h2>
+        {references.length === 0 ? (
+          <p className="sub">No source is recorded for this calculator.</p>
+        ) : (
+          <ul className="report-list">
+            {references.map((text, i) => <li key={i}>{text}</li>)}
+          </ul>
+        )}
+        <p className="hint">For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
+      </section>
+
 
       {about && <KnowledgeDialog calculatorId={calc.id} onClose={() => setAbout(false)} />}
       {imp && (
