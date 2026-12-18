@@ -237,3 +237,23 @@ describe("results, checks and charts", () => {
     root.unmount();
   });
 });
+
+describe("widths and themes", () => {
+  it("has a rule at each width the design is checked at", () => {
+    for (const width of ["@media (max-width: 400px)", "@media (max-width: 560px)", "@media (max-width: 600px)", "@media (max-width: 760px)", "@media (max-width: 880px)", "@media (min-width: 1080px)"]) {
+      expect(css, width).toContain(width);
+    }
+  });
+
+  it("gives light and dark the same set of colour tokens", () => {
+    const light = block(":root {");
+    const dark = block(':root[data-theme="dark"] {');
+    for (const token of ["--bg", "--panel", "--ink", "--muted", "--line", "--accent", "--accent-ink", "--error", "--success", "--warn"]) {
+      expect(light, token).toContain(`${token}:`);
+      expect(dark, token).toContain(`${token}:`);
+    }
+    // A badge must not hard-code a colour that only suits one theme.
+    expect(css).not.toContain("color: #2f5a3a");
+    expect(block(".badge.impl-stable {")).toContain("var(--success)");
+  });
+});

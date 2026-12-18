@@ -338,8 +338,9 @@ table.data tr.tot td { font-weight: 700; border-top: 2px solid var(--ink); borde
   color: var(--muted);
   background: transparent;
 }
-.badge.impl-stable { border-color: #4f7d5a; color: #2f5a3a; }
-.badge.ev-independently-tested { border-color: #4f7d5a; color: #2f5a3a; }
+/* The status colours follow the theme, so a badge keeps its contrast in dark. */
+.badge.impl-stable { border-color: var(--success); color: var(--success); }
+.badge.ev-independently-tested { border-color: var(--success); color: var(--success); }
 
 /* Workspace manager */
 .ws-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

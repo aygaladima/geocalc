@@ -53,7 +53,11 @@ A file read through the import wizard is now carried with its data set: the reco
 
 ## Test state
 
-`tsc` 0 errors · 1310/1310 tests in 62 files · build 1098.56 kB (gzip 493.04 kB) · offline copy 1098.50 kB, self-contained. The build grew by about 170 kB when Barlow 400, 500 and 600 were added and inlined for offline use.
+`tsc` 0 errors · 1370/1370 tests in 66 files · `dist/index.html` 1,121.84 kB (gzip 499.81 kB) · offline copy 1,121.78 kB, self-contained. The build grew by about 170 kB when Barlow 400, 500 and 600 were added and inlined for offline use.
+
+## Stage 2 of the redesign
+
+The home page is the landing page: it searches the catalogue, lists the recent and favourite calculators and the open project from storage, and shows the four domains with their real calculator counts; every list has an empty state that says what to do. Every calculator page now ends with a Sources section built from its knowledge page, and the first block that answers the question — a value list or a table — carries the accent edge. Every multi-line field is a table, including the offset list, the IHO depth list, the confusion matrix, the world-file numbers and the NMEA log (one sentence per cell, commas intact). The phone menu has its own heading, a Close button and Escape, a top-bar search opens it, and the More actions sit under the bar in normal flow. Result values stay right-aligned at every width, warnings carry a sign as well as a colour, and a chart label at the right edge is anchored inside the drawing.
 
 ## Resume point
 
