@@ -3,6 +3,7 @@ import { CALCULATORS, byId } from "./calculators";
 import { catalogueById, domainGroups, menuLabel, searchCatalogue } from "./catalogue";
 import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
+import { HomeView } from "./ui/HomeView";
 import { ProjectsDialog, SettingsDialog } from "./ui/Dialogs";
 import { WorkspaceDialog } from "./ui/WorkspaceDialog";
 import { WorkflowDialog } from "./ui/WorkflowDialog";
@@ -28,16 +29,24 @@ export default function App() {
   const [recent, setRecent] = useStored<string[]>("sc.recent", []);
   const [projects, setProjects] = useStored<Project[]>("sc.projects", []);
   const [last, setLast] = useStored<string>("sc.last", CALCULATORS[0].id);
-  const [currentId, setCurrentId] = useState(() => (byId(idFromHash()) ? idFromHash() : byId(last) ? last : CALCULATORS[0].id));
+  const [currentId, setCurrentId] = useState<string | null>(() => {
+    const id = idFromHash();
+    if (id && byId(id)) return id;
+    // A bare URL, or "#/", is the home page.
+    if (id === "") return null;
+    return byId(last) ? last : null;
+  });
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState<null | "settings" | "projects" | "workspace" | "workflows">(null);
+  /** A domain chosen on the home page, opened in the menu. */
+  const [focusDomain, setFocusDomain] = useState<string | null>(null);
   /** The top-bar actions, folded away on a phone. */
   const [more, setMore] = useState(false);
   const [project, setProject] = useState<CurrentProject | null>(() => getCurrentProject());
   const [rev, setRev] = useState(0);
 
-  const calc = byId(currentId) ?? CALCULATORS[0];
+  const calc = currentId ? byId(currentId) ?? CALCULATORS[0] : null;
   const ctx = useMemo(() => makeCtx(settings), [settings]);
 
   useEffect(() => {
@@ -50,16 +59,21 @@ export default function App() {
     const onHash = () => {
       const id = idFromHash();
       if (byId(id)) setCurrentId(id);
+      else if (id === "") setCurrentId(null);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   useEffect(() => {
+    if (!calc) {
+      document.title = "GeoCalc · Surveying & geomatics calculations";
+      return;
+    }
     document.title = `${calc.title} · GeoCalc`;
     setLast(calc.id);
     setRecent((r) => [calc.id, ...r.filter((x) => x !== calc.id)].slice(0, 5));
-  }, [calc.id, calc.title, setLast, setRecent]);
+  }, [calc, setLast, setRecent]);
 
   const go = useCallback((id: string) => {
     location.hash = "/" + id;
@@ -69,22 +83,30 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const values: Values = useMemo(() => ({ ...calc.example, ...(all[calc.id] ?? {}) }), [calc, all]);
-  const setValues = useCallback((v: Values) => setAll((a) => ({ ...a, [calc.id]: v })), [calc.id, setAll]);
+  const goHome = useCallback(() => {
+    location.hash = "/";
+    setCurrentId(null);
+    setMenu(false);
+    setQuery("");
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const values: Values = useMemo(() => (calc ? { ...calc.example, ...(all[calc.id] ?? {}) } : {}), [calc, all]);
+  const setValues = useCallback((v: Values) => setAll((a) => ({ ...a, [calc?.id ?? ""]: v })), [calc, setAll]);
 
   const results = query.trim() ? searchCatalogue(query) : null;
   /** A menu entry: the short name, so the rail stays readable. */
   const item = (id: string) => {
     const c = byId(id);
     return c ? (
-      <button key={id} className="item" aria-current={id === calc.id ? "page" : undefined} onClick={() => go(id)}>{menuLabel(catalogueById(id)?.menuTitle ?? c.title)}</button>
+      <button key={id} className="item" aria-current={id === calc?.id ? "page" : undefined} onClick={() => go(id)}>{menuLabel(catalogueById(id)?.menuTitle ?? c.title)}</button>
     ) : null;
   };
   /** A search result: the full name, because the menu name may be too terse to recognise. */
   const itemFull = (id: string) => {
     const c = byId(id);
     return c ? (
-      <button key={id} className="item" aria-current={id === calc.id ? "page" : undefined} onClick={() => go(id)}>{c.title}</button>
+      <button key={id} className="item" aria-current={id === calc?.id ? "page" : undefined} onClick={() => go(id)}>{c.title}</button>
     ) : null;
   };
 
@@ -100,7 +122,7 @@ export default function App() {
   };
 
   const saveProject = (name: string) =>
-    setProjects([{ name, saved: new Date().toISOString(), values: all, current: calc.id }, ...projects.filter((p) => p.name !== name)]);
+    setProjects([{ name, saved: new Date().toISOString(), values: all, current: calc?.id ?? "" }, ...projects.filter((p) => p.name !== name)]);
   const loadProject = (p: Project) => {
     setAll(p.values);
     setRev((r) => r + 1);
@@ -122,7 +144,7 @@ export default function App() {
       <a className="skip" href="#main">Skip to the calculator</a>
       <header className="topbar no-print">
         <button className="btn ghost small menu-btn" aria-label="Open calculator menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰ Menu</button>
-        <div className="brand">GeoCalc</div>
+        <button className="brand" onClick={goHome} aria-label="GeoCalc home">GeoCalc</button>
         <div className="search">
           <input type="search" aria-label="Search calculators and tools" placeholder="Search: bowditch, curve, UTM, RL…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
@@ -162,7 +184,7 @@ export default function App() {
               {favs.length > 0 && (<><h3>Favourites</h3>{favs.map(item)}</>)}
               {recent.length > 1 && (<><h3>Recently used</h3>{recent.slice(0, 4).map(item)}</>)}
               {domainGroups().map((g) => (
-                <details key={g.domain.id} className="domain" open={g.domain.id === "A"}>
+                <details key={g.domain.id} className="domain" open={g.domain.id === (focusDomain ?? "A")}>
                   <summary>{g.domain.name}</summary>
                   {g.disciplines.map((d) => (
                     <details key={d.discipline} className="discipline">
@@ -178,6 +200,18 @@ export default function App() {
         {menu && <div className="no-print" style={{ position: "fixed", inset: 0, zIndex: 35 }} onClick={() => setMenu(false)} aria-hidden="true" />}
 
         <main id="main" className="main" tabIndex={-1}>
+          {calc === null ? (
+            <HomeView
+              query={query}
+              setQuery={setQuery}
+              favs={favs}
+              recent={recent}
+              project={project}
+              onOpen={go}
+              onOpenWorkspaces={() => setDialog("workspace")}
+              onOpenDomain={(id) => { setFocusDomain(id); setMenu(true); }}
+            />
+          ) : (
           <CalculatorView
             key={calc.id + ":" + rev}
             calc={calc}
@@ -196,6 +230,7 @@ export default function App() {
               await new DatasetRepository(engine).put(dataset);
             }}
           />
+          )}
         </main>
       </div>
 
