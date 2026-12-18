@@ -65,6 +65,23 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  // On a phone the menu is a drawer, so a search typed into the top bar has to
+  // open it: the results live inside the menu.
+  // Escape closes the phone drawer, like any dialog.
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
+
+  useEffect(() => {
+    if (!query.trim()) return;
+    if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 880px)").matches) setMenu(true);
+  }, [query]);
+
   useEffect(() => {
     if (!calc) {
       document.title = "GeoCalc · Surveying & geomatics calculations";
@@ -173,6 +190,10 @@ export default function App() {
       <UpdateNotice />
       <div className="shell">
         <nav className={`rail no-print ${menu ? "open" : ""}`} aria-label="Calculators">
+          <div className="rail-head">
+            <span>Calculators</span>
+            <button type="button" className="btn ghost small" onClick={() => setMenu(false)}>Close</button>
+          </div>
           {results ? (
             <>
               <h3>{results.length} found</h3>

@@ -132,3 +132,52 @@ describe("layout", () => {
     root.unmount();
   });
 });
+
+describe("the menu on a phone", () => {
+  const setValue = async (el: HTMLInputElement, value: string) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(el, value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  const stubPhone = (phone: boolean) => {
+    (window as unknown as { matchMedia: unknown }).matchMedia = (q: string) => ({ matches: phone, media: q });
+  };
+  const unstub = () => {
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia;
+  };
+
+  it("gives the drawer a heading and a Close button", async () => {
+    const { host, root } = await open("/traverse");
+    const nav = host.querySelector<HTMLElement>("nav.rail")!;
+    await act(async () => host.querySelector<HTMLButtonElement>(".menu-btn")!.click());
+    expect(nav.classList.contains("open")).toBe(true);
+    expect(nav.querySelector(".rail-head")?.textContent).toContain("Calculators");
+    await act(async () => nav.querySelector<HTMLButtonElement>(".rail-head button")!.click());
+    expect(nav.classList.contains("open")).toBe(false);
+    // Escape closes it too.
+    await act(async () => host.querySelector<HTMLButtonElement>(".menu-btn")!.click());
+    await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(nav.classList.contains("open")).toBe(false);
+    root.unmount();
+  });
+
+  it("opens the drawer when a search is typed on a phone", async () => {
+    stubPhone(true);
+    const { host, root } = await open("/traverse");
+    await setValue(host.querySelector<HTMLInputElement>(".search input")!, "UTM");
+    expect(host.querySelector("nav.rail")!.classList.contains("open")).toBe(true);
+    root.unmount();
+    unstub();
+  });
+
+  it("leaves the menu alone for the same search on a desktop", async () => {
+    stubPhone(false);
+    const { host, root } = await open("/traverse");
+    await setValue(host.querySelector<HTMLInputElement>(".search input")!, "UTM");
+    expect(host.querySelector("nav.rail")!.classList.contains("open")).toBe(false);
+    root.unmount();
+    unstub();
+  });
+});

@@ -119,12 +119,22 @@ a { color: var(--accent); }
 .rail button.item[aria-current="page"] { background: var(--accent); color: var(--accent-ink); font-weight: var(--w-semibold); }
 .main { flex: 1; min-width: 0; max-width: 860px; }
 .menu-btn { display: none; }
+/* The phone drawer carries its own heading and Close button, because it covers
+   the top bar that opened it. */
+.rail-head { display: none; }
 .footer { max-width: 1240px; margin: 0 auto; padding: 0 16px 28px; color: var(--muted); font-size: var(--fs-small); line-height: var(--lh-small); }
 .footer p { margin: 4px 0; max-width: 860px; }
 
 @media (max-width: 880px) {
   .shell { display: block; padding-top: 12px; }
-  .rail { position: fixed; z-index: 40; inset: 0 25% 0 0; max-height: none; top: 0; border-radius: 0; padding-top: 56px; transform: translateX(-105%); transition: transform 0.2s; }
+  .rail { position: fixed; z-index: 40; inset: 0 25% 0 0; max-height: none; top: 0; border-radius: 0; padding-top: 0; transform: translateX(-105%); transition: transform 0.2s; }
+  .rail-head {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+    position: sticky; top: 0; z-index: 2;
+    margin: 0 -6px; padding: var(--space-2) var(--space-3);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .rail-head span { font-weight: var(--w-semibold); font-size: var(--fs-body); line-height: var(--lh-body); }
   .rail.open { transform: none; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); }
   .menu-btn { display: inline-block; }
   .brand small { display: none; }
@@ -451,8 +461,8 @@ table.ti td.bad input { border-color: var(--error); background: color-mix(in srg
 .search { max-width: 560px; }
 .tb-actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .tb-more { display: none; }
+/* In normal flow, directly under the bar: a sticky sheet would slide behind it. */
 .tb-sheet {
-  position: sticky; top: 0; z-index: 29;
   display: flex; flex-direction: column; gap: var(--space-2);
   padding: var(--space-3); background: var(--panel); border-bottom: 1px solid var(--line);
 }
