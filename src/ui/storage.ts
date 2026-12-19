@@ -18,6 +18,17 @@ export interface Project {
   current: string;
 }
 
+/** Check an untrusted project file before it reaches the app state. */
+export function isProject(value: unknown): value is Project {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const p = value as Record<string, unknown>;
+  if (typeof p.name !== "string" || p.name.trim() === "" || p.name.length > 200) return false;
+  if (typeof p.saved !== "string" || Number.isNaN(Date.parse(p.saved))) return false;
+  if (typeof p.current !== "string") return false;
+  if (typeof p.values !== "object" || p.values === null || Array.isArray(p.values)) return false;
+  return Object.values(p.values).every((v) => typeof v === "object" && v !== null && !Array.isArray(v));
+}
+
 function read<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -30,7 +41,14 @@ function read<T>(key: string, fallback: T): T {
 function readRaw<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as T;
+    // Corrupted storage must not crash the app: keep the shape the caller expects.
+    if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : fallback;
+    if (typeof fallback === "object" && fallback !== null) {
+      return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : fallback;
+    }
+    return parsed;
   } catch {
     return fallback;
   }

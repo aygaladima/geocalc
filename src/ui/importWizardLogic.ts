@@ -19,6 +19,13 @@ import type {
 
 export type WizardStep = 1 | 2 | 3 | 4;
 
+/** The file an imported data set came from, as the browser read it. */
+export interface ImportedFile {
+  /** Media type reported by the browser, e.g. "text/csv"; may be empty. */
+  mediaType: string;
+  bytes: Uint8Array;
+}
+
 export interface Ticks {
   columns: boolean;
   units: boolean;
@@ -89,6 +96,24 @@ export function nextRule(
     return OK;
   }
   return { blocked: true, reason: "This is the last step." };
+}
+
+/**
+ * The one reason the rows cannot be used yet. The import is a single panel, so
+ * there is no step to be blocked on: this is what the button says instead.
+ */
+export function importBlockReason(
+  hasFile: boolean,
+  damage: RawTable["damage"],
+  dataRows: number,
+  roles: string[],
+  assignments: ColumnAssignment[],
+): string | null {
+  if (!hasFile) return "Choose a file first.";
+  if (damage) return "The file has a quote that is never closed, so it cannot be read safely. Fix the file and choose it again.";
+  if (dataRows === 0) return "There are no data rows to import.";
+  if (roles.length > 0 && assignments.every((assignment) => assignment.column < 0)) return "Choose at least one file column.";
+  return null;
 }
 
 /** Which confirmations apply to this layout. */

@@ -22,6 +22,10 @@ Every multi-line input has an **Import data…** button. Paste text or choose a 
 
 Every calculator opens pre-filled with a working example.
 
+GeoCalc is organised into four professional domains: **Core Surveying**, **Geodesy, Positioning & Adjustment**, **Specialist Surveying**, and **Data Tools & Project Management**. The menu groups the calculators this way, with Core Surveying open by default and the specialist groups collapsed.
+
+Every calculator shows two independent badges: **implementation** status (`planned`, `experimental`, `beta`, `stable`) and **evidence** status (`source-identified`, `source-checked`, `independently-tested`, `expert-reviewed`). They record what has actually been checked; they are not a professional certification, and no calculator is marked expert-reviewed until a named qualified human reviews it.
+
 | Module | Calculators |
 | --- | --- |
 | Coordinate geometry | Join & polar (distance, bearing, ΔE/ΔN, quadrant, back bearing); intersections (bearing–bearing, distance–distance, line–circle); chainage and offset |
@@ -39,11 +43,18 @@ Every calculator opens pre-filled with a working example.
 | Cadastral, construction & mining | Deed bearings and distances to coordinates with Bowditch; plot subdivision and beacon list; tolerance check with editable profiles; plumb and verticality check; deformation monitoring (two epochs, chi-square tests); Weisbach triangle for shaft azimuth transfer; dip and strike |
 | Astronomy (optional) | Astronomical azimuth by the hour-angle method; astronomical latitude from a meridian altitude |
 
-Also: projects saved in your browser (export and import as JSON), favourites and recent tools, search, light/dark theme that follows your device, settings for decimals and angle format, and an installable offline app (PWA).
+### Working through a job
+
+* **Projects** keep runs, datasets and work packages together in your browser and export or import as one JSON file.
+* **Workflows** are guided sequences for a traverse, levelling, GNSS, a total station and setting out. Each stage names the calculator to open and shows its progress; a finished workflow prints a project report.
+* **About** on any calculator opens a knowledge page: what it needs, what it assumes, the formula and method it uses, the worked example, and the source of each value with its evidence status.
+* **Export** gives CSV, text or JSON for any result.
+
+Also: favourites and recent tools, search, light/dark theme that follows your device, settings for decimals and angle format, and an installable offline app (PWA).
 
 ### Not built yet
 
-Transition curves, mass haul diagrams, total-station rounds, Crandall adjustment, land resection and figure adjustment (the hydrographic tool has a three-point resection), 3D networks, Lambert / Mercator / stereographic projections, and the length-unit setting. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the full honest list and [`docs/sources.md`](docs/sources.md) for every constant and its source or UNVERIFIED status.
+Transition curves, mass haul diagrams, Crandall adjustment, land resection and figure adjustment (the hydrographic tool has a three-point resection), 3D networks, Lambert / Mercator / stereographic projections, and the length-unit setting. See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the full honest list and [`docs/sources.md`](docs/sources.md) for every constant and its source or UNVERIFIED status.
 
 ## Run it locally
 
@@ -51,16 +62,18 @@ Transition curves, mass haul diagrams, total-station rounds, Crandall adjustment
 npm install
 npm run dev        # development server
 npm run build      # builds dist/index.html (one self-contained file)
-node scripts/bundle.mjs   # checks it is self-contained, writes dist/geocalc-offline.html
+npm run bundle     # build, check it is self-contained, write dist/geocalc-offline.html, print sizes
+npm run typecheck  # tsc --noEmit
+npm test           # the full suite
 ```
 
 ## Run the tests
 
 ```bash
-npx vitest run
+npm test
 ```
 
-The maths is in plain functions in `src/lib` (no DOM). Tests in `tests/` check textbook-style hand solutions, known values (UTM meridian arc, the Geoscience Australia Vincenty example, EPSG belt origins), round trips to better than 1 mm, noise-free least-squares recovery and edge cases. Every calculator is also opened with its example in a simulated browser.
+The maths is in plain functions in `src/lib` and `src/domain` (no DOM), so it can be tested without a browser. Tests in `tests/` check textbook-style hand solutions, known values (UTM meridian arc, the Geoscience Australia Vincenty example, EPSG belt origins), round trips to better than 1 mm, noise-free least-squares recovery and edge cases. Every calculator is also opened with its example in a simulated browser.
 
 ## Publish on GitHub Pages
 

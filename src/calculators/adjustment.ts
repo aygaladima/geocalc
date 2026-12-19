@@ -20,7 +20,7 @@ export const levelNetwork: Calculator = {
   hint: "Weighted adjustment of height differences with residuals, standard deviations and chi-square test.",
   keywords: "least squares levelling network adjustment weights residuals chi square baarda",
   fields: [
-    { key: "fixed", label: "Fixed benchmarks: name, height", type: "textarea", rows: 3 },
+    { key: "fixed", label: "Fixed benchmarks: name, height", importColumns: ["Point", "Height"], type: "textarea", rows: 3 },
     { key: "sig", label: "A-priori σ of a 1 km line (mm per √km)", type: "text", half: true },
     { key: "obs", label: "Height differences: from, to, Δh, distance (m). Weight = 1 / (σ² × distance in km)", type: "textarea", rows: 8, importColumns: ["From", "To", "Δh", "Distance"] },
   ],
@@ -57,8 +57,8 @@ export const network2D: Calculator = {
   hint: "Adjust unknown points from weighted distances and azimuths, with 95 % error ellipses.",
   keywords: "least squares network trilateration adjustment error ellipse coordinates distances bearings azimuth",
   fields: [
-    { key: "fixed", label: "Fixed points: name, Easting, Northing", type: "textarea", rows: 3 },
-    { key: "approx", label: "Unknown points, approximate: name, Easting, Northing", type: "textarea", rows: 3 },
+    { key: "fixed", label: "Fixed points: name, Easting, Northing", importColumns: ["Point", "Easting", "Northing"], type: "textarea", rows: 3 },
+    { key: "approx", label: "Unknown points, approximate: name, Easting, Northing", importColumns: ["Point", "Easting", "Northing"], type: "textarea", rows: 3 },
     { key: "obs", label: "Observations: from, to, type (D = distance in m, B = azimuth), value, σ (m for D, arc-seconds for B)", type: "textarea", rows: 8, importColumns: ["From", "To", "Type", "Value", "Sigma"] },
   ],
   example: {
@@ -114,9 +114,34 @@ export const transform2D: Calculator = {
   hint: "Estimate a 4-parameter (conformal) or 6-parameter (affine) fit and transform other points with residuals.",
   keywords: "transformation conformal affine helmert 2d common points localisation calibration rotation scale translation residuals",
   fields: [
-    { key: "kind", label: "Model", type: "select", options: [{ value: "conformal", label: "Conformal (translation, rotation, one scale): 4 parameters" }, { value: "affine", label: "Affine (two scales, rotation, skew): 6 parameters" }] },
-    { key: "common", label: "Common points: name, E₁, N₁ (from system), E₂, N₂ (to system)", type: "textarea", rows: 6, importColumns: ["Name", "E from", "N from", "E to", "N to"] },
-    { key: "pts", label: "Points to transform: name, E₁, N₁ (optional)", type: "textarea", rows: 3 },
+    { key: "kind", label: "Model", type: "select", group: "Model", options: [{ value: "conformal", label: "Conformal (translation, rotation, one scale): 4 parameters" }, { value: "affine", label: "Affine (two scales, rotation, skew): 6 parameters" }] },
+    {
+      key: "common",
+      group: "Common points",
+      label: "Common points, from system then to system",
+      type: "textarea",
+      rows: 6,
+      importColumns: ["Name", "E from", "N from", "E to", "N to"],
+      columns: [
+        { name: "Point", kind: "text" },
+        { name: "E from", unit: "m", kind: "number" },
+        { name: "N from", unit: "m", kind: "number" },
+        { name: "E to", unit: "m", kind: "number" },
+        { name: "N to", unit: "m", kind: "number" },
+      ],
+    },
+    {
+      key: "pts",
+      group: "Points to transform",
+      label: "Points to transform (optional)",
+      type: "textarea",
+      rows: 3,
+      columns: [
+        { name: "Point", kind: "text" },
+        { name: "E from", unit: "m", kind: "number" },
+        { name: "N from", unit: "m", kind: "number" },
+      ],
+    },
   ],
   example: {
     kind: "conformal",

@@ -2,6 +2,18 @@ import type { AngleFormat } from "../lib/angles";
 
 export type Values = Record<string, string | boolean>;
 
+/** One column of a multi-line data field, as the table input shows it. */
+export interface TableColumn {
+  /** Shown in the header and used by screen readers. */
+  name: string;
+  /** Shown after the name, e.g. "m". Omit when the column has no single unit. */
+  unit?: string;
+  /** How a value is checked. "angle" accepts bearings and DMS. Default "text". */
+  kind?: "text" | "number" | "angle";
+  /** A blank cell is normal here, so it is not marked as a problem. */
+  optional?: boolean;
+}
+
 export interface Field {
   key: string;
   label: string;
@@ -14,8 +26,19 @@ export interface Field {
   showIf?: (v: Values) => boolean;
   /** Column roles for the data import helper. Leave out (or empty) for a field that takes raw text. */
   importColumns?: string[];
+  /**
+   * Columns for the table input: name, unit and how a value is checked. When
+   * this is left out, the table falls back to `importColumns` with no units.
+   */
+  columns?: TableColumn[];
+  /** Build the columns from the widest row, for a table whose width varies. */
+  dynamicColumns?: (width: number) => TableColumn[];
+  /** Each line is one value, even when it contains a separator (NMEA sentences). */
+  rawLines?: boolean;
   /** Occupy half the width on wide screens. */
   half?: boolean;
+  /** A heading above this field, to group related inputs. */
+  group?: string;
 }
 
 export interface Ctx {

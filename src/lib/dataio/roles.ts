@@ -14,10 +14,14 @@ export const ROLE_KINDS: Record<string, RoleKind> = {
   to: "id",
   main: "id",
   cross: "id",
+  Class: "id",
+  "Id (optional)": "id",
 
   // Free text and time.
   Type: "text",
+  Date: "text",
   time: "time",
+  Time: "time",
 
   // Grid and projected coordinates.
   "E from": "easting",
@@ -39,10 +43,14 @@ export const ROLE_KINDS: Record<string, RoleKind> = {
   Y_ref: "northing",
   ng: "northing",
   nl: "northing",
+  "Easting / chainage": "length",
+  "Northing / offset": "length",
 
   // Geographic coordinates.
   lat: "latitude",
   lon: "longitude",
+  "Latitude / Easting": "number",
+  "Longitude / Northing": "number",
 
   // Heights.
   Height: "elevation",
@@ -53,6 +61,7 @@ export const ROLE_KINDS: Record<string, RoleKind> = {
   h: "elevation",
   hg: "elevation",
   hl: "elevation",
+  Elevation: "elevation",
   height: "elevation",
   heightA: "elevation",
   heightB: "elevation",
@@ -74,6 +83,9 @@ export const ROLE_KINDS: Record<string, RoleKind> = {
   BS: "length",
   IS: "length",
   FS: "length",
+  "Top hair": "length",
+  "Middle hair": "length",
+  "Bottom hair": "length",
 
   // Angles.
   GHA: "angle",
@@ -88,9 +100,17 @@ export const ROLE_KINDS: Record<string, RoleKind> = {
   roll: "angle",
   pitch: "angle",
   "Angle / bearing": "angle",
+  Angle: "angle",
+  Azimuth: "angle",
+  "Apparent dip": "angle",
+  "Vertical angle": "angle",
 
   // Unit-free numbers.
   Value: "number",
+  "Standard deviation": "number",
+  "Horizontal RMSEr limit": "number",
+  "Vertical RMSEz limit": "number",
+  "TAI − UTC (s)": "number",
   Sigma: "number",
   sigma: "number",
   sigmaE: "number",

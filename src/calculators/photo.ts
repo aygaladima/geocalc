@@ -627,6 +627,8 @@ const classAccuracy: Calculator = {
       label: "Confusion matrix: one row per line, counts separated by commas (square)",
       type: "textarea",
       rows: 6,
+      // A confusion matrix is square but its size is the user's choice.
+      dynamicColumns: (width) => Array.from({ length: width }, (_, i) => ({ name: `Class ${i + 1}`, kind: "number" })),
     },
   ],
   example: {

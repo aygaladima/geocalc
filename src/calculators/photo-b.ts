@@ -225,6 +225,7 @@ const worldFile: Calculator = {
       label: "World file: six numbers, one per line, in the order A, D, B, E, C, F",
       type: "textarea",
       rows: 6,
+      columns: [{ name: "Value", kind: "number" }],
       showIf: (v) => v.mode === "reverse",
     },
     { key: "imgW", label: "Image width (pixels)", type: "text", half: true },

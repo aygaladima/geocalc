@@ -17,6 +17,12 @@ async function openCalculator(hash: string) {
   return { host, root };
 }
 
+/** The text a table field stands for, rebuilt from its cells. */
+const readTable = (host: HTMLElement) =>
+  Array.from(host.querySelectorAll<HTMLTableRowElement>("table.ti tbody tr"))
+    .map((tr) => Array.from(tr.querySelectorAll<HTMLInputElement>("input")).map((i) => i.value).join(", "))
+    .join("\n");
+
 const setValue = async (el: HTMLTextAreaElement | HTMLSelectElement, value: string) => {
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLSelectElement.prototype;
   const setter = Object.getOwnPropertyDescriptor(proto, "value")!.set!;
@@ -56,9 +62,13 @@ describe("data import dialog", () => {
 
     const use = Array.from(dialog!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.startsWith("Use these"))!;
     await act(async () => use.click());
+    // The field already holds the example, so the import asks before replacing it.
+    const ask = Array.from(host.querySelectorAll<HTMLElement>('[role="dialog"]')).find((d) => d.textContent?.includes("already has"))!;
+    expect(ask).toBeTruthy();
+    const replace = Array.from(ask!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Replace them")!;
+    await act(async () => replace.click());
 
-    const field = host.querySelector<HTMLTextAreaElement>("textarea")!;
-    expect(field.value).toBe("A, 1.5, 2.5\nB, 3.5, 4.5");
+    expect(readTable(host)).toBe("A, 1.5, 2.5\nB, 3.5, 4.5");
     expect(host.querySelector(".error")).toBeNull();
     root.unmount();
   });
@@ -74,7 +84,12 @@ describe("data import dialog", () => {
     expect(dialog.textContent).toContain("Use pasted text");
     const use = Array.from(dialog.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Use pasted text")!;
     await act(async () => use.click());
-    expect(host.querySelector<HTMLTextAreaElement>("textarea")!.value).toBe(sentence);
+    // The field already holds an example, so the import asks before replacing it.
+    const ask = Array.from(host.querySelectorAll<HTMLElement>('[role="dialog"]')).find((d) => d.textContent?.includes("already has"))!;
+    const replace = Array.from(ask!.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Replace them")!;
+    await act(async () => replace.click());
+    // The field is a table now: the whole sentence is the first cell, commas and all.
+    expect(host.querySelector<HTMLInputElement>('input[data-row="0"][data-col="0"]')!.value).toBe(sentence);
     root.unmount();
   });
 

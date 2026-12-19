@@ -264,7 +264,7 @@ const dipStrike: Calculator = {
     },
     {
       key: "pts",
-      label: "Points: name, E, N, elevation of the bed (one per line, exactly 3 lines)",
+      label: "Points: name, E, N, elevation of the bed (one per line, exactly 3 lines)", importColumns: ["Point", "Easting", "Northing", "Elevation"],
       type: "textarea",
       rows: 4,
       showIf: (v) => v.mode === "three",
@@ -274,7 +274,7 @@ const dipStrike: Calculator = {
     { key: "section", label: "Azimuth of the vertical section", type: "text", half: true, showIf: (v) => v.mode === "apparent" },
     {
       key: "app",
-      label: "Apparent dips: apparent dip, azimuth of its section (the direction in which it dips; negative dip if the bed rises that way). Exactly 2 lines.",
+      label: "Apparent dips: apparent dip, azimuth of its section (the direction in which it dips; negative dip if the bed rises that way). Exactly 2 lines.", importColumns: ["Apparent dip", "Azimuth"],
       type: "textarea",
       rows: 3,
       showIf: (v) => v.mode === "two",

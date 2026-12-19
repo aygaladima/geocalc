@@ -75,6 +75,10 @@ export function DataImportDialog({ roles, onApply, onClose, title, bare, initial
 
   const loadFile = async (file: File | undefined) => {
     if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setFileError('"' + file.name + '" is larger than 25 MB, which is too large to import safely.');
+      return;
+    }
     try {
       const value = await file.text();
       setText(value.replace(/^\uFEFF/, ""));
@@ -184,7 +188,7 @@ export function DataImportDialog({ roles, onApply, onClose, title, bare, initial
 
           {roles.length > 0 ? (
             <>
-              <h3 style={{ margin: "14px 0 6px", fontSize: "1.1rem" }}>Which column is which?</h3>
+              <h3 className="iw-sub">Which column is which?</h3>
               <div className="fields">
                 {roles.map((role, j) => (
                   <div key={`${role}-${j}`}>
@@ -199,7 +203,7 @@ export function DataImportDialog({ roles, onApply, onClose, title, bare, initial
                 ))}
               </div>
 
-              <h3 style={{ margin: "14px 0 6px", fontSize: "1.1rem" }}>Preview</h3>
+              <h3 className="iw-sub">Preview</h3>
               {effectiveMapping.some((c) => c >= 0) ? (
                 <div className="tablewrap">
                   <table className="data">
@@ -232,8 +236,8 @@ export function DataImportDialog({ roles, onApply, onClose, title, bare, initial
             </>
           ) : (
             <>
-              <h3 style={{ margin: "14px 0 6px", fontSize: "1.1rem" }}>Preview</h3>
-              <pre style={{ margin: 0, maxHeight: 220, overflow: "auto", fontFamily: "var(--mono)", fontSize: "0.85rem", whiteSpace: "pre-wrap" }}>
+              <h3 className="iw-sub">Preview</h3>
+              <pre className="iw-raw-preview" style={{ margin: 0, maxHeight: 220, overflow: "auto", whiteSpace: "pre-wrap" }}>
                 {text.split(/\r\n|\n|\r/).slice(0, 8).join("\n")}
               </pre>
               <p className="hint" style={{ margin: "6px 0 0" }}>This field takes the text as it is.</p>

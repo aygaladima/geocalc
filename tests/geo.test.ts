@@ -153,8 +153,20 @@ describe("datum shifts", () => {
     expect(Math.hypot(r.e! - 700000 + 0, 0)).toBeGreaterThan(1);
   });
   it("flags UNVERIFIED parameters before running", () => {
-    const info = conversionInfo("EPSG:26392", "EPSG:32632", "helmert", "minna-wgs84-1754");
-    expect(info.issues.some((i) => i.fatal && /UNVERIFIED/.test(i.text))).toBe(true);
+    // EPSG:1754 was checked against the EPSG registry (v11.022) and is VERIFIED,
+    // so it no longer raises the flag. Exercise the mechanism with a temporarily
+    // unverified transformation, then restore the real status.
+    const verified = conversionInfo("EPSG:26392", "EPSG:32632", "helmert", "minna-wgs84-1754");
+    expect(verified.issues.filter((i) => i.fatal)).toHaveLength(0);
+    expect(verified.transforms.map((t) => t.epsg)).toEqual(["EPSG:1754"]);
+    const saved = TRANSFORMS["minna-wgs84-1754"].status;
+    TRANSFORMS["minna-wgs84-1754"].status = "UNVERIFIED";
+    try {
+      const info = conversionInfo("EPSG:26392", "EPSG:32632", "helmert", "minna-wgs84-1754");
+      expect(info.issues.some((i) => i.fatal && /UNVERIFIED/.test(i.text))).toBe(true);
+    } finally {
+      TRANSFORMS["minna-wgs84-1754"].status = saved;
+    }
     const ok = conversionInfo("EPSG:26392", "EPSG:32632", "geocentric");
     expect(ok.issues.filter((i) => i.fatal)).toHaveLength(0);
   });

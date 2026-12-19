@@ -22,6 +22,19 @@ export function fitTransform(kind: "conformal" | "affine", pts: Common[]): Trans
   const n = pts.length;
   const need = kind === "conformal" ? 2 : 3;
   if (n < need) throw new UserError(`a ${kind} transformation needs at least ${need} common points (you gave ${n})`);
+  // A repeated common point adds no information but would be counted as
+  // redundancy, so the fit would look better checked than it is.
+  const seen = new Map<string, string>();
+  for (const p of pts) {
+    const key = `${p.from.e},${p.from.n}`;
+    const previous = seen.get(key);
+    if (previous !== undefined) {
+      throw new UserError(
+        `common points ${previous} and ${p.name} have the same source coordinates (${p.from.e}, ${p.from.n}). Remove the duplicate: it adds no information and would overstate the redundancy.`,
+      );
+    }
+    seen.set(key, p.name);
+  }
   const cf = { e: pts.reduce((s, p) => s + p.from.e, 0) / n, n: pts.reduce((s, p) => s + p.from.n, 0) / n };
   const ct = { e: pts.reduce((s, p) => s + p.to.e, 0) / n, n: pts.reduce((s, p) => s + p.to.n, 0) / n };
   const x = pts.map((p) => ({ e: p.from.e - cf.e, n: p.from.n - cf.n }));

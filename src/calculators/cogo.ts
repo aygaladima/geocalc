@@ -156,7 +156,7 @@ export const offsets: Calculator = {
     { key: "a", label: "Line start A: Easting, Northing", type: "text", half: true },
     { key: "b", label: "Line end B: Easting, Northing", type: "text", half: true },
     { key: "mode", label: "Mode", type: "select", options: [{ value: "to", label: "Points → chainage & offset" }, { value: "from", label: "Chainage & offset → coordinates" }] },
-    { key: "rows", label: "Points: name, Easting, Northing  |  or: name, chainage, offset (right of A→B is +)", type: "textarea", rows: 5 },
+    { key: "rows", label: "Points: name, Easting, Northing  |  or: name, chainage, offset (right of A→B is +)", importColumns: ["Point", "Easting / chainage", "Northing / offset"], type: "textarea", rows: 5 },
   ],
   example: { a: "1000, 1000", b: "1200, 1100", mode: "to", rows: "P1, 1050, 1060\nP2, 1120, 1020\nP3, 1180, 1120" },
   compute(v, ctx) {
@@ -196,7 +196,18 @@ export const areaCoords: Calculator = {
   title: "Area by coordinates",
   hint: "Shoelace method with cross-product working, perimeter, and m², hectares and acres.",
   keywords: "area parcel shoelace coordinates perimeter hectare acre plot",
-  fields: [{ key: "points", label: "Boundary points in order: name, Easting, Northing (clockwise or anticlockwise)", type: "textarea", rows: 7, importColumns: ["Name", "Easting", "Northing"] }],
+  fields: [{
+    key: "points",
+    label: "Boundary points in order (clockwise or anticlockwise)",
+    type: "textarea",
+    rows: 7,
+    importColumns: ["Name", "Easting", "Northing"],
+    columns: [
+      { name: "Point", kind: "text" },
+      { name: "Easting", unit: "m", kind: "number" },
+      { name: "Northing", unit: "m", kind: "number" },
+    ],
+  }],
   example: { points: "A, 1000.00, 1000.00\nB, 1120.50, 1015.20\nC, 1150.75, 1090.40\nD, 1060.20, 1135.60\nE, 985.30, 1080.10" },
   compute(v, ctx) {
     const f = ctx.f;
@@ -244,7 +255,11 @@ export const areaOffsets: Calculator = {
   keywords: "area offsets trapezoidal simpson irregular boundary",
   fields: [
     { key: "h", label: "Interval between offsets", type: "text", half: true },
-    { key: "offs", label: "Offsets (commas or spaces)", type: "textarea", rows: 3 },
+    {
+      key: "offs", label: "Offsets (commas or spaces)", type: "textarea", rows: 3,
+      // The count varies with the data, so the table takes its width from the text.
+      dynamicColumns: (width) => Array.from({ length: width }, (_, i) => ({ name: `Offset ${i + 1}`, unit: "m", kind: "number" })),
+    },
   ],
   example: { h: "10", offs: "0, 4.2, 5.8, 6.1, 5.0, 3.3, 0" },
   compute(v, ctx) {

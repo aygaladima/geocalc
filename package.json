@@ -1,14 +1,18 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "geocalc",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0-dev",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "bundle": "vite build && node scripts/bundle.mjs && node scripts/bundle-report.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "clsx": "2.1.1",
@@ -22,6 +26,7 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "5.1.1",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^29.1.1",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",

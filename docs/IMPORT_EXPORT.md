@@ -69,3 +69,17 @@ The wizard replaces the inside of `ImportDialog` and keeps its name and props, s
 **The quick import stays.** Pasting data on step 1 opens the existing quick import, so the old header checkbox, mapping, preview and `, `-joined output keep working unchanged.
 
 **Not done here.** Full validation (Phase 2), corrections (Phase 3) and export (Phase 4) are later prompts. No browser was available in this workspace, so the sample file `tests/fixtures/dataio/european.csv` was checked through the engine and jsdom tests, not by hand in a browser.
+
+## Project backup (Phase 5, first item)
+
+A project backup is one JSON file holding every workspace, project, work package, data set and calculation run in the browser. It is written by **Workspaces → Backup → Export backup file** and read by **Import backup file…**.
+
+The format, the limits (100 MB and 5,000 entries, from D-009) and the import rules are in `docs/PROJECT_FORMAT.md`. The code is `src/storage/package.ts`; the tests are `tests/package.test.ts` and two cases in `tests/workspace-dialog.test.tsx`.
+
+The rules that matter:
+
+- **Nothing is written before the whole file is validated.** A refused file leaves the browser's data untouched.
+- **Nothing is overwritten.** A record whose id is already in use with different content is imported under a new id, and its children are re-pointed. Both copies survive.
+- **Nothing is executed.** The file is JSON, read field by field into new records, and names such as `__proto__` are refused.
+
+This is the backup for the workspace records. The older **Projects** dialog still exports and imports calculator inputs on their own (a `.geocalc.json` file), and that format is unchanged.

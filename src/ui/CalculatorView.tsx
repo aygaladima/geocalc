@@ -1,11 +1,53 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Calculator, Ctx, Field, Result, Values } from "../calculators/types";
+import type { Calculator, Ctx, Field, Result, TableColumn, Values } from "../calculators/types";
 import { Results } from "./Results";
+import { TableInput } from "./TableInput";
 import { ImportDialog } from "./Dialogs";
-import { resultToCsv, resultToText } from "./exporters";
+import { Modal } from "./Modal";
+import { KnowledgeDialog } from "./KnowledgeDialog";
+import { knowledgePage } from "../knowledge/pages";
+import { resultToCsv, resultToJson, resultToText } from "./exporters";
 import { download } from "./storage";
 import { editedLine, provenanceLine } from "./importWizardLogic";
+import { splitRows } from "../lib/parse";
+import { DOMAINS, catalogueById } from "../catalogue";
+import { buildCalculationRun, buildDatasetRecord } from "../domain/provenance";
+import type { CalculationRunRecord, DatasetRecord } from "../domain/models";
+import type { CurrentProject } from "../storage/currentProject";
+import { APP_VERSION } from "../appVersion";
 import type { ImportedDataset } from "../lib/dataio/types";
+import type { ImportedFile } from "./importWizardLogic";
+import { checkImportedDataset } from "../domain/quality";
+
+/*
+ * The columns a table shows: the ones the calculator declares, else its import
+ * roles with a cautious guess at the unit and the kind. A guess only affects
+ * the red mark and the header; it never changes how a value is read.
+ */
+const ANGLE_NAME = /bearing|angle|azimuth|direction|dip/i;
+const NUMBER_NAME =
+  /^(e|n|h|x|y|z)( from| to)?$|easting|northing|height|distance|depth|offset|chainage|length|radius|hair|sigma|deviation|limit|latitude|longitude|rmse/i;
+const METRE_NAME = /^(e|n|h|x|y|z)( from| to)?$|easting|northing|height|distance|depth|offset|chainage|length|radius|hair/i;
+const AREA_NAME = /^area$|area \(/i;
+
+function tableColumns(f: Field): TableColumn[] | ((width: number) => TableColumn[]) {
+  if (f.columns?.length) return f.columns;
+  if (f.dynamicColumns) return f.dynamicColumns;
+  return (f.importColumns ?? []).map((name) => {
+    const col: TableColumn = { name };
+    if (ANGLE_NAME.test(name)) col.kind = "angle";
+    else if (NUMBER_NAME.test(name)) {
+      col.kind = "number";
+      // A unit is shown only where the column is unambiguously a length. A name
+      // with a slash ("Latitude / Easting") has two meanings, so it gets none.
+      if (METRE_NAME.test(name) && !name.includes("/")) col.unit = "m";
+    } else if (AREA_NAME.test(name)) {
+      col.kind = "number";
+      col.unit = "m²";
+    }
+    return col;
+  });
+}
 
 interface Props {
   calc: Calculator;
@@ -14,27 +56,96 @@ interface Props {
   ctx: Ctx;
   fav: boolean;
   toggleFav: () => void;
+  /** When set, pressing Compute saves a provenance record into this project. */
+  project?: CurrentProject | null;
+  onRunSaved?: (run: CalculationRunRecord) => Promise<void>;
+  /** When set, an imported data set is stored with the run that used it. */
+  onDatasetSaved?: (dataset: DatasetRecord) => Promise<void>;
 }
 
-export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }: Props) {
+export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, project, onRunSaved, onDatasetSaved }: Props) {
   const [out, setOut] = useState<{ result?: Result; error?: string }>({});
   const [tab, setTab] = useState<"calc" | "working">("calc");
   const [dirty, setDirty] = useState(false);
   const [imp, setImp] = useState<Field | null>(null);
   const [copied, setCopied] = useState(false);
-  const [imported, setImported] = useState<{ dataset: ImportedDataset; fieldKey: string; text: string } | null>(null);
+  const [imported, setImported] = useState<{
+    dataset: ImportedDataset;
+    file?: ImportedFile;
+    /** The record already stored for this import, reused on later computes. */
+    saved?: DatasetRecord;
+    fieldKey: string;
+    text: string;
+  } | null>(null);
+  const [lastRun, setLastRun] = useState<CalculationRunRecord | null>(null);
+  const [saveError, setSaveError] = useState(false);
+  const [about, setAbout] = useState(false);
+  /** An import that would overwrite rows already in the field, waiting for an answer. */
+  const [pending, setPending] = useState<{ field: Field; text: string; dataset?: ImportedDataset; file?: ImportedFile } | null>(null);
 
   const run = useCallback(
-    (v: Values) => {
+    (v: Values, saveToProject = false) => {
       try {
-        setOut({ result: calc.compute(v, ctx) });
+        const result = calc.compute(v, ctx);
+        setOut({ result });
+        if (saveToProject && project && onRunSaved) {
+          // When the numbers came from an imported file, store that file's
+          // original cells and link the run to them, so the observation can be
+          // traced back to what the surveyor wrote.
+          // The same import is stored once: a later compute of the same data
+          // reuses the record, instead of writing the file again.
+          const reused = imported?.saved;
+          const dataset =
+            reused ??
+            (imported && onDatasetSaved
+              ? buildDatasetRecord({
+                  projectId: project.projectId,
+                  workPackageId: project.workPackageId,
+                  fileName: imported.dataset.source.fileName,
+                  sha256: imported.dataset.source.sha256,
+                  sourceBytes: imported.file?.bytes,
+                  mediaType: imported.file?.mediaType,
+                  rows: imported.dataset.rows.map((row) => row.original),
+                  appVersion: APP_VERSION,
+                })
+              : undefined);
+          const record = buildCalculationRun({
+            projectId: project.projectId,
+            workPackageId: project.workPackageId,
+            calculatorId: calc.id,
+            calculatorVersion: catalogueById(calc.id)?.version ?? 1,
+            inputs: v,
+            result,
+            appVersion: APP_VERSION,
+            method: calc.title,
+            evidence: catalogueById(calc.id)?.evidence,
+            ...(dataset
+              ? { sourceDatasetIds: [dataset.id], sourceDatasetHashes: { [dataset.id]: dataset.sha256 ?? "" } }
+              : {}),
+          });
+          setSaveError(false);
+          const save = async () => {
+            // A reused record is already in the store: writing it again would
+            // only repeat the file.
+            if (dataset && !reused) await onDatasetSaved!(dataset);
+            await onRunSaved(record);
+          };
+          void save()
+            .then(() => {
+              setLastRun(record);
+              if (dataset && !reused) {
+                setImported((current) => (current && current.dataset === imported?.dataset ? { ...current, saved: dataset } : current));
+              }
+            })
+            .catch(() => setSaveError(true));
+        }
       } catch (e) {
         const m = e instanceof Error ? e.message : String(e);
         setOut({ error: m.charAt(0).toUpperCase() + m.slice(1) + (/[.!?]$/.test(m) ? "" : ".") });
       }
       setDirty(false);
     },
-    [calc, ctx]
+    [calc, ctx, project, onRunSaved, onDatasetSaved, imported]
   );
 
   // Every calculator opens pre-filled and shows its result immediately.
@@ -42,6 +153,14 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
     run(values);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calc.id, ctx]);
+
+  /** Put imported rows into a field, remember where they came from, and compute. */
+  const applyImport = (field: Field, text: string, dataset?: ImportedDataset, file?: ImportedFile) => {
+    const v = { ...values, [field.key]: text };
+    setValues(v);
+    run(v);
+    setImported(dataset ? { dataset, file, fieldKey: field.key, text } : null);
+  };
 
   const change = (key: string, val: string | boolean) => {
     setValues({ ...values, [key]: val });
@@ -80,12 +199,37 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const entry = catalogueById(calc.id);
+  /** What this calculator's method rests on. Empty only if a page is missing. */
+  const references = knowledgePage(calc.id)?.references ?? [];
+  const visibleFields = calc.fields.filter((f) => !f.showIf || f.showIf(values));
+  // A group heading appears once, above the first field that names it.
+  const seenGroups = new Set<string>();
+  const groupedFields = visibleFields.map((f) => {
+    const start = Boolean(f.group) && !seenGroups.has(f.group!);
+    if (f.group) seenGroups.add(f.group);
+    return { field: f, groupStart: start };
+  });
+
   return (
     <article>
       <div className="titlebar">
         <div>
+          {entry && (
+            <p className="crumb">
+              {DOMAINS.find((d) => d.id === entry.domain)?.name ?? "GeoCalc"}
+              {" / "}
+              {entry.discipline}
+            </p>
+          )}
           <h1 className="page">{calc.title}</h1>
           <p className="hint">{calc.hint}</p>
+          {entry && (
+            <p className="status-line">
+              <span className={"badge impl-" + entry.implementation} title={entry.statusBasis}>implementation: {entry.implementation}</span>
+              <span className={"badge ev-" + entry.evidence} title={entry.statusBasis}>evidence: {entry.evidence}</span>
+            </p>
+          )}
         </div>
         <button className="star no-print" aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} title="Favourite" onClick={toggleFav}>{fav ? "★" : "☆"}</button>
       </div>
@@ -96,14 +240,17 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
       </div>
 
       <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
-        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values); }}>
+        <div className="calc-grid">
+        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values, true); }}>
           <h2>Inputs</h2>
-          <p className="sub">One record per line. Separate columns with commas, semicolons or tabs, or use Import data…. The example is already loaded.</p>
+          <p className="sub">The example is already loaded. Paste into any cell, or use Import data… for a file. Nothing is rounded or reformatted: a value keeps the digits you type.</p>
           <div className="fields">
-            {calc.fields.filter((f) => !f.showIf || f.showIf(values)).map((f) => {
+            {groupedFields.map(({ field: f, groupStart }) => {
               const id = `f-${calc.id}-${f.key}`;
               const val = values[f.key];
               const cls = f.half ? "" : "full";
+              const cols = f.type === "textarea" ? tableColumns(f) : null;
+              const tabular = cols !== null && (typeof cols === "function" || cols.length > 0);
               if (f.type === "checkbox")
                 return (
                   <div key={f.key} className={cls || "full"}>
@@ -112,27 +259,49 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
                 );
               return (
                 <div key={f.key} className={cls}>
+                  {groupStart && <h3 className="field-group">{f.group}</h3>}
                   <label className="lbl" htmlFor={id}>{f.label}</label>
                   {f.type === "select" ? (
                     <select id={id} value={String(val ?? "")} onChange={(e) => change(f.key, e.target.value)}>
                       {f.options!.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
+                  ) : tabular ? (
+                    <TableInput
+                      value={String(val ?? "")}
+                      onChange={(text) => change(f.key, text)}
+                      columns={cols!}
+                      raw={f.rawLines}
+                      label={f.label}
+                    />
                   ) : f.type === "textarea" ? (
+                    <textarea id={id} rows={f.rows ?? 5} value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
+                  ) : (
+                    <input id={id} type="text" value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
+                  )}
+                  {f.type === "textarea" && (
                     <>
-                      <textarea id={id} rows={f.rows ?? 5} value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
-                      <div style={{ marginTop: 4 }}>
+                      <div style={{ marginTop: 6 }}>
                         <button type="button" className="btn ghost small" onClick={() => setImp(f)} title="Import CSV, TSV or pasted data" aria-label={`Import data for ${f.label}`}>Import data…</button>
                       </div>
                       {imported && imported.fieldKey === f.key && (
-                        <p className="hint iw-provenance">
-                          {String(values[f.key] ?? "") === imported.text
-                            ? provenanceLine(imported.dataset)
-                            : editedLine(imported.dataset.source.fileName)}
-                        </p>
+                        <>
+                          <p className="hint iw-provenance">
+                            {String(values[f.key] ?? "") === imported.text
+                              ? provenanceLine(imported.dataset)
+                              : editedLine(imported.dataset.source.fileName)}
+                          </p>
+                          {checkImportedDataset(imported.dataset).map((finding) => (
+                            <p
+                              key={finding.id}
+                              className={finding.severity === "error" ? "error" : "note warn"}
+                              role={finding.severity === "error" ? "alert" : "status"}
+                            >
+                              <strong>{finding.severity === "error" ? "Data problem." : "Check."}</strong> {finding.message} {finding.remedy}
+                            </p>
+                          ))}
+                        </>
                       )}
                     </>
-                  ) : (
-                    <input id={id} type="text" value={String(val ?? "")} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => change(f.key, e.target.value)} />
                   )}
                 </div>
               );
@@ -142,10 +311,33 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
             <button type="submit" className="btn">Compute</button>
             <button type="button" className="btn ghost" onClick={loadExample}>Load example</button>
             <button type="button" className="btn ghost" onClick={clear}>Clear</button>
+            <button type="button" className="btn ghost" onClick={() => setAbout(true)}>About</button>
             {dirty && <span className="stale" role="status">Inputs changed: press Compute.</span>}
           </div>
         </form>
 
+        <div className="calc-results">
+        {saveError && <div className="error" role="alert">The result was computed but could not be saved to the project. Export it now if you need a copy.</div>}
+        {lastRun && project && (
+          <div className="hint iw-provenance" role="status">
+            <p>
+              Saved to project “{project.projectName}” · {lastRun.calculatorId} v{lastRun.calculatorVersion} · GeoCalc {lastRun.appVersion} · {new Date(lastRun.createdAt).toLocaleString()}
+              {lastRun.warnings.length > 0 ? " · " + lastRun.warnings.length + " warning(s) recorded" : ""}
+            </p>
+            <p>
+              Method: {lastRun.method}
+              {lastRun.units && Object.keys(lastRun.units).length > 0 ? " · Units: " + Object.entries(lastRun.units).map(([k, v]) => `${k} ${v}`).join(", ") : ""}
+              {lastRun.crs ? " · CRS: " + lastRun.crs : " · No CRS"}
+              {" · Evidence: " + lastRun.evidence}
+            </p>
+            {imported?.saved && (
+              <p>
+                Source data: {imported.saved.fileName ?? imported.saved.name}
+                {imported.saved.sha256 ? " · SHA-256 " + imported.saved.sha256 : ""}
+              </p>
+            )}
+          </div>
+        )}
         {out.error && <div className="error" role="alert">{out.error}</div>}
         {!out.error && !out.result && <div className="note">Enter your data and press Compute.</div>}
         {out.result && !out.error && (
@@ -154,11 +346,25 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
             <div className="row no-print" style={{ marginBottom: 14 }}>
               <button className="btn ghost" onClick={copy}>{copied ? "Copied ✓" : "Copy results"}</button>
               <button className="btn ghost" onClick={() => download(`${calc.id}.csv`, resultToCsv(calc.title, out.result!), "text/csv")}>Export CSV</button>
+              <button className="btn ghost" onClick={() => download(`${calc.id}.json`, resultToJson(calc.title, out.result!), "application/json")}>Export JSON</button>
               <button className="btn ghost" onClick={() => window.print()}>Print or save as PDF</button>
             </div>
           </>
         )}
+        </div>
+        </div>
       </div>
+
+      <section className="card print-only" aria-hidden="true">
+        <h3>Inputs used</h3>
+        {calc.fields.filter((f) => f.type !== "checkbox" && (!f.showIf || f.showIf(values))).map((f) => (
+          <div key={f.key} style={{ marginBottom: 6 }}>
+            <div style={{ fontWeight: "var(--w-medium)", fontSize: "var(--fs-small)", lineHeight: "var(--lh-small)" }}>{f.label}</div>
+            <pre className="raw-value" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{f.type === "select" ? f.options?.find((o) => o.value === values[f.key])?.label : String(values[f.key] ?? "")}</pre>
+          </div>
+        ))}
+        <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
+      </section>
 
       <section className={`card working ${tab === "working" ? "open" : ""}`} aria-label="Working">
         <h2 style={{ fontFamily: "var(--text)" }}>Working</h2>
@@ -166,29 +372,61 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav }:
         {out.result?.working?.length ? out.result.working.map((w, i) => <p key={i}>{w}</p>) : <p style={{ paddingLeft: 0, textIndent: 0 }}>Compute a result first to see the working.</p>}
       </section>
 
-      <section className="card print-only" aria-hidden="true">
-        <h3>Inputs used</h3>
-        {calc.fields.filter((f) => f.type !== "checkbox" && (!f.showIf || f.showIf(values))).map((f) => (
-          <div key={f.key} style={{ marginBottom: 6 }}>
-            <div style={{ fontWeight: 700 }}>{f.label}</div>
-            <pre style={{ margin: 0, fontFamily: "var(--mono)", fontSize: "0.8rem", whiteSpace: "pre-wrap" }}>{f.type === "select" ? f.options?.find((o) => o.value === values[f.key])?.label : String(values[f.key] ?? "")}</pre>
-          </div>
-        ))}
-        <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
+      <section className="card sources" aria-label="Sources">
+        <h2>Sources</h2>
+        {references.length === 0 ? (
+          <p className="sub">No source is recorded for this calculator.</p>
+        ) : (
+          <ul className="report-list">
+            {references.map((text, i) => <li key={i}>{text}</li>)}
+          </ul>
+        )}
+        <p className="hint">For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
+
+      {about && <KnowledgeDialog calculatorId={calc.id} onClose={() => setAbout(false)} />}
       {imp && (
         <ImportDialog
           roles={imp.importColumns ?? []}
           calcId={calc.id}
           onClose={() => setImp(null)}
-          onApply={(text: string, dataset?: ImportedDataset) => {
-            const v = { ...values, [imp.key]: text };
-            setValues(v);
-            run(v);
-            setImported(dataset ? { dataset, fieldKey: imp.key, text } : null);
+          onApply={(text: string, dataset?: ImportedDataset, file?: ImportedFile) => {
+            const existing = String(values[imp.key] ?? "").trim();
+            // Never overwrite rows that are already there without asking.
+            if (existing !== "") {
+              setPending({ field: imp, text, dataset, file });
+              return;
+            }
+            applyImport(imp, text, dataset, file);
           }}
         />
+      )}
+      {pending && (
+        <Modal title="Replace the rows already here?" onClose={() => setPending(null)}>
+          <p>
+            “{pending.field.label}” already has {splitRows(String(values[pending.field.key] ?? "")).length} row
+            {splitRows(String(values[pending.field.key] ?? "")).length === 1 ? "" : "s"}.
+            Replace them with the {splitRows(pending.text).length} imported row{splitRows(pending.text).length === 1 ? "" : "s"}, or add the new rows after them?
+          </p>
+          <div className="row">
+            <button type="button" className="btn" onClick={() => { applyImport(pending.field, pending.text, pending.dataset, pending.file); setPending(null); }}>
+              Replace them
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                const existing = String(values[pending.field.key] ?? "").trimEnd();
+                applyImport(pending.field, existing ? `${existing}\n${pending.text}` : pending.text, pending.dataset, pending.file);
+                setPending(null);
+              }}
+            >
+              Add after them
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setPending(null)}>Cancel</button>
+          </div>
+        </Modal>
       )}
     </article>
   );

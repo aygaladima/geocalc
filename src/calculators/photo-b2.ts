@@ -278,7 +278,7 @@ const mapAccuracyCalc: Calculator = {
     { key: "gsd", label: "GSD in metres (optional)", type: "text", half: true, placeholder: "0.03" },
     {
       key: "classes",
-      label: "Class table (optional): name, horizontal RMSEr limit, vertical RMSEz limit (one per line)",
+      label: "Class table (optional): name, horizontal RMSEr limit, vertical RMSEz limit (one per line)", importColumns: ["Class", "Horizontal RMSEr limit", "Vertical RMSEz limit"],
       type: "textarea",
       rows: 4,
       hint: "Limits in metres. Write 2g for 2 × GSD. Use - to skip a limit. The limits in the example are UNVERIFIED examples, not from a standard.",
