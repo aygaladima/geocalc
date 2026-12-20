@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CALCULATORS, byId } from "./calculators";
-import { catalogueById, domainGroups, menuLabel, searchCatalogue } from "./catalogue";
+import { catalogueById, disciplineByName, domainGroups, menuLabel, searchItems } from "./catalogue";
 import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
 import { HomeView } from "./ui/HomeView";
@@ -10,6 +10,8 @@ import { GuidedSaveDialog } from "./ui/GuidedSave";
 import { ProjectMenu } from "./ui/ProjectMenu";
 import { calculatorGoneMessage, reopenInputs } from "./ui/reopenRun";
 import { WorkflowDialog } from "./ui/WorkflowDialog";
+import { DisciplineView } from "./ui/DisciplineView";
+import { DisciplineLink } from "./ui/DisciplineLink";
 import { UpdateNotice } from "./ui/UpdateNotice";
 import { getCurrentProject, setCurrentProject, type CurrentProject } from "./storage/currentProject";
 import { openStorage } from "./storage/engine";
@@ -40,6 +42,11 @@ export default function App() {
     // A bare URL, or "#/", is the home page.
     if (id === "") return null;
     return byId(last) ? last : null;
+  });
+  /** The open discipline page, or null when a calculator or the home page is shown. */
+  const [discipline, setDiscipline] = useState<string | null>(() => {
+    const id = idFromHash();
+    return id && !byId(id) && disciplineByName(id) ? id : null;
   });
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
@@ -92,6 +99,7 @@ export default function App() {
   }, [refreshTree, dialog, guided, project]);
 
   const calc = currentId ? byId(currentId) ?? CALCULATORS[0] : null;
+  const shownDiscipline = calc === null && discipline ? discipline : null;
   const ctx = useMemo(() => makeCtx(settings), [settings]);
 
   useEffect(() => {
@@ -103,8 +111,16 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const id = idFromHash();
-      if (byId(id)) setCurrentId(id);
-      else if (id === "") setCurrentId(null);
+      if (byId(id)) {
+        setCurrentId(id);
+        setDiscipline(null);
+      } else if (disciplineByName(id)) {
+        setCurrentId(null);
+        setDiscipline(id);
+      } else if (id === "") {
+        setCurrentId(null);
+        setDiscipline(null);
+      }
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -129,7 +145,7 @@ export default function App() {
 
   useEffect(() => {
     if (!calc) {
-      document.title = "GeoCalc · Surveying & geomatics calculations";
+      document.title = shownDiscipline ? `${shownDiscipline} · GeoCalc` : "GeoCalc · Surveying & geomatics calculations";
       return;
     }
     document.title = `${calc.title} · GeoCalc`;
@@ -140,6 +156,17 @@ export default function App() {
   const go = useCallback((id: string) => {
     location.hash = "/" + id;
     setCurrentId(id);
+    setDiscipline(null);
+    setMenu(false);
+    setQuery("");
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  /** Open a discipline page: its description, workflows and calculators. */
+  const goDiscipline = useCallback((name: string) => {
+    location.hash = "/" + encodeURIComponent(name);
+    setCurrentId(null);
+    setDiscipline(name);
     setMenu(false);
     setQuery("");
     window.scrollTo({ top: 0 });
@@ -148,6 +175,7 @@ export default function App() {
   const goHome = useCallback(() => {
     location.hash = "/";
     setCurrentId(null);
+    setDiscipline(null);
     setMenu(false);
     setQuery("");
     window.scrollTo({ top: 0 });
@@ -156,7 +184,7 @@ export default function App() {
   const values: Values = useMemo(() => (calc ? { ...calc.example, ...(all[calc.id] ?? {}) } : {}), [calc, all]);
   const setValues = useCallback((v: Values) => setAll((a) => ({ ...a, [calc?.id ?? ""]: v })), [calc, setAll]);
 
-  const results = query.trim() ? searchCatalogue(query) : null;
+  const results = query.trim() ? searchItems(query) : null;
   /** A menu entry: the short name, so the rail stays readable. */
   const item = (id: string) => {
     const c = byId(id);
@@ -171,6 +199,13 @@ export default function App() {
       <button key={id} className="item" aria-current={id === calc?.id ? "page" : undefined} onClick={() => go(id)}>{c.title}</button>
     ) : null;
   };
+  /** A workflow search result: its title with the discipline it lives in. */
+  const workflowResult = (w: { id: string; title: string; home: { discipline: string } }) => (
+    <button key={w.id} className="item" onClick={() => goDiscipline(w.home.discipline)}>
+      {w.title}
+      <span className="item-sub"> {w.home.discipline}</span>
+    </button>
+  );
 
   /** Remember that a project was used, for the five recent ones in the top bar. */
   const touchRecentProject = useCallback(
@@ -219,6 +254,11 @@ export default function App() {
   ];
 
   const browseProjects = () => { setProjectsTab("projects"); setDialog("workspace"); };
+
+  /** The domain the open discipline sits in, so its group is expanded in the menu. */
+  const openDomainOf = (domainId: string) => Boolean(shownDiscipline && disciplineByName(shownDiscipline)?.domain === domainId);
+  /** Show the workflows of a discipline that has them expanded in the menu. */
+  const showWorkflowForDiscipline = (name: string) => Boolean(shownDiscipline === name);
 
   /** The Project that holds the current Contract, read from stored records when known. */
   const currentProjectName = useMemo(() => {
@@ -312,7 +352,7 @@ export default function App() {
           {results ? (
             <>
               <h3>{results.length} found</h3>
-              {results.map((c) => itemFull(c.id))}
+              {results.map((r) => (r.kind === "workflow" ? workflowResult(r) : itemFull(r.id)))}
               {results.length === 0 && <p style={{ margin: "8px 14px", color: "var(--muted)" }}>Nothing matches. Try “traverse”, “level”, “area” or “UTM”.</p>}
             </>
           ) : (
@@ -320,11 +360,17 @@ export default function App() {
               {favs.length > 0 && (<><h3>Favourites</h3>{favs.map(item)}</>)}
               {recent.length > 1 && (<><h3>Recently used</h3>{recent.slice(0, 4).map(item)}</>)}
               {domainGroups().map((g) => (
-                <details key={g.domain.id} className="domain" open={g.domain.id === (focusDomain ?? "A")}>
+                <details key={g.domain.id} className="domain" open={g.domain.id === (focusDomain ?? "A") || openDomainOf(g.domain.id)}>
                   <summary>{g.domain.name}</summary>
                   {g.disciplines.map((d) => (
-                    <details key={d.discipline} className="discipline">
-                      <summary>{menuLabel(d.discipline)}</summary>
+                    <details key={d.discipline} className="discipline" open={showWorkflowForDiscipline(d.discipline)}>
+                      <summary>
+                        <DisciplineLink
+                          name={d.discipline}
+                          current={shownDiscipline === d.discipline}
+                          onOpen={() => goDiscipline(d.discipline)}
+                        />
+                      </summary>
                       {d.items.map((entry) => item(entry.id))}
                     </details>
                   ))}
@@ -341,7 +387,19 @@ export default function App() {
               {reopenError}
             </p>
           )}
-          {calc === null ? (
+          {calc === null && shownDiscipline ? (
+            <DisciplineView
+              discipline={shownDiscipline}
+              project={project}
+              onOpenCalculator={goCalc}
+              onOpenDomain={(id) => {
+                setFocusDomain(id);
+                setMenu(true);
+                setDiscipline(null);
+                location.hash = "/";
+              }}
+            />
+          ) : calc === null ? (
             <HomeView
               query={query}
               setQuery={setQuery}
@@ -351,6 +409,7 @@ export default function App() {
               onOpen={goCalc}
               onOpenWorkspaces={browseProjects}
               onOpenDomain={(id) => { setFocusDomain(id); setMenu(true); }}
+              onOpenDiscipline={goDiscipline}
             />
           ) : (
           <CalculatorView
@@ -418,7 +477,15 @@ export default function App() {
         />
       )}
       {dialog === "workflows" && (
-        <WorkflowDialog project={project} onClose={() => setDialog(null)} onOpenCalculator={(id) => { setDialog(null); go(id); }} />
+        <WorkflowDialog
+          project={project}
+          onClose={() => setDialog(null)}
+          onOpenDiscipline={(name) => {
+            setDialog(null);
+            goDiscipline(name);
+          }}
+          onOpenCalculator={(id) => { setDialog(null); goCalc(id); }}
+        />
       )}
       {dialog === "settings" && <SettingsDialog settings={settings} set={setSettings} onClose={() => setDialog(null)} />}
     </>

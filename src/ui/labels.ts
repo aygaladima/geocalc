@@ -71,6 +71,12 @@ export const LABELS = {
   savedInputs: {
     heading: "Saved inputs",
   },
+  discipline: {
+    openPage: (name: string) => `Open the ${name} page`,
+    workflows: "Workflows",
+    calculators: "Calculators",
+    planned: "Planned",
+  },
   reopen: {
     action: "Reopen in calculator",
     bannerTitle: "Opened from a saved calculation",

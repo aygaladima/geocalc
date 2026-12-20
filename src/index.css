@@ -637,3 +637,31 @@ table.ti td.bad input { border-color: var(--error); background: color-mix(in srg
   .tb-contract-btn { max-width: 164px; }
   .tb-switcher { max-height: 70vh; }
 }
+
+/* Discipline pages: a link in the menu, the page, workflow cards and the index. */
+.disc-link {
+  background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+  font: inherit; color: inherit; text-align: left;
+  text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 2px;
+}
+.disc-link:hover { text-decoration-color: currentColor; }
+.disc-link[aria-current="page"] { color: var(--ink); text-decoration-color: currentColor; }
+.rail .discipline > summary { display: flex; align-items: center; gap: 0; }
+.rail .discipline > summary::before { margin-right: 0; }
+
+.wf-cards { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.wf-card { display: flex; align-items: flex-start; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
+.wf-card-main { flex: 1; min-width: 200px; }
+.wf-card h3 { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--fs-section); line-height: var(--lh-section); font-weight: var(--w-bold); }
+.wf-meta { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.wf-card.planned { opacity: 0.7; background: color-mix(in srgb, var(--muted) 6%, var(--bg)); }
+.badge.planned { border-color: var(--muted); color: var(--muted); }
+.wf-progress { width: 100%; max-width: 260px; height: 8px; }
+.wf-index { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-3); }
+.wf-index-group h3 { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--fs-body); line-height: var(--lh-body); font-weight: var(--w-bold); }
+.wf-index-domain { color: var(--muted); font-weight: var(--w-regular); font-size: var(--fs-small); }
+.wf-index-link { text-align: left; }
+
+@media (max-width: 400px) {
+  .wf-card { padding: var(--space-2); }
+}

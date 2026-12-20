@@ -66,3 +66,20 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
 - **Activity history** (who changed what, when) is not recorded; the runs and the report are the audit trail today.
 - **Project-level CRS and unit overrides** are not applied to every calculator yet.
 - There is no sync, no account and no server, by design. Backup files are the way data leaves this browser.
+
+## Workflows on discipline pages
+
+19. In the left menu, click the name of a discipline (for example `Levelling and heights`). Its page opens with a breadcrumb
+    (`Core Surveying / Levelling and heights`), one line about the discipline, a **Workflows** section and its **Calculators**.
+    Clicking the arrow beside the discipline still expands or collapses its calculator list.
+20. On the `Traverse computation` page, the card "Traverse: observe, check and adjust" shows its title, description, stage count
+    and a **Start** button when nothing is saved. Press **Start**: the workflow panel opens with its stages.
+21. Open the `Setting out` page. Three variants are built (with a total station, with GNSS, with a level); any planned
+    variant is greyed, marked **Planned**, says "no stages yet" and has no Start button.
+22. Mark one stage done in the workflow panel and close it. The card now shows `1 of N` / the percentage and a **Resume** button.
+    Reload the page: the card still shows the saved progress, and **Resume** reopens the same panel where you left it.
+23. Click **Workflows** in the top bar. The dialog is a read-only index grouped by discipline; each entry shows its discipline and
+    opens that discipline page. There is no Start button in the index.
+24. Type `setting out` in search. The results include the setting-out workflows, each with its discipline shown; clicking one
+    opens the `Setting out` discipline page.
+25. Progress saved by an earlier version still loads: the keys are the same (`sc.workflow.v1.*`) and no saved data changed.

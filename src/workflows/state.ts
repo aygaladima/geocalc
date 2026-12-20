@@ -14,7 +14,9 @@ export interface WorkflowState {
 }
 
 export function startWorkflow(workflowId: string, projectId: string, now = new Date().toISOString()): WorkflowState | undefined {
-  if (!workflowById(workflowId)) return undefined;
+  const workflow = workflowById(workflowId);
+  // A planned workflow has no stages, so it cannot be started.
+  if (!workflow || workflow.stages.length === 0) return undefined;
   return { workflowId, projectId, completed: [], updatedAt: now };
 }
 

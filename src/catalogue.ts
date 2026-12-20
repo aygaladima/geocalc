@@ -41,6 +41,43 @@ export const DOMAINS: Domain[] = [
   },
 ];
 
+/** One profession-level grouping of calculators and workflows inside a domain. */
+export interface Discipline {
+  domain: DomainId;
+  /** The name the navigation, searches and workflow homes all use. */
+  name: string;
+  /** One line shown at the top of the discipline page. */
+  description: string;
+}
+
+/**
+ * Every discipline the navigation knows, in display order. The names are the
+ * catalogue's own discipline names; a workflow's home must name one of these.
+ */
+export const DISCIPLINES: Discipline[] = [
+  { domain: "A", name: "Coordinate geometry (COGO)", description: "Joining points, polar rays, intersections, offsets and chainage." },
+  { domain: "A", name: "Traverse computation", description: "Closed and link traverses: misclosure checks, adjustment and coordinates." },
+  { domain: "A", name: "Levelling and heights", description: "Level books, reduced levels, closing checks and curvature and refraction." },
+  { domain: "A", name: "Areas and volumes", description: "Areas by coordinates or offsets, and volumes from cross-sections." },
+  { domain: "A", name: "Curves and alignment", description: "Simple circular curves and vertical parabolic curves." },
+  { domain: "A", name: "Triangles and field methods", description: "Triangle solving, tape corrections and stadia tacheometry." },
+  { domain: "A", name: "Fundamentals, angles and units", description: "Angles and bearings, length and area units, and map scale." },
+  { domain: "A", name: "Total station", description: "Setting up, radiating, intersecting and transforming total station work." },
+  { domain: "A", name: "Setting out", description: "Marking design points, curves and levels on the ground, by total station, GNSS or level." },
+  { domain: "B", name: "Least-squares adjustment and transformation", description: "Levelling and 2D networks, coordinate transformations and weighted means." },
+  { domain: "B", name: "Geodesy and map projections", description: "Coordinate conversion, datum transformation, UTM and ellipsoid parameters." },
+  { domain: "B", name: "GNSS and positioning", description: "Baselines, closures, networks, site calibration, satellite geometry, time and NMEA." },
+  { domain: "C", name: "Photogrammetry, UAV and remote sensing", description: "Flight planning, photo geometry, georeferencing, LiDAR density and image indices." },
+  { domain: "C", name: "Hydrographic surveying", description: "Soundings, tides, velocity, line planning, position fixing and dredging volumes." },
+  { domain: "C", name: "Cadastral, construction and mining", description: "Deeds, plot subdivision, tolerances, deformation, plumb checks and shaft work." },
+  { domain: "C", name: "Astronomical surveying", description: "Azimuth and latitude from observations of the sun or a star." },
+];
+
+/** The discipline registry entry for a name, if the catalogue knows it. */
+export function disciplineByName(name: string): Discipline | undefined {
+  return DISCIPLINES.find((d) => d.name === name);
+}
+
 export interface CatalogueEntry {
   id: string;
   kind: "calculator";
@@ -249,7 +286,11 @@ export const CATALOGUE: CatalogueEntry[] = CALCULATORS.map(entryFor);
 
 export interface DisciplineGroup {
   discipline: string;
+  /** The registry entry: domain, full name and the one-line description. */
+  info: Discipline;
   items: CatalogueEntry[];
+  /** Workflows homed in this discipline, in definition order. */
+  workflows: WorkflowDefinition[];
 }
 
 export interface DomainGroup {
@@ -257,14 +298,37 @@ export interface DomainGroup {
   disciplines: DisciplineGroup[];
 }
 
-/** Catalogue grouped by domain then discipline, in display order. */
+/** Calculators and workflows grouped by domain then discipline, in display order. */
 export function domainGroups(): DomainGroup[] {
   return DOMAINS.map((domain) => ({
     domain,
-    disciplines: Array.from(new Set(CATALOGUE.filter((e) => e.domain === domain.id).map((e) => e.discipline))).map(
-      (discipline) => ({ discipline, items: CATALOGUE.filter((e) => e.domain === domain.id && e.discipline === discipline) }),
-    ),
+    disciplines: DISCIPLINES.filter((d) => d.domain === domain.id).map((info) => ({
+      discipline: info.name,
+      info,
+      items: CATALOGUE.filter((e) => e.discipline === info.name),
+      workflows: WORKFLOWS.filter((w) => w.home.discipline === info.name),
+    })),
   })).filter((g) => g.disciplines.length > 0);
+}
+
+/** One discipline with its calculators and workflows, or undefined if unknown. */
+export function disciplineGroup(name: string): DisciplineGroup | undefined {
+  for (const g of domainGroups()) {
+    const found = g.disciplines.find((d) => d.discipline === name);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The domain a discipline sits in, for breadcrumbs. */
+export function domainOfDiscipline(name: string): Domain | undefined {
+  const info = disciplineByName(name);
+  return info ? DOMAINS.find((d) => d.id === info.domain) : undefined;
+}
+
+/** Workflows homed in a discipline. */
+export function workflowsInDiscipline(name: string): WorkflowDefinition[] {
+  return WORKFLOWS.filter((w) => w.home.discipline === name);
 }
 
 const MATCHERS: Record<string, RegExp> = {
@@ -272,19 +336,40 @@ const MATCHERS: Record<string, RegExp> = {
   utm: /\butm\b/i,
 };
 
-/** Search the whole catalogue. Synonyms and common abbreviations are expanded. */
+function matchesQuery(hay: string, terms: string[]): boolean {
+  return terms.every((term) => {
+    if (hay.includes(term)) return true;
+    const extra = MATCHERS[term];
+    return extra ? extra.test(hay) : false;
+  });
+}
+
+/** Search the calculators only. Synonyms and common abbreviations are expanded. */
 export function searchCatalogue(query: string): CatalogueEntry[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const terms = q.split(/\s+/).filter(Boolean);
-  return CATALOGUE.filter((entry) => {
-    const hay = `${entry.title} ${entry.description} ${entry.discipline} ${entry.keywords.join(" ")}`.toLowerCase();
-    return terms.every((term) => {
-      if (hay.includes(term)) return true;
-      const extra = MATCHERS[term];
-      return extra ? extra.test(hay) : false;
-    });
-  });
+  return CATALOGUE.filter((entry) =>
+    matchesQuery(`${entry.title} ${entry.description} ${entry.discipline} ${entry.keywords.join(" ")}`.toLowerCase(), terms),
+  );
+}
+
+/** Search the workflows only. Each hit names the discipline it belongs to. */
+export function searchWorkflows(query: string): WorkflowDefinition[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const terms = q.split(/\s+/).filter(Boolean);
+  return WORKFLOWS.filter((w) =>
+    matchesQuery(
+      `${w.title} ${w.description} ${w.home.discipline} ${w.home.instrument ?? ""} ${w.keywords.join(" ")}`.toLowerCase(),
+      terms,
+    ),
+  );
+}
+
+/** Everything search can return: calculators first, then workflows. */
+export function searchItems(query: string): (CatalogueEntry | WorkflowDefinition)[] {
+  return [...searchCatalogue(query), ...searchWorkflows(query)];
 }
 
 /**
@@ -325,9 +410,21 @@ export interface WorkflowStage {
   uses: string[];
 }
 
+/** Where a workflow lives: its discipline page, and the instrument method if it is one of several. */
+export interface WorkflowHome {
+  domain: DomainId;
+  /** A discipline name from the catalogue's own list (DISCIPLINES). */
+  discipline: string;
+  /** The method or instrument this variant is for, e.g. "total station" or "GNSS". */
+  instrument?: string;
+}
+
 /** A guided sequence of calculators and tools for a recognisable surveying task. */
 export interface WorkflowDefinition extends Omit<ToolDefinition, "kind"> {
   kind: "workflow";
+  /** The discipline page the workflow belongs to. */
+  home: WorkflowHome;
+  /** The stages in order. A planned workflow has none. */
   stages: WorkflowStage[];
 }
 
@@ -348,7 +445,11 @@ export function allItems(): CatalogueItem[] {
  * Structural checks over a set of catalogue items. Pure, so it can be tested
  * with deliberately broken fixtures.
  */
-export function validateItems(items: CatalogueItem[], knownCalculatorIds: Set<string>): string[] {
+export function validateItems(
+  items: CatalogueItem[],
+  knownCalculatorIds: Set<string>,
+  knownDisciplines?: Set<string>,
+): string[] {
   const problems: string[] = [];
   const seen = new Map<string, ItemKind>();
   for (const item of items) {
@@ -360,9 +461,42 @@ export function validateItems(items: CatalogueItem[], knownCalculatorIds: Set<st
     if (item.evidence === "expert-reviewed") problems.push(`expert-reviewed may only be assigned by a named human: ${item.id}`);
     if (!item.title.trim()) problems.push(`empty title: ${item.id}`);
   }
+  // Disciplines a workflow may call home: the registry, plus any discipline the
+  // items themselves carry, so a fixture catalogue can be validated on its own.
+  const disciplines = new Set<string>(knownDisciplines ?? DISCIPLINES.map((d) => d.name));
+  for (const item of items) {
+    if (item.kind === "calculator") disciplines.add(item.discipline);
+    else if (item.kind === "tool") disciplines.add(item.discipline);
+  }
   for (const item of items) {
     if (item.kind !== "workflow") continue;
+    const home = item.home as WorkflowHome | undefined;
+    if (!home || typeof home !== "object") {
+      problems.push(`workflow ${item.id} has no home discipline`);
+    } else {
+      if (!home.discipline || !disciplines.has(home.discipline)) {
+        problems.push(`workflow ${item.id} home discipline does not exist: ${home.discipline}`);
+      }
+      if (!DOMAINS.some((d) => d.id === home.domain)) {
+        problems.push(`workflow ${item.id} home has an unknown domain: ${home.domain}`);
+      }
+      const info = disciplineByName(home.discipline);
+      if (info && home.domain !== info.domain) {
+        problems.push(`workflow ${item.id} home domain ${home.domain} does not match discipline ${home.discipline}`);
+      }
+    }
+    const planned = item.implementation === "planned";
+    if (planned && item.stages.length > 0) {
+      problems.push(`planned workflow ${item.id} must have no stages`);
+    }
+    if (!planned && item.stages.length === 0) {
+      problems.push(`workflow ${item.id} has no stages, so it must be planned`);
+    }
+    const stageIds = new Set<string>();
     for (const stage of item.stages) {
+      if (stageIds.has(stage.id)) problems.push(`workflow ${item.id} repeats stage id: ${stage.id}`);
+      stageIds.add(stage.id);
+      if (stage.uses.length === 0) problems.push(`workflow ${item.id} stage ${stage.id} uses no calculator`);
       for (const id of stage.uses) {
         if (!knownCalculatorIds.has(id)) problems.push(`workflow ${item.id} stage ${stage.id} uses unknown calculator: ${id}`);
       }
@@ -373,5 +507,9 @@ export function validateItems(items: CatalogueItem[], knownCalculatorIds: Set<st
 
 /** Validate the real catalogue. Used by tests; returns an empty list when sound. */
 export function validateCatalogue(): string[] {
-  return validateItems(allItems(), new Set(CALCULATORS.map((c) => c.id)));
+  return validateItems(
+    allItems(),
+    new Set(CALCULATORS.map((c) => c.id)),
+    new Set(DISCIPLINES.map((d) => d.name)),
+  );
 }

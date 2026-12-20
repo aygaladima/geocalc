@@ -2,7 +2,7 @@
 // project and the four domains. Everything shown comes from stored data —
 // nothing here is a sample or a placeholder — and each list says what to do
 // when it is empty.
-import { DOMAINS, catalogueById, domainGroups, searchCatalogue } from "../catalogue";
+import { DOMAINS, catalogueById, domainGroups, disciplineByName, searchItems } from "../catalogue";
 import type { CurrentProject } from "../storage/currentProject";
 import { LABELS } from "./labels";
 
@@ -17,10 +17,12 @@ interface Props {
   onOpenWorkspaces: () => void;
   /** Open the menu with this domain expanded. */
   onOpenDomain: (domainId: string) => void;
+  /** Open a discipline page (used by workflow search results). */
+  onOpenDiscipline?: (discipline: string) => void;
 }
 
-export function HomeView({ query, setQuery, favs, recent, project, onOpen, onOpenWorkspaces, onOpenDomain }: Props) {
-  const results = query.trim() ? searchCatalogue(query) : [];
+export function HomeView({ query, setQuery, favs, recent, project, onOpen, onOpenWorkspaces, onOpenDomain, onOpenDiscipline }: Props) {
+  const results = query.trim() ? searchItems(query) : [];
   const shown = results.slice(0, 8);
   const groups = domainGroups();
   const count = (domainId: string) => groups.find((g) => g.domain.id === domainId)?.disciplines.reduce((n, d) => n + d.items.length, 0) ?? 0;
@@ -53,14 +55,32 @@ export function HomeView({ query, setQuery, favs, recent, project, onOpen, onOpe
             ) : (
               <>
                 <ul className="home-list">
-                  {shown.map((e) => (
-                    <li key={e.id}>
-                      <button type="button" className="home-item" onClick={() => onOpen(e.id)}>
-                        <span className="home-item-title">{e.title}</span>
-                        <span className="home-item-sub">{e.discipline}</span>
-                      </button>
-                    </li>
-                  ))}
+                  {shown.map((e) =>
+                    e.kind === "workflow" ? (
+                      <li key={e.id}>
+                        <button
+                          type="button"
+                          className="home-item"
+                          data-kind="workflow"
+                          onClick={() => (onOpenDiscipline ? onOpenDiscipline(e.home.discipline) : onOpenDomain(disciplineByName(e.home.discipline)?.domain ?? "A"))}
+                        >
+                          <span className="home-item-title">{e.title}</span>
+                          <span className="home-item-sub">
+                            Workflow · {e.home.discipline}
+                            {e.home.instrument ? ` · ${e.home.instrument}` : ""}
+                            {e.implementation === "planned" ? " · Planned" : ""}
+                          </span>
+                        </button>
+                      </li>
+                    ) : (
+                      <li key={e.id}>
+                        <button type="button" className="home-item" onClick={() => onOpen(e.id)}>
+                          <span className="home-item-title">{e.title}</span>
+                          <span className="home-item-sub">{e.discipline}</span>
+                        </button>
+                      </li>
+                    ),
+                  )}
                 </ul>
                 {results.length > shown.length && (
                   <p className="hint">And {results.length - shown.length} more. Refine the search to see them.</p>
