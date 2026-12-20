@@ -309,6 +309,106 @@ describe("projects and contracts screens", () => {
   });
 });
 
+describe("delete confirmation shows what will go and offers a backup first", () => {
+  it("counts the contracts, saved calculations and data files of a project and a contract", async () => {
+    const engine = createMemoryEngine();
+    await engine.put<WorkspaceRecord>("workspaces", ws("w1", "Yola Complete"));
+    await engine.put<ProjectRecord>("projects", pr("p1", "w1", "FMC building"));
+    await engine.put<ProjectRecord>("projects", pr("p2", "w1", "Garki road"));
+    await engine.put<WorkPackageRecord>("workPackages", wp("wp1", "p1"));
+    await engine.put<WorkPackageRecord>("workPackages", wp("wp2", "p2"));
+    await engine.put<CalculationRunRecord>("calculationRuns", run("r1", "p1", "traverse", "Bowditch adjustment", "wp1"));
+    await engine.put<CalculationRunRecord>("calculationRuns", run("r2", "p1", "traverse", "Bowditch adjustment", "wp1"));
+    await engine.put<CalculationRunRecord>("calculationRuns", run("r3", "p2", "level", "Rise and fall", "wp2"));
+    await engine.put<DatasetRecord>("datasets", ds("d1", "p1"));
+    await engine.put<DatasetRecord>("datasets", ds("d2", "p2"));
+
+    const { host } = await render(<ProjectsDialog onClose={() => undefined} engineFactory={async () => engine} />);
+    await waitFor(() => Boolean(host.textContent?.includes("Yola Complete")), "projects");
+
+    // Project menu: two contracts, three saved calculations, two data files.
+    await clickLabel(host, "More actions for Yola Complete");
+    await click(host, "Delete");
+    const counts = host.querySelector('[data-testid="delete-counts"]')!;
+    expect(counts.textContent).toContain("2 contracts");
+    expect(counts.textContent).toContain("3 saved calculations");
+    expect(counts.textContent).toContain("2 data files");
+    expect(host.querySelector('[role="alertdialog"]')?.textContent).not.toMatch(banned);
+    await click(host, "Cancel");
+
+    // Contract screen menu: its saved calculations and data files, no contract count.
+    await act(async () => host.querySelector<HTMLButtonElement>(".item-main")!.click());
+    await waitFor(() => Boolean(host.querySelector(".card-main")), "contract card");
+    await act(async () => host.querySelector<HTMLButtonElement>(".card-main")!.click());
+    await waitFor(() => Boolean(host.querySelector("#contract-heading")), "contract screen");
+    await clickLabel(host, "More actions for FMC building");
+    await click(host, "Delete");
+    const contractCounts = host.querySelector('[data-testid="delete-counts"]')!;
+    expect(contractCounts.textContent).toContain("2 saved calculations");
+    expect(contractCounts.textContent).not.toContain("contract");
+    expect(contractCounts.textContent).toContain("1 data file");
+    expect(contractCounts.textContent).not.toContain("data files");
+  });
+
+  it("exports a backup first without deleting anything, then deletes on confirmation", async () => {
+    const engine = createMemoryEngine();
+    await engine.put<WorkspaceRecord>("workspaces", ws("w1", "Yola Complete"));
+    await engine.put<ProjectRecord>("projects", pr("p1", "w1", "FMC building"));
+    await engine.put<WorkPackageRecord>("workPackages", wp("wp1", "p1"));
+    await engine.put<CalculationRunRecord>("calculationRuns", run("r1", "p1", "traverse", "Bowditch adjustment", "wp1"));
+    await engine.put<DatasetRecord>("datasets", ds("d1", "p1"));
+    const { host } = await render(<ProjectsDialog onClose={() => undefined} engineFactory={async () => engine} />);
+    await waitFor(() => Boolean(host.textContent?.includes("Yola Complete")), "projects");
+
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    const origClick = HTMLAnchorElement.prototype.click;
+    let downloaded = "";
+    let body = "";
+    (URL as unknown as { createObjectURL: (b: Blob) => string }).createObjectURL = (b: Blob) => {
+      void b.text().then((t) => { body = t; });
+      return "blob:geocalc-test";
+    };
+    (URL as unknown as { revokeObjectURL: (u: string) => void }).revokeObjectURL = () => undefined;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) { downloaded = this.download; };
+    try {
+      await clickLabel(host, "More actions for Yola Complete");
+      await click(host, "Delete");
+      expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain("Export a backup first");
+
+      await click(host, "Export a backup first");
+      await waitFor(() => Boolean(host.querySelector('[data-testid="delete-export-note"]')), "export note");
+      expect(downloaded).toMatch(/\.json$/);
+      expect(host.querySelector('[data-testid="delete-export-note"]')?.textContent).toContain(downloaded);
+      // Nothing has been deleted yet.
+      expect(await engine.getAll("workspaces")).toHaveLength(1);
+      expect(await engine.getAll("projects")).toHaveLength(1);
+      expect(await engine.getAll("calculationRuns")).toHaveLength(1);
+      expect(await engine.getAll("datasets")).toHaveLength(1);
+
+      // The exported file is a package that can be imported again unchanged.
+      await waitFor(() => body.length > 0, "file body");
+      const parsed = JSON.parse(body);
+      expect(parsed.format).toBe("geocalc-package");
+      expect(parsed.workspaces).toHaveLength(1);
+      expect(parsed.projects).toHaveLength(1);
+      expect(parsed.calculationRuns).toHaveLength(1);
+      expect(parsed.datasets).toHaveLength(1);
+
+      // Delete only happens when the user confirms it.
+      await click(host, "Delete project");
+      await waitFor(async () => (await engine.getAll("workspaces")).length === 0, "deleted");
+      expect(await engine.getAll("projects")).toHaveLength(0);
+      expect(await engine.getAll("calculationRuns")).toHaveLength(0);
+      expect(await engine.getAll("datasets")).toHaveLength(0);
+    } finally {
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+      HTMLAnchorElement.prototype.click = origClick;
+    }
+  });
+});
+
 describe("guided two-step flow", () => {
   it("creates a Project, then the first Contract inside it, then hands back to save", async () => {
     const engine = createMemoryEngine();

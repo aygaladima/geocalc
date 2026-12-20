@@ -457,14 +457,14 @@ function checkReferences(pkg: GeoCalcPackage): void {
       throw new PackageError(`datasets[${i}] ("${(d as { name: string }).name}") belongs to a contract that is not in this package.`);
     const wp = (d as { workPackageId?: string }).workPackageId;
     if (wp !== undefined && !packages.has(wp))
-      throw new PackageError(`datasets[${i}] ("${(d as { name: string }).name}") refers to a hidden default record that is not in this package.`);
+      throw new PackageError(`datasets[${i}] ("${(d as { name: string }).name}") is linked to a record inside its contract that is not in this package. Export the whole contract again.`);
   });
   pkg.calculationRuns.forEach((r, i) => {
     if (!projects.has((r as { projectId: string }).projectId))
       throw new PackageError(`calculationRuns[${i}] belongs to a contract that is not in this package.`);
     const wp = (r as { workPackageId?: string }).workPackageId;
     if (wp !== undefined && !packages.has(wp))
-      throw new PackageError(`calculationRuns[${i}] refers to a hidden default record that is not in this package.`);
+      throw new PackageError(`calculationRuns[${i}] is linked to a record inside its contract that is not in this package. Export the whole contract again.`);
   });
 }
 

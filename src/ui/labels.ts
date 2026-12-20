@@ -126,12 +126,18 @@ export const LABELS = {
       `Delete “${name}” and every contract, saved calculation and data file inside it? This cannot be undone.`,
     contractBody: (name: string) =>
       `Delete “${name}” and every saved calculation and data file inside it? This cannot be undone.`,
+    willDelete: "This will delete:",
+    exportFirst: "Export a backup first",
+    exportFirstNote: "The backup file is saved to your device. Nothing is deleted until you choose Delete.",
+    exportedFirst: (name: string) => `Backup saved to ${name}.`,
   },
   breadcrumbLabel: "Breadcrumb",
   filterByMethod: "Filter by method",
   stepsLabel: "Steps",
   count: {
     contracts: (n: number) => `${n} ${n === 1 ? "contract" : "contracts"}`,
+    savedCalculations: (n: number) => `${n} ${n === 1 ? "saved calculation" : "saved calculations"}`,
+    dataFiles: (n: number) => `${n} ${n === 1 ? "data file" : "data files"}`,
   },
   guided: {
     title: "Save to a contract",

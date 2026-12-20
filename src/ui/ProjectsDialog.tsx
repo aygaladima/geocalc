@@ -208,6 +208,7 @@ export function ProjectsDialog({
   const [renaming, setRenaming] = useState<{ kind: "project" | "contract"; id: string; name: string } | null>(null);
   const [renameText, setRenameText] = useState("");
   const [deleting, setDeleting] = useState<{ kind: "project" | "contract"; id: string; name: string } | null>(null);
+  const [deleteExportNote, setDeleteExportNote] = useState("");
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [newContractOpen, setNewContractOpen] = useState(false);
   const [newName, setNewName] = useState("");
@@ -288,6 +289,24 @@ export function ProjectsDialog({
 
   const contractRuns = contract ? runsOf(contract.id) : [];
   const contractDatasets = contract ? datasetsOf(contract.id) : [];
+
+  /** What a delete will remove, shown before the user confirms it. */
+  const deleteCounts = (kind: "project" | "contract", id: string) => {
+    if (kind === "contract") {
+      return { contracts: 0, runs: runsOf(id).length, datasets: datasetsOf(id).length };
+    }
+    const contracts = contractsOf(id);
+    return {
+      contracts: contracts.length,
+      runs: contracts.reduce((n, c) => n + runsOf(c.id).length, 0),
+      datasets: contracts.reduce((n, c) => n + datasetsOf(c.id).length, 0),
+    };
+  };
+
+  const startDelete = (kind: "project" | "contract", id: string, name: string) => {
+    setDeleteExportNote("");
+    setDeleting({ kind, id, name });
+  };
 
   const methods = useMemo(() => {
     const seen: string[] = [];
@@ -392,6 +411,29 @@ export function ProjectsDialog({
       }
       setDeleting(null);
       await reload(eng);
+    });
+
+  /** Export just the item being deleted, so it can be imported again. */
+  const exportBeforeDelete = () =>
+    guard(deleting?.kind ?? "item", async (eng) => {
+      if (!deleting) return;
+      const pkg = deleting.kind === "project"
+        ? await buildWorkspacePackage(eng, deleting.id, APP_VERSION)
+        : await buildProjectPackage(eng, deleting.id, APP_VERSION);
+      if (!pkg) {
+        setDeleteExportNote("That item is no longer in this browser, so there is nothing to export.");
+        return;
+      }
+      const file =
+        deleting.kind === "project"
+          ? `geocalc-workspace-${safeName(deleting.name)}.json`
+          : `geocalc-project-${safeName(deleting.name)}.json`;
+      download(file, serialisePackage(pkg), "application/json");
+      const total =
+        pkg.workspaces.length + pkg.projects.length + pkg.workPackages.length + pkg.datasets.length + pkg.calculationRuns.length;
+      const note = `${LABELS.deleteConfirm.exportedFirst(file)} (${total} records)`;
+      setDeleteExportNote(note);
+      setMessage(note);
     });
 
   // ----- backup tab -----
@@ -587,7 +629,7 @@ export function ProjectsDialog({
                     onArchive={() => void archive("project", p.id, true)}
                     onRestore={() => void archive("project", p.id, false)}
                     onExport={() => void exportProject(p.id, p.name)}
-                    onDelete={() => setDeleting({ kind: "project", id: p.id, name: p.name })}
+                    onDelete={() => startDelete("project", p.id, p.name)}
                   />
                 </li>
               );
@@ -679,7 +721,7 @@ export function ProjectsDialog({
                     onArchive={() => void archive("contract", c.id, true)}
                     onRestore={() => void archive("contract", c.id, false)}
                     onExport={() => void exportContract(c.id, c.name)}
-                    onDelete={() => setDeleting({ kind: "contract", id: c.id, name: c.name })}
+                    onDelete={() => startDelete("contract", c.id, c.name)}
                   />
                 </li>
               );
@@ -710,7 +752,7 @@ export function ProjectsDialog({
               onArchive={() => void archive("contract", contract.id, true)}
               onRestore={() => void archive("contract", contract.id, false)}
               onExport={() => void exportContract(contract.id, contract.name)}
-              onDelete={() => setDeleting({ kind: "contract", id: contract.id, name: contract.name })}
+              onDelete={() => startDelete("contract", contract.id, contract.name)}
             />
           </div>
 
@@ -834,29 +876,51 @@ export function ProjectsDialog({
       )}
 
       {/* Delete confirmation (inline, destructive action needs an explicit answer) */}
-      {deleting && (
-        <div
-          className="inline-panel danger-panel"
-          role="alertdialog"
-          aria-modal="false"
-          aria-label={deleting.kind === "project" ? LABELS.project.deleteHeading : LABELS.contract.deleteHeading}
-        >
-          <h3>{deleting.kind === "project" ? LABELS.project.deleteHeading : LABELS.contract.deleteHeading}</h3>
-          <p>
-            {deleting.kind === "project"
-              ? LABELS.deleteConfirm.projectBody(deleting.name)
-              : LABELS.deleteConfirm.contractBody(deleting.name)}
-          </p>
-          <div className="row">
-            <button type="button" className="btn danger-solid" onClick={() => void confirmDelete()}>
-              {deleting.kind === "project" ? LABELS.deleteConfirm.deleteProject : LABELS.deleteConfirm.deleteContract}
-            </button>
-            <button type="button" className="btn ghost" onClick={() => setDeleting(null)}>
-              {LABELS.deleteConfirm.cancel}
-            </button>
+      {deleting && (() => {
+        const counts = deleteCounts(deleting.kind, deleting.id);
+        return (
+          <div
+            className="inline-panel danger-panel"
+            role="alertdialog"
+            aria-modal="false"
+            aria-label={deleting.kind === "project" ? LABELS.project.deleteHeading : LABELS.contract.deleteHeading}
+          >
+            <h3>{deleting.kind === "project" ? LABELS.project.deleteHeading : LABELS.contract.deleteHeading}</h3>
+            <p>
+              {deleting.kind === "project"
+                ? LABELS.deleteConfirm.projectBody(deleting.name)
+                : LABELS.deleteConfirm.contractBody(deleting.name)}
+            </p>
+            <p className="delete-counts-title">{LABELS.deleteConfirm.willDelete}</p>
+            <ul className="delete-counts" data-testid="delete-counts">
+              {deleting.kind === "project" && (
+                <li data-count="contracts">{LABELS.count.contracts(counts.contracts)}</li>
+              )}
+              <li data-count="calculations">{LABELS.count.savedCalculations(counts.runs)}</li>
+              <li data-count="data-files">{LABELS.count.dataFiles(counts.datasets)}</li>
+            </ul>
+            <div className="row">
+              <button type="button" className="btn ghost" onClick={() => void exportBeforeDelete()}>
+                {LABELS.deleteConfirm.exportFirst}
+              </button>
+            </div>
+            <p className="hint">{LABELS.deleteConfirm.exportFirstNote}</p>
+            {deleteExportNote && (
+              <p className="hint" role="status" aria-live="polite" data-testid="delete-export-note">
+                {deleteExportNote}
+              </p>
+            )}
+            <div className="row">
+              <button type="button" className="btn danger-solid" onClick={() => void confirmDelete()}>
+                {deleting.kind === "project" ? LABELS.deleteConfirm.deleteProject : LABELS.deleteConfirm.deleteContract}
+              </button>
+              <button type="button" className="btn ghost" onClick={() => setDeleting(null)}>
+                {LABELS.deleteConfirm.cancel}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {report && <ProjectReportDialog data={report} onClose={() => setReport(null)} />}
     </Modal>

@@ -56,7 +56,7 @@ Following decision D-009, a file is refused if it is larger than **100 MB** or h
 
 ## Import rules
 
-1. **The file is validated first.** The format, the version, every record's fields and types, and the links between records are checked before the first write. A record that points at a parent record not in the file is refused, and the message names it.
+1. **The file is validated first.** The format, the version, every record's fields and types, and the links between records are checked before the first write. A record that points at a parent record not in the file is refused, and the message names it in plain words, naming the Project or Contract it should sit under.
 2. **Nothing is executed.** The file is parsed as JSON and read field by field into new records. Input names such as `__proto__`, `constructor` and `prototype` are refused.
 3. **Nothing is overwritten.** If a record's id is already in use:
    - with the **same content and the same references**, it is skipped and counted as already present;
