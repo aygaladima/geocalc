@@ -146,7 +146,34 @@ describe("package export and import", () => {
     };
     const parsed = parsePackage(pkg);
     expect(parsed.ok).toBe(false);
-    if (!parsed.ok) expect(parsed.error).toMatch(/refers to a workspace that is not in this package/);
+    if (!parsed.ok) expect(parsed.error).toMatch(/belongs to a project that is not in this package/);
+    expect(await counts(engine)).toEqual({ workspaces: 1, projects: 1, workPackages: 1, datasets: 1, calculationRuns: 1 });
+  });
+
+  it("refuses a saved calculation or data file whose hidden level is not in the package, in plain words", async () => {
+    const engine = createMemoryEngine();
+    await seed(engine);
+    const pkg = await buildPackage(engine, "2.0.0");
+    const base: GeoCalcPackage = { ...pkg, exportedAt: "2026-12-13T09:00:00.000Z" };
+    const noLevel: GeoCalcPackage = { ...base, workPackages: [] };
+    const parsed = parsePackage(noLevel);
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) {
+      expect(parsed.error).toMatch(/is linked to a record inside its contract that is not in this package/);
+      expect(parsed.error).not.toMatch(/hidden|work package|workspace/i);
+    }
+    // The same wording is used when the data file is the one let go.
+    const withLevel: GeoCalcPackage = {
+      ...base,
+      datasets: [{ ...(base.datasets[0] as object), workPackageId: "wp-missing" } as GeoCalcPackage["datasets"][number]],
+    };
+    const parsedData = parsePackage(withLevel);
+    expect(parsedData.ok).toBe(false);
+    if (!parsedData.ok) {
+      expect(parsedData.error).toMatch(/datasets\[0\].*is linked to a record inside its contract that is not in this package/);
+      expect(parsedData.error).not.toMatch(/hidden|work package|workspace/i);
+    }
+    // Nothing was written by either refusal.
     expect(await counts(engine)).toEqual({ workspaces: 1, projects: 1, workPackages: 1, datasets: 1, calculationRuns: 1 });
   });
 

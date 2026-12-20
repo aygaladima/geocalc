@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-// The Workflows dialog: start, resume, mark stages done, open a calculator and
-// reach the project report at the end.
+// The Workflows dialog and the workflow panel. Opened from the top bar, the
+// dialog is a read-only index grouped by discipline, each entry linking to its
+// discipline page. Opened from a workflow card on that page, it shows the
+// existing panel: stages, progress, mark done, resume and the project report.
 import { describe, expect, it } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import "fake-indexeddb/auto";
 import { WorkflowDialog } from "../src/ui/WorkflowDialog";
 import { openStorage } from "../src/storage/engine";
+import { WORKFLOW_DEFINITIONS, workflowById } from "../src/workflows/definitions";
 import { SCHEMA_VERSION, type CalculationRunRecord, type ProjectRecord } from "../src/domain/models";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -25,36 +28,62 @@ async function click(host: HTMLElement, text: string) {
   await act(async () => button!.click());
 }
 
-async function clickStart(host: HTMLElement, workflowTitle: string) {
-  const item = Array.from(host.querySelectorAll<HTMLLIElement>(".ws-item")).find((li) => li.textContent?.includes(workflowTitle))!;
-  expect(item, workflowTitle).toBeTruthy();
-  const button = Array.from(item.querySelectorAll<HTMLButtonElement>("button")).find((b) => /^(Start|Resume|Review)$/.test(b.textContent?.trim() ?? ""))!;
-  await act(async () => button.click());
-}
-
-describe("workflow dialog", () => {
-  it("lists the five workflows and starts one", async () => {
+describe("workflow dialog: read-only index by discipline", () => {
+  it("groups every workflow by its discipline and links each entry to its discipline page", async () => {
     localStorage.clear();
-    const { host } = await render(<WorkflowDialog project={null} onClose={() => undefined} onOpenCalculator={() => undefined} />);
+    const opened: string[] = [];
+    const { host } = await render(
+      <WorkflowDialog project={null} onClose={() => undefined} onOpenDiscipline={(d) => opened.push(d)} />,
+    );
+    // Every workflow is listed under its own discipline heading.
     for (const title of ["Traverse: observe", "Levelling: book", "GNSS control", "Total station", "Setting out"]) {
       expect(host.textContent).toContain(title);
     }
-    await clickStart(host, "Traverse: observe");
+    const groups = Array.from(host.querySelectorAll<HTMLElement>(".wf-index-group"));
+    const groupOf = (title: string) => groups.find((g) => g.textContent?.includes(title))!;
+    expect(groupOf("Traverse: observe").querySelector("h3")?.textContent).toContain("Traverse computation");
+    expect(groupOf("Setting out with a level").querySelector("h3")?.textContent).toContain("Setting out");
+    // Every entry links to its discipline page.
+    const links = Array.from(host.querySelectorAll<HTMLButtonElement>(".wf-index-link"));
+    expect(links.length).toBe(WORKFLOW_DEFINITIONS.length);
+    const settingOut = links.find((b) => b.textContent?.includes("Setting out with GNSS"))!;
+    expect(settingOut.textContent).toContain("Setting out");
+    await act(async () => settingOut.click());
+    expect(opened).toEqual(["Setting out"]);
+    // The index is read-only: no Start, Resume or Mark done button.
+    for (const b of Array.from(host.querySelectorAll<HTMLButtonElement>("button"))) {
+      expect(["Start", "Resume", "Review", "Mark done"]).not.toContain(b.textContent?.trim());
+    }
+    // Planned variants are marked in the index too.
+    expect(host.textContent).toMatch(/Planned/);
+    // Plain wording: workflows are checklists of calculators and do not read instrument files.
+    expect(host.textContent).toContain("guided checklist of calculators");
+    expect(host.textContent).toContain("do not read instrument files");
+  });
+});
+
+describe("workflow panel (opened from a discipline page card)", () => {
+  it("starts a workflow and shows its stages", async () => {
+    localStorage.clear();
+    const { host } = await render(
+      <WorkflowDialog project={null} onClose={() => undefined} initialWorkflowId="wf-traverse" />,
+    );
+    expect(host.textContent).toContain("Traverse: observe");
     expect(host.textContent).toContain("0 of 3 stages done");
   });
 
   it("marks a stage done and resumes from local storage", async () => {
     localStorage.clear();
-    const first = await render(<WorkflowDialog project={null} onClose={() => undefined} onOpenCalculator={() => undefined} />);
-    await clickStart(first.host, "Traverse: observe");
+    const first = await render(
+      <WorkflowDialog project={null} onClose={() => undefined} initialWorkflowId="wf-traverse" />,
+    );
     await click(first.host, "Mark done");
     expect(first.host.textContent).toContain("1 of 3 stages done");
     await act(async () => first.root.unmount());
 
-    const second = await render(<WorkflowDialog project={null} onClose={() => undefined} onOpenCalculator={() => undefined} />);
-    const item = Array.from(second.host.querySelectorAll<HTMLLIElement>(".ws-item")).find((li) => li.textContent?.includes("Traverse: observe"))!;
-    expect(item.textContent).toContain("33 % done");
-    await clickStart(second.host, "Traverse: observe");
+    const second = await render(
+      <WorkflowDialog project={null} onClose={() => undefined} initialWorkflowId="wf-traverse" />,
+    );
     expect(second.host.textContent).toContain("resumed from where you left it");
     expect(second.host.textContent).toContain("1 of 3 stages done");
   });
@@ -63,9 +92,13 @@ describe("workflow dialog", () => {
     localStorage.clear();
     const opened: string[] = [];
     const { host } = await render(
-      <WorkflowDialog project={null} onClose={() => undefined} onOpenCalculator={(id) => opened.push(id)} />,
+      <WorkflowDialog
+        project={null}
+        onClose={() => undefined}
+        initialWorkflowId="wf-levelling"
+        onOpenCalculator={(id) => opened.push(id)}
+      />,
     );
-    await clickStart(host, "Levelling: book");
     const open = Array.from(host.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim().startsWith("Open "))!;
     expect(open).toBeTruthy();
     await act(async () => open.click());
@@ -114,11 +147,15 @@ describe("workflow dialog", () => {
     await engine.put("calculationRuns", run);
 
     const { host } = await render(
-      <WorkflowDialog project={{ projectId: "wf-pr1", projectName: "Workflow test site" }} onClose={() => undefined} onOpenCalculator={() => undefined} />,
+      <WorkflowDialog
+        project={{ projectId: "wf-pr1", projectName: "Workflow test site" }}
+        onClose={() => undefined}
+        initialWorkflowId="wf-levelling"
+      />,
     );
-    await clickStart(host, "Levelling: book");
-    for (let i = 0; i < 3; i += 1) await click(host, "Mark done");
-    expect(host.textContent).toContain("3 of 3 stages done");
+    const stages = workflowById("wf-levelling")!.stages.length;
+    for (let i = 0; i < stages; i += 1) await click(host, "Mark done");
+    expect(host.textContent).toContain(`${stages} of ${stages} stages done`);
     expect(host.textContent).toContain("complete");
 
     await click(host, "Project report");
@@ -130,5 +167,16 @@ describe("workflow dialog", () => {
     expect(report).toBeTruthy();
     expect(report!.textContent).toContain("Workflow test site");
     expect(report!.textContent).toContain("Closing error 0.004 m");
+  });
+
+  it("does not open a planned workflow that has no stages", async () => {
+    localStorage.clear();
+    const planned = WORKFLOW_DEFINITIONS.find((w) => w.implementation === "planned")!;
+    const { host } = await render(
+      <WorkflowDialog project={null} onClose={() => undefined} initialWorkflowId={planned.id} />,
+    );
+    // Falls back to the read-only index, with no stages and no Start button.
+    expect(host.querySelector(".wf-index")).toBeTruthy();
+    expect(Array.from(host.querySelectorAll<HTMLButtonElement>("button")).some((b) => b.textContent?.trim() === "Start")).toBe(false);
   });
 });

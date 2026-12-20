@@ -1,6 +1,6 @@
 # Decisions for Stage M-a (choices the prompt did not fix)
 
-1. **Workspace was empty.** It contained only the starter app. The Appendix B reference files (angles, parse, matrix, cogo, types, helpers) were created word for word. `src/App.tsx`, `src/ui/*` and `src/calculators/index.ts` (marked stand-in) were created only so that the calculators can be seen and `npm run build` produces a working page. They are not part of the merge.
+1. **Working environment was empty.** It contained only the starter app. The Appendix B reference files (angles, parse, matrix, cogo, types, helpers) were created word for word. `src/App.tsx`, `src/ui/*` and `src/calculators/index.ts` (marked stand-in) were created only so that the calculators can be seen and `npm run build` produces a working page. They are not part of the merge.
 2. **Vitest was not installed.** It was added with `npm install -D vitest` (a dev tool, no runtime dependency). `package.json` and the lock file changed because of that only.
 3. **Single checkpoint run.** All five calculators were built in one pass because there was room; the two-checkpoint split was not needed.
 4. **Sounding reduction convention** (as specified): depth below surface = reading + draft + squat + settlement − heave; reduced depth = that − tide; seabed height = −reduced depth. Squat, settlement and draft must be zero or more (a negative value is refused with a plain sentence, because they are entered as sinkage). Observed depth must be zero or more.

@@ -15,7 +15,7 @@ No split lib files so far.
 
 ## Reference copies (reference copy, identical to the real project, do not merge)
 
-These were created because they were missing in this workspace. They are word for word Appendix B of the build prompt:
+These were created because they were missing in this environment. They are word for word Appendix B of the build prompt:
 
 - `src/lib/angles.ts`
 - `src/lib/parse.ts`
@@ -24,7 +24,7 @@ These were created because they were missing in this workspace. They are word fo
 - `src/calculators/types.ts`
 - `src/calculators/helpers.ts`
 
-## Workspace stand-ins (do not merge)
+## Working environment stand-ins (do not merge)
 
 - `src/calculators/index.ts` (stand-in registry)
 - `src/App.tsx`, `src/standin/PlotView.tsx` (stand-in viewer)
@@ -41,7 +41,7 @@ import { FINISH_CALCULATORS } from "./finish";
 
 and add `...FINISH_CALCULATORS` after the existing entries of the exported calculator array.
 
-In this workspace the stand-in registry contains exactly:
+In this environment the stand-in registry contains exactly:
 
 ```ts
 import { FINISH_CALCULATORS } from "./finish";

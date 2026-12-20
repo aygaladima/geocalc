@@ -24,7 +24,7 @@ Do not edit `GROUPS`. The group name used by Module L is exactly `Photogrammetry
 
 ## Reference copies (identical to the real project, do not merge)
 
-These files were missing from the workspace and were created word for word from Appendix B:
+These files were missing from the working environment and were created word for word from Appendix B:
 
 - `src/lib/angles.ts` (reference copy, identical to the real project, do not merge)
 - `src/lib/parse.ts` (reference copy, identical to the real project, do not merge)
@@ -33,11 +33,11 @@ These files were missing from the workspace and were created word for word from 
 - `src/calculators/types.ts` (reference copy, identical to the real project, do not merge)
 - `src/calculators/helpers.ts` (reference copy, identical to the real project, do not merge)
 
-## Workspace stand-ins (do not merge)
+## Working environment stand-ins (do not merge)
 
 - `src/calculators/index.ts`: stand-in registry. It contains the registration line above.
 - `src/App.tsx`: stand-in host app so the module can be tried in a browser.
-- `index.html`: title changed to "SurveyCalc Pro: Photogrammetry, UAV & remote sensing" (workspace only).
+- `index.html`: title changed to "SurveyCalc Pro: Photogrammetry, UAV & remote sensing" (this environment only).
 - `package.json` / `package-lock.json`: Vitest added as a dev dependency (the real project already has it).
 - The `GROUPS` array was not edited. The stand-in app builds its menu from the calculators' own `group` values.
 
@@ -47,4 +47,4 @@ None. `src/lib/photo.ts` and `src/lib/remote.ts` are each well under 600 lines.
 
 ## Module K
 
-No Module K files exist in this workspace, so nothing was left alone or changed.
+No Module K files exist in this environment, so nothing was left alone or changed.

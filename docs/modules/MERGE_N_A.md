@@ -21,7 +21,7 @@ and add this after the existing entries of the calculator array:
 
 Do not edit GROUPS. The group name used is "Cadastral, construction & mining".
 
-## Reference copies created in this workspace (reference copy, identical to the real project, do not merge)
+## Reference copies created in this environment (reference copy, identical to the real project, do not merge)
 - src/lib/angles.ts
 - src/lib/parse.ts
 - src/lib/matrix.ts
@@ -29,7 +29,7 @@ Do not edit GROUPS. The group name used is "Cadastral, construction & mining".
 - src/calculators/types.ts
 - src/calculators/helpers.ts
 
-## Stand-in files in this workspace only (do not merge)
+## Stand-in files in this environment only (do not merge)
 - src/calculators/index.ts   (stand-in registry; contains the registration lines above, marked "Stage N-a")
 - src/App.tsx   (small stand-in viewer so the build shows the calculators)
 - index.html title change

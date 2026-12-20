@@ -16,7 +16,7 @@ That address was checked on 2026-12-09: it redirects to codeload and returns the
 | 0 Baseline audit | Done. 63 calculators counted and tested |
 | 1 Inventory, taxonomy, navigation | Done. 63 catalogue entries in 14 groups and 4 professional domains, synonym search, status badges |
 | 2–4 Foundations | Done or partly done. Storage, projects, import and export work; per-calculator provenance fields are only partly filled |
-| 5 Workspace package | Done. One JSON file holds runs, datasets and work packages, with original files as base64 and their SHA-256 |
+| 5 Backup package | Done. One JSON file holds saved calculations, data files and the hidden default level, with original files as base64 and their SHA-256 |
 | 6 Validation and edge cases | Done. Every calculator has a verdict; one real defect was found and fixed with a failing test first |
 | 7 Workflows, knowledge pages, JSON export | Done. Five guided workflows, an "About" page for every calculator, and JSON export |
 | 8 Offline, PWA, accessibility | **Partly done.** The manifest is linked, an update notice exists, base paths are relative, and accessible names are tested. Real-browser offline, install and update checks are outstanding, so the gate is not passed |
@@ -86,4 +86,4 @@ The list, and what would close each item, is in [`GEOCALC_2.0_HUMAN_ACTIONS.md`]
 
 ## 9. The one-line summary
 
-GeoCalc 2.0 is a local-first surveying workbench with 63 calculators, guided workflows, a per-calculator knowledge page, an atomic workspace export and a versioned offline shell. Its mathematics is tested against independent references wherever one was available, and it says plainly where one was not. It is ready for a person to review, and it is not professionally validated.
+GeoCalc 2.0 is a local-first surveying workbench with 63 calculators, guided workflows, a per-calculator knowledge page, an atomic backup export and a versioned offline shell. Its mathematics is tested against independent references wherever one was available, and it says plainly where one was not. It is ready for a person to review, and it is not professionally validated.

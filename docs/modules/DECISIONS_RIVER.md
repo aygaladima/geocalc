@@ -1,6 +1,6 @@
 # Decisions for river-discharge (choices the prompt did not fix)
 
-1. **Workspace was empty.** Only the Vite template existed, so I created the Appendix B files
+1. **Working environment was empty.** Only the Vite template existed, so I created the Appendix B files
    (angles, parse, matrix, cogo, types, helpers) word for word as reference copies.
 2. **Stand-in app and registry.** `src/App.tsx`, `src/ui/Blocks.tsx` and `src/calculators/index.ts`
    are a small viewer so the build shows the calculator. They are NOT part of the real project.

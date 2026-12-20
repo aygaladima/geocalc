@@ -2,6 +2,7 @@
 // be kept in local storage and resumed after a reload. Nothing here computes a
 // survey result: the stages open calculators, and the calculators do the work.
 import { workflowById } from "./definitions";
+import type { WorkflowStage } from "../catalogue";
 
 export interface WorkflowState {
   /** The workflow definition this state belongs to. */
@@ -14,8 +15,22 @@ export interface WorkflowState {
 }
 
 export function startWorkflow(workflowId: string, projectId: string, now = new Date().toISOString()): WorkflowState | undefined {
-  if (!workflowById(workflowId)) return undefined;
+  const workflow = workflowById(workflowId);
+  // A planned workflow has no stages, so it cannot be started.
+  if (!workflow || workflow.stages.length === 0) return undefined;
   return { workflowId, projectId, completed: [], updatedAt: now };
+}
+
+/**
+ * Stage ids are only unique within a workflow (several workflows share the
+ * setup stage). Find a stage by the calculator it uses as well, so marking a
+ * stage from a calculator page cannot touch a same-named stage of another kind.
+ */
+export function stageByCalculator(state: WorkflowState, calculatorId: string, stageId?: string): string | null {
+  const workflow = workflowById(state.workflowId);
+  if (!workflow) return null;
+  const stage = workflow.stages.find((s) => s.uses.includes(calculatorId) && (stageId === undefined || s.id === stageId));
+  return stage ? stage.id : null;
 }
 
 /** Mark a stage done. Unknown stages and repeats are ignored, never invented. */
@@ -26,8 +41,31 @@ export function completeStage(state: WorkflowState, stageId: string, now = new D
   return { ...state, completed: [...state.completed, stageId], updatedAt: now };
 }
 
+/**
+ * Mark the stage of this workflow that uses the calculator done. The current
+ * stage wins when it uses the calculator; otherwise the first undone stage that
+ * uses it; otherwise the first stage that uses it (a repeat press is a no-op).
+ */
+export function completeStageForCalculator(state: WorkflowState, calculatorId: string, now = new Date().toISOString()): WorkflowState {
+  const workflow = workflowById(state.workflowId);
+  if (!workflow) return state;
+  const uses = workflow.stages.filter((s) => s.uses.includes(calculatorId));
+  if (uses.length === 0) return state;
+  const current = uses.find((s) => !state.completed.includes(s.id));
+  return current ? completeStage(state, current.id, now) : state;
+}
+
 export function resetWorkflow(state: WorkflowState, now = new Date().toISOString()): WorkflowState {
   return { ...state, completed: [], updatedAt: now };
+}
+
+/** The first stage not yet done as `{ stage, number, total }`, or null when every stage is done. */
+export function nextStageInfo(state: WorkflowState): { stage: WorkflowStage; number: number; total: number } | null {
+  const workflow = workflowById(state.workflowId);
+  if (!workflow) return null;
+  const index = workflow.stages.findIndex((stage) => !state.completed.includes(stage.id));
+  if (index < 0) return null;
+  return { stage: workflow.stages[index], number: index + 1, total: workflow.stages.length };
 }
 
 /** The first stage not yet done, or null when every stage is done. */

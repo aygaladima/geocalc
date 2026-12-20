@@ -72,7 +72,7 @@ export class WorkspaceRepository {
   async remove(id: string): Promise<{ ok: boolean; reason?: string }> {
     const projects = await this.engine.getAll<ProjectRecord>("projects");
     if (projects.some((p) => p.workspaceId === id)) {
-      return { ok: false, reason: "This workspace still contains projects. Move or delete them first." };
+      return { ok: false, reason: "This project still contains contracts. Move or delete them first." };
     }
     await this.engine.remove("workspaces", id);
     return { ok: true };
@@ -117,7 +117,7 @@ export class ProjectRepository {
   async remove(id: string): Promise<{ ok: boolean; reason?: string }> {
     const packages = await this.engine.getAll<WorkPackageRecord>("workPackages");
     if (packages.some((p) => p.projectId === id)) {
-      return { ok: false, reason: "This project still contains work packages. Delete them first." };
+      return { ok: false, reason: "This contract still contains saved records. Delete them first." };
     }
     await this.engine.remove("projects", id);
     return { ok: true };

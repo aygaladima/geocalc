@@ -1,6 +1,6 @@
 # Plan
 
-## Folder plan
+## Plan of work
 
 ```
 index.html            entry page

@@ -1,11 +1,11 @@
 # Stage N-a: decisions the prompt did not fix
 
-## Workspace and set-up
-- The workspace was a bare Vite + React + Tailwind template. None of the Appendix B reference files existed, so I created all of them word for word: src/lib/angles.ts, src/lib/parse.ts, src/lib/matrix.ts, src/lib/cogo.ts, src/calculators/types.ts, src/calculators/helpers.ts.
+## Working environment and set-up
+- The working environment was a bare Vite + React + Tailwind template. None of the Appendix B reference files existed, so I created all of them word for word: src/lib/angles.ts, src/lib/parse.ts, src/lib/matrix.ts, src/lib/cogo.ts, src/calculators/types.ts, src/calculators/helpers.ts.
 - Vitest was not installed. I ran `npm install -D vitest` (v4.1.12) because the stack in the prompt includes Vitest. No other package was added. The real project already has Vitest, so nothing needs merging for this.
 - There was no registry, so I made a stand-in src/calculators/index.ts (marked as a stand-in) and a small stand-in viewer in src/App.tsx so the build shows a working page. Neither file is to be merged into the real project.
-- The index.html title was changed to a SurveyCalc title (stand-in workspace only).
-- `tsc --noEmit` in this workspace only covers `src` (tsconfig `include`). I also type-checked tests/ with a temporary config; it passes.
+- The index.html title was changed to a SurveyCalc title (stand-in this environment only).
+- `tsc --noEmit` in this environment only covers `src` (tsconfig `include`). I also type-checked tests/ with a temporary config; it passes.
 - Internet was available. The foot and acre constants were checked against NIST Handbook 44 (2026) App. C and SP 811 (see sources_N_A.md).
 
 ## deed-closure

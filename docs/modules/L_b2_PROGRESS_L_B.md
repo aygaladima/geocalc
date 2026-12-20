@@ -1,8 +1,8 @@
 # Progress: Part L, Stage L-b
 
-## Stage L-b1: not present in this workspace
+## Stage L-b1: not present in this environment
 
-The prompt said L-b1 was finished, but `docs/PROGRESS_L_B.md` and the L-b1 files (world-file, georef-fit, lidar-density, `src/lib/remote-b.ts`) were not in the workspace. They were **not** rebuilt here. Merge notes are in docs/MERGE_L_B.md. The real L-b1 files and results are not verified by this stage.
+The prompt said L-b1 was finished, but `docs/PROGRESS_L_B.md` and the L-b1 files (world-file, georef-fit, lidar-density, `src/lib/remote-b.ts`) were not in the working environment. They were **not** rebuilt here. Merge notes are in docs/MERGE_L_B.md. The real L-b1 files and results are not verified by this stage.
 
 ## Stage L-b2: DONE (2 calculators)
 
@@ -23,5 +23,5 @@ Checks run: `npx tsc --noEmit`, `npx vitest run` (37 tests), `npm run build`. Al
 
 ## What remains
 
-- Stage L-b1 in this workspace, if you want it here: world-file, georef-fit, lidar-density.
+- Stage L-b1 in this environment, if you want it here: world-file, georef-fit, lidar-density.
 - Nothing else remains for L-b2.

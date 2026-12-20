@@ -46,7 +46,7 @@ describe("saving a calculation into a project", () => {
     expect(saved).toHaveLength(1);
     expect(saved[0].calculatorId).toBe("angles");
     expect(saved[0].appVersion).toBe("2.0.0-dev");
-    expect(host.textContent).toContain("Saved to project");
+    expect(host.textContent).toContain("Saved to contract");
     expect(host.textContent).toContain("Yola Industrial Layout");
   });
 
@@ -74,6 +74,9 @@ describe("saving a calculation into a project", () => {
     await act(async () => compute!.click());
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(saved).toHaveLength(0);
-    expect(host.textContent).not.toContain("Saved to project");
+    expect(host.textContent).not.toContain("Saved to contract");
+    // Without a contract, the calculator shows it is not saved and offers Save.
+    expect(host.textContent).toContain("Not saved to a contract");
+    expect(Array.from(host.querySelectorAll("button")).some((b) => b.textContent?.trim() === "Save")).toBe(true);
   });
 });

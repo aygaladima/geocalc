@@ -44,9 +44,10 @@ describe("home page", () => {
     location.hash = "";
     const { host } = await open();
     const text = host.querySelector(".home")!.textContent ?? "";
+    expect(text).not.toMatch(/workspace|work package|folder|\bjob\b/i);
     expect(text).toContain("No calculators used yet");
     expect(text).toContain("No favourites yet");
-    expect(text).toContain("No project open");
+    expect(text).toContain("No contract open");
     // The four domains are real, not placeholders.
     for (const d of DOMAINS) expect(text).toContain(d.name);
     expect(host.querySelectorAll(".domain-card").length).toBe(4);
@@ -62,9 +63,9 @@ describe("home page", () => {
     expect(home.textContent).toContain(catalogueById("traverse")!.title);
     expect(home.textContent).toContain(catalogueById("level-book")!.title);
     expect(home.textContent).toContain("Kano East");
-    expect(home.textContent).toContain("Work package: Boundary");
+    expect(home.textContent).not.toContain("Work package");
     expect(home.textContent).not.toContain("No favourites yet");
-    expect(home.textContent).not.toContain("No project open");
+    expect(home.textContent).not.toContain("No contract open");
   });
 
   it("searches the catalogue and opens a result", async () => {

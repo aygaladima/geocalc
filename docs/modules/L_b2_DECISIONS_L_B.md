@@ -1,16 +1,16 @@
 # Decisions for Part L, Stage L-b (Stage L-b2 entries)
 
-## Workspace situation (most important)
+## Working environment situation (most important)
 
-The prompt said Stage L-b1 was finished and its files were in the workspace. They were not. The workspace was an empty Vite template with no `docs/PROGRESS_L_B.md`, no `src/lib/remote-b.ts`, and no L-b1 calculators. I did not rebuild L-b1 because the prompt says "build only Stage L-b2". I built L-b2 into the file names the prompt fixes. This means:
+The prompt said Stage L-b1 was finished and its files were in the working environment. They were not. The working environment was an empty Vite template with no `docs/PROGRESS_L_B.md`, no `src/lib/remote-b.ts`, and no L-b1 calculators. I did not rebuild L-b1 because the prompt says "build only Stage L-b2". I built L-b2 into the file names the prompt fixes. This means:
 
-- `src/lib/photo-b.ts`, `src/calculators/photo-b.ts` and `tests/klmn-photo-b.test.ts` in this workspace contain **only** the L-b2 parts. In the real project the same file names also hold L-b1 (lidar-density maths, world-file, georef-fit). **Do not overwrite the real files with these. Merge by adding the L-b2 parts** (see docs/MERGE_L_B.md).
+- `src/lib/photo-b.ts`, `src/calculators/photo-b.ts` and `tests/klmn-photo-b.test.ts` in this environment contain **only** the L-b2 parts. In the real project the same file names also hold L-b1 (lidar-density maths, world-file, georef-fit). **Do not overwrite the real files with these. Merge by adding the L-b2 parts** (see docs/MERGE_L_B.md).
 - `src/lib/remote-b.ts` does not exist here (it is L-b1 only).
 - The array `PHOTO_B_CALCULATORS` here holds 2 calculators, not 5.
 
 ## Environment
 
-- The workspace had no registry, no Vitest and no reference project files. I installed `vitest` as a dev tool (npm install -D vitest), because the stack requires it and the prompt requires `npx vitest run`. It is the only package added. It changes `package.json` and the lock file only.
+- The working environment had no registry, no Vitest and no reference project files. I installed `vitest` as a dev tool (npm install -D vitest), because the stack requires it and the prompt requires `npx vitest run`. It is the only package added. It changes `package.json` and the lock file only.
 - I created the reference copies of `angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `types.ts` and `helpers.ts` word for word from Appendix B. Reference copies, do not merge.
 - I created a stand-in `src/calculators/index.ts` and replaced the template `src/App.tsx` with a small demo shell so that `npm run build` serves something usable. Both are stand-ins, do not merge. I changed the `<title>` in `index.html` for the same reason.
 

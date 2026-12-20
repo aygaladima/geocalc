@@ -1,13 +1,16 @@
-// The Workflows dialog: pick a recognisable task, open the calculators its
-// stages need, and mark each stage done. Progress is kept in local storage, so
-// the work can be resumed after a reload.
+// The Workflows dialog.
+//
+// Opened from the top bar it is a read-only index grouped by discipline: each
+// entry links to the discipline page where the workflow lives. Opened from a
+// workflow card on that page (initialWorkflowId), it shows the existing
+// workflow panel unchanged: stages, progress, mark done and resume.
 import { useState } from "react";
 import { Modal } from "./Modal";
 import { ProjectReportDialog, type ProjectReportData } from "./ProjectReport";
-import { WORKFLOW_DEFINITIONS, workflowById } from "../workflows/definitions";
-import { completeStage, isComplete, nextStage, progress, startWorkflow, type WorkflowState } from "../workflows/state";
+import { WORKFLOW_DEFINITIONS, isPlannedWorkflow, workflowById } from "../workflows/definitions";
+import { completeStage, isComplete, nextStage, startWorkflow, type WorkflowState } from "../workflows/state";
 import { browserStorage, loadWorkflowState, saveWorkflowState } from "../workflows/storage";
-import { catalogueById } from "../catalogue";
+import { DISCIPLINES, catalogueById, DOMAINS } from "../catalogue";
 import type { CurrentProject } from "../storage/currentProject";
 import type { ProjectRecord } from "../domain/models";
 import { openStorage } from "../storage/engine";
@@ -17,35 +20,37 @@ import { APP_VERSION } from "../appVersion";
 export function WorkflowDialog({
   project,
   onClose,
+  onOpenDiscipline,
   onOpenCalculator,
+  initialWorkflowId,
 }: {
   project: CurrentProject | null;
   onClose: () => void;
-  /** Opens a calculator in the main view; the workflow stays saved. */
-  onOpenCalculator: (calculatorId: string) => void;
+  /** Opens the discipline page a workflow lives on (the read-only index links to it). */
+  onOpenDiscipline?: (discipline: string) => void;
+  /** Opens a calculator named by a stage. */
+  onOpenCalculator?: (calculatorId: string) => void;
+  /** When set, the dialog opens straight into this workflow's panel. */
+  initialWorkflowId?: string;
 }) {
   const storage = browserStorage();
   const projectId = project?.projectId ?? "";
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [state, setState] = useState<WorkflowState | null>(null);
-  const [resumed, setResumed] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(initialWorkflowId ?? null);
+  const [state, setState] = useState<WorkflowState | null>(() => {
+    if (!initialWorkflowId) return null;
+    const definition = workflowById(initialWorkflowId);
+    if (!definition || definition.stages.length === 0) return null;
+    return loadWorkflowState(storage, projectId, initialWorkflowId) ?? startWorkflow(initialWorkflowId, projectId) ?? null;
+  });
+  const resumed = Boolean(initialWorkflowId && loadWorkflowState(storage, projectId, initialWorkflowId));
   const [report, setReport] = useState<ProjectReportData | null>(null);
   const [reportError, setReportError] = useState("");
-
-  const open = (id: string) => {
-    const saved = loadWorkflowState(storage, projectId, id);
-    const next = saved ?? startWorkflow(id, projectId);
-    if (!next) return;
-    setState(next);
-    setResumed(Boolean(saved));
-    setSelectedId(id);
-    setReportError("");
-  };
 
   const update = (next: WorkflowState) => {
     setState(next);
     saveWorkflowState(storage, next);
   };
+
 
   const openReport = async () => {
     if (!project) {
@@ -78,40 +83,50 @@ export function WorkflowDialog({
     }
   };
 
-  const workflow = selectedId ? workflowById(selectedId) : undefined;
+  const candidate = selectedId ? workflowById(selectedId) : undefined;
+  // A planned workflow has no stages, so it cannot be opened; show the index instead.
+  const workflow = candidate && candidate.stages.length > 0 ? candidate : undefined;
   const done = state ? state.completed.length : 0;
   const total = workflow?.stages.length ?? 0;
   const upNext = state ? nextStage(state) : null;
 
   return (
-    <Modal title="Guided workflows" onClose={onClose}>
+    <Modal title="Workflows" onClose={onClose}>
       <p className="hint">
-        A workflow is a checklist of calculators for one task. It records which stages you have finished; it does not
-        change how any calculator works. Progress is kept in this browser.
+        A workflow is a guided checklist of calculators for one task. Choose a workflow to see its stages, progress and
+        Start or Resume button on its discipline page. Workflows do not read instrument files or raw formats.
       </p>
 
       {!workflow && (
-        <ul className="ws-list">
-          {WORKFLOW_DEFINITIONS.map((w) => {
-            const saved = loadWorkflowState(storage, projectId, w.id);
-            const finished = saved ? progress(saved) : 0;
+        <div className="wf-index">
+          {DISCIPLINES.map((discipline) => {
+            const workflows = WORKFLOW_DEFINITIONS.filter((w) => w.home.discipline === discipline.name);
+            if (workflows.length === 0) return null;
             return (
-              <li key={w.id} className="ws-item">
-                <div style={{ flex: 1, minWidth: 200 }}>
-                  <strong>{w.title}</strong>
-                  <div className="hint">{w.description}</div>
-                  <div className="hint">
-                    {w.stages.length} stages
-                    {saved ? ` · ${Math.round(finished * 100)} % done` : ""}
-                  </div>
-                </div>
-                <button className="btn small" onClick={() => open(w.id)}>
-                  {saved && !isComplete(saved) ? "Resume" : saved ? "Review" : "Start"}
-                </button>
-              </li>
+              <section key={discipline.name} aria-label={`Workflows in ${discipline.name}`} className="wf-index-group">
+                <h3>
+                  {discipline.name}
+                  <span className="wf-index-domain"> · {DOMAINS.find((d) => d.id === discipline.domain)?.name}</span>
+                </h3>
+                <ul className="ws-list">
+                  {workflows.map((w) => (
+                    <li key={w.id} className="ws-item">
+                      <button
+                        type="button"
+                        className="btn ghost small wf-index-link"
+                        onClick={() => onOpenDiscipline?.(discipline.name)}
+                      >
+                        {w.title}
+                        <span className="menu-sub"> {discipline.name}</span>
+                      </button>
+                      {isPlannedWorkflow(w) && <span className="badge planned">Planned</span>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             );
           })}
-        </ul>
+        </div>
       )}
 
       {workflow && state && (
@@ -134,7 +149,7 @@ export function WorkflowDialog({
                     </div>
                   </div>
                   {stage.uses.map((id) => (
-                    <button key={id} className="btn ghost small" onClick={() => onOpenCalculator(id)}>
+                    <button key={id} className="btn ghost small" onClick={() => onOpenCalculator?.(id)}>
                       Open {catalogueById(id)?.title ?? id}
                     </button>
                   ))}
@@ -150,7 +165,9 @@ export function WorkflowDialog({
             })}
           </ol>
           <div className="row" style={{ marginTop: 10 }}>
-            <button className="btn ghost" onClick={() => setSelectedId(null)}>Back to workflows</button>
+            {!initialWorkflowId && (
+              <button className="btn ghost" onClick={() => setSelectedId(null)}>Back to workflows</button>
+            )}
             <button
               className="btn ghost"
               onClick={() => update({ ...state, completed: [], updatedAt: new Date().toISOString() })}

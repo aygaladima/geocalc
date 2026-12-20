@@ -130,7 +130,7 @@ describe("layout", () => {
     await act(async () => more.click());
     const sheet = host.querySelector("nav.tb-sheet")!;
     const labels = Array.from(sheet.querySelectorAll("button")).map((b) => b.textContent);
-    expect(labels).toEqual(["Workspaces", "Workflows", "Saved inputs", "Settings"]);
+    expect(labels).toEqual(["Workflows", "Settings"]);
     root.unmount();
   });
 });

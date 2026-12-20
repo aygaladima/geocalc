@@ -2,12 +2,12 @@
 
 Every choice the prompt did not fix. Internet was available, so sources were looked up (see `sources_M_B.md`).
 
-## Workspace
+## Working environment
 
-1. The workspace was an empty Vite + React + Tailwind template. None of the reference files existed. I created `src/lib/angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `src/calculators/types.ts` and `helpers.ts` word for word from Appendix B.
+1. The working environment was an empty Vite + React + Tailwind template. None of the reference files existed. I created `src/lib/angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `src/calculators/types.ts` and `helpers.ts` word for word from Appendix B.
 2. Vitest was not installed. The prompt names Vitest as the test tool, so I ran `npm install -D vitest` (a dev tool only, no run-time dependency). This is the only change to `package.json`, and npm made it.
 3. `tsconfig.json` only includes `src`, so `npx tsc --noEmit` does not check `tests/`. I did not edit it. I checked the tests with a temporary config (extends the project config, includes `src` and `tests`) and it was clean; I then deleted that config.
-4. There is no registry in the workspace, so I created a stand-in `src/calculators/index.ts` (marked as a stand-in) that holds `HYDRO_B_CALCULATORS`. I also replaced the template `src/App.tsx` with a small stand-in page (`src/app/Blocks.tsx` draws the result cards, tables with CSV export, checks and plots) so the built site is usable. None of these three files is to be merged into the real project. The CSV import button for `importColumns` is not part of the stand-in page.
+4. There is no registry in the working environment, so I created a stand-in `src/calculators/index.ts` (marked as a stand-in) that holds `HYDRO_B_CALCULATORS`. I also replaced the template `src/App.tsx` with a small stand-in page (`src/app/Blocks.tsx` draws the result cards, tables with CSV export, checks and plots) so the built site is usable. None of these three files is to be merged into the real project. The CSV import button for `importColumns` is not part of the stand-in page.
 
 ## sounding-position
 

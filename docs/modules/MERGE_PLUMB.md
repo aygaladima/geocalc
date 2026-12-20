@@ -27,7 +27,7 @@ Do not edit GROUPS. The group name is the string `Cadastral, construction & mini
 - `src/calculators/types.ts`
 - `src/calculators/helpers.ts`
 
-## Stand-ins for this empty workspace only: do not merge
+## Stand-ins for this empty this environment only: do not merge
 - `src/calculators/index.ts` (stand-in registry: it holds only the plumb-check entry)
 - `src/App.tsx`, `src/compat/Blocks.tsx` (stand-in viewer)
 - `index.html` title change

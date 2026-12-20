@@ -1,8 +1,8 @@
 # Decisions for Stage M-c (choices the prompt did not fix)
 
-## Workspace
-- The workspace was a bare Vite + React + Tailwind template: no `src/lib`, no calculators, no registry and no Vitest. I created the reference copies of `angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `types.ts`, `helpers.ts` word for word from Appendix B.
-- **Vitest** is required by the stack but was not installed. I ran `npm install -D vitest` (a dev tool, not a run-time dependency). No other package was added. `package.json` and `package-lock.json` therefore changed in this workspace only; the real project already has Vitest.
+## Working environment
+- The working environment was a bare Vite + React + Tailwind template: no `src/lib`, no calculators, no registry and no Vitest. I created the reference copies of `angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `types.ts`, `helpers.ts` word for word from Appendix B.
+- **Vitest** is required by the stack but was not installed. I ran `npm install -D vitest` (a dev tool, not a run-time dependency). No other package was added. `package.json` and `package-lock.json` therefore changed in this environment only; the real project already has Vitest.
 - There was no calculator registry, so I made a **stand-in** `src/calculators/index.ts` (marked as such), plus a small stand-in viewer (`src/standin/Viewer.tsx`) and a replacement `src/App.tsx` so that `npm run build` produces a page you can look at. None of these three are to be merged.
 - `tsconfig.json` only type-checks `src` and `vite.config.ts`, so the test file is checked by Vitest only (not by `tsc`). I left tsconfig untouched.
 - I had internet, so sources were checked by web search (see `sources_M_C.md`).

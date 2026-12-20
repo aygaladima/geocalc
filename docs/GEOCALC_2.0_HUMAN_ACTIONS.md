@@ -10,7 +10,7 @@ GeoCalc is not professionally validated. These are the actions that software can
 | --- | --- | --- |
 | 1.1 | Review the formula and convention for each calculator you use, starting with the ones you would sign | Name, date, and the calculator ids reviewed, in `docs/GEOCALC_2.0_QA_REPORT.md` section 7 |
 | 1.2 | Check the tolerances in `docs/VALIDATION_MATRIX.md`. Each is the exact number used in a test and is tied to the display precision of that value. Say whether each is right for the work you do | Keep or change the number, with a reason |
-| 1.3 | Decide the datum transformation for each survey site. Minna ↔ WGS 84 shifts are good to metres only; the conversion tool refuses UNVERIFIED parameters unless an override is ticked | A note per site, kept with the job |
+| 1.3 | Decide the datum transformation for each survey site. Minna ↔ WGS 84 shifts are good to metres only; the conversion tool refuses UNVERIFIED parameters unless an override is ticked | A note per site, kept with the contract |
 | 1.4 | Say which calculators may carry the **expert-reviewed** badge. No calculator has it today, and software must never set it | The badge is set in `src/catalogue.ts` only with a named reviewer and a date |
 
 ## 2. A person with a browser — run the checks this environment cannot

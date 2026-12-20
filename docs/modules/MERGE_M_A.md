@@ -16,7 +16,7 @@ import { HYDRO_A_CALCULATORS } from "./hydro-a";
 ```
 and append `...HYDRO_A_CALCULATORS` after the existing entries of the exported calculator array. Do not edit `GROUPS`; the group name is `Hydrographic surveying`.
 
-## Reference copies created in this workspace (reference copy, identical to the real project, do not merge)
+## Reference copies created in this environment (reference copy, identical to the real project, do not merge)
 - `src/lib/angles.ts`
 - `src/lib/parse.ts`
 - `src/lib/matrix.ts`
@@ -24,7 +24,7 @@ and append `...HYDRO_A_CALCULATORS` after the existing entries of the exported c
 - `src/calculators/types.ts`
 - `src/calculators/helpers.ts`
 
-## Workspace-only files (do not merge)
+## Working environment-only files (do not merge)
 - `src/calculators/index.ts` (stand-in registry, marked as such; it contains `...HYDRO_A_CALCULATORS` only)
 - `src/App.tsx`, `src/ui/Plot.tsx`, `src/ui/Blocks.tsx` (small viewer so the calculators can be tried)
 - `index.html` title change, `package.json` / lock file (vitest added as a dev dependency)

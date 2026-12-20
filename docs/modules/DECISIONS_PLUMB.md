@@ -2,7 +2,7 @@
 
 Choices the prompt did not fix.
 
-1. **Workspace was empty** (only the Vite template). Appendix B files were created as reference copies.
+1. **Working environment was empty** (only the Vite template). Appendix B files were created as reference copies.
 2. **Stand-in registry**: `src/calculators/index.ts` exports `CALCULATORS = [...PLUMB_CHECK_CALCULATORS]`.
 3. **Stand-in viewer**: `src/App.tsx` and `src/compat/Blocks.tsx` draw any Calculator (inputs, Result tab,
    Show working tab, plot, CSV download). They exist only so `npm run build` serves a usable page.

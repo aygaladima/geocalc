@@ -70,10 +70,10 @@ interface CatalogueBase {
 
 **Status truth:** `expert-reviewed` is never assigned by the agent. It is set only when a named qualified human reviews the method, and the reviewer's name and date are stored with the status.
 
-### 2.4 Workspace data model (versioned)
+### 2.4 Project data model (versioned)
 
 ```
-Workspace 1─n Project 1─n WorkPackage 1─n Dataset
+Project 1─n Contract 1─n HiddenDefault 1─n Dataset
                                   │ 1─n CalculationRun
                                   │ 1─n ValidationReport
                                   │ 1─n Deliverable
@@ -87,14 +87,14 @@ Every record has `schemaVersion`, `id` (UUID), `createdAt`, `updatedAt` and expl
 
 - **IndexedDB** is the primary database: one store per record type, indices on project/work-package foreign keys, a `meta` store for schema version.
 - **LocalStorage** keeps only small preferences: theme, decimals, angle format, favourites, last opened item.
-- A repository interface (`WorkspaceRepository`, `ProjectRepository`, …) sits between the UI and IndexedDB.
+- A repository interface for each record type sits between the UI and IndexedDB.
 - Every write is transactional; the UI shows `Saving`, `Saved locally`, `Save failed` or `Needs attention`.
 - Migration: each schema version has an upgrade function; fixtures for every earlier version are tested.
 - Existing 1.x `localStorage` projects are imported into IndexedDB on first run and left in place until the user confirms the migration succeeded.
 
 ### 2.6 Portable package (`.geocalc`)
 
-A ZIP container with a versioned `manifest.json`, `project.json`, and folders only for entities that exist. The reader validates entry names (no absolute paths, no `..`, no backslashes), rejects duplicate entries, enforces size and entry-count limits, verifies checksums, and parses JSON defensively before touching the database. Nothing in a package is executed. Compression uses the platform `CompressionStream`/`DecompressionStream` (deflate-raw), so no new dependency is added.
+A ZIP container with a versioned `manifest.json`, `project.json`, and entries only for entities that exist. The reader validates entry names (no absolute paths, no `..`, no backslashes), rejects duplicate entries, enforces size and entry-count limits, verifies checksums, and parses JSON defensively before touching the database. Nothing in a package is executed. Compression uses the platform `CompressionStream`/`DecompressionStream` (deflate-raw), so no new dependency is added.
 
 ### 2.7 Offline
 
@@ -104,5 +104,5 @@ Unchanged principles: static GitHub Pages under `/geocalc/`, a cache-first servi
 
 1. Catalogue and statuses wrap the existing registry (no calculator changes).
 2. IndexedDB repositories are added beside the existing `localStorage` code; the app writes through both until migration is verified.
-3. Projects move from the flat `sc.projects` list to the workspace model; a one-time importer converts them.
+3. Saved calculator inputs move from the flat `sc.projects` list to the Project model; a one-time importer converts them.
 4. Tools and workflows are added as new kinds; calculators keep working standalone, with no project required.

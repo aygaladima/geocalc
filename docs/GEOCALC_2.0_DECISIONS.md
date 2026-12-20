@@ -28,7 +28,7 @@ Implementation status (`planned`, `experimental`, `beta`, `stable`) and evidence
 
 ## D-007 — Migrate 1.x localStorage projects, never delete them silently
 **Date:** 2026-12-09 **Status:** accepted
-On first run the flat `sc.projects` list is copied into the workspace model. The original key is kept until the user confirms the import, and an explicit action removes it. **Consequence:** no silent data loss; a small amount of duplicate storage until confirmed.
+On first run the flat `sc.projects` list is copied into the Project model. The original key is kept until the user confirms the import, and an explicit action removes it. **Consequence:** no silent data loss; a small amount of duplicate storage until confirmed.
 
 ## D-008 — Single-file offline bundle is retained
 **Date:** 2026-12-09 **Status:** accepted
@@ -40,9 +40,9 @@ A `.geocalc` package is rejected if it exceeds 100 MB uncompressed, 5,000 entrie
 
 ## D-010 — A backup is one JSON file, not a zip archive
 **Date:** 2026-12-13 **Status:** accepted
-The plan asked for a `.geocalc` archive with a manifest and checksums. The backup is instead **one JSON file** (`geocalc-backup-YYYY-MM-DD.json`, or `geocalc-project-<name>.json` for a single project), holding the workspace, project, work-package, data-set and calculation-run records.
+The plan asked for a `.geocalc` archive with a manifest and checksums. The backup is instead **one JSON file** (`geocalc-backup-YYYY-MM-DD.json`, or `geocalc-project-<name>.json` for a single contract), holding the Project, Contract, hidden default level, data-file and calculation-run records.
 
-**Why:** no new runtime dependency may be added (D-003), and a zip writer and reader written from scratch would be a large, security-sensitive addition for no gain: there are no folder paths to keep safe in a single file, the size limit of D-009 still applies, and JSON can be read by any tool. Integrity is covered where it matters: every imported data set already carries the SHA-256 of its original file, and a backup is refused if it is not valid JSON or does not match the format.
+**Why:** no new runtime dependency may be added (D-003), and a zip writer and reader written from scratch would be a large, security-sensitive addition for no gain: there are no archive paths to keep safe in a single file, the size limit of D-009 still applies, and JSON can be read by any tool. Integrity is covered where it matters: every imported data set already carries the SHA-256 of its original file, and a backup is refused if it is not valid JSON or does not match the format.
 
 **Consequences:** a backup cannot carry the original observation files themselves, only their raw cells and hashes — a later phase can add the files if users ask for them. Conflict handling on import is "keep both": a record whose id is already taken with different content is imported under a new id and its children are re-pointed. "Replace with backup" is not offered, because it would delete data the user cannot see.
 

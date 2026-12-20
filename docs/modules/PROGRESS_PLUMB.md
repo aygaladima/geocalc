@@ -23,4 +23,4 @@
 - No standard plumb tolerance table is built in on purpose (sources could not be verified).
 - The tilt task treats one sight at a time, not the angle between two targets.
 - The real project's GROUPS list does not contain this group name; see MERGE_PLUMB.md.
-- Real-project test run not possible here: only the stand-in registry exists in this workspace.
+- Real-project test run not possible here: only the stand-in registry exists in this environment.

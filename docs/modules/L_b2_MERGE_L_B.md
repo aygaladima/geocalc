@@ -1,6 +1,6 @@
 # Merge notes for Part L, Stage L-b (Stage L-b2 only)
 
-**Read this first.** Stage L-b1 files were not in the workspace where Stage L-b2 was built. The files below contain only L-b2 content. If your real project already has L-b1 versions of the same file names, **do not overwrite them: add the L-b2 parts into them.**
+**Read this first.** Stage L-b1 files were not in the working environment where Stage L-b2 was built. The files below contain only L-b2 content. If your real project already has L-b1 versions of the same file names, **do not overwrite them: add the L-b2 parts into them.**
 
 ## New files (L-b2 content only)
 
@@ -28,7 +28,7 @@ import { PHOTO_B_CALCULATORS } from "./photo-b";
 
 If L-b1 is already registered, nothing more is needed: the array `PHOTO_B_CALCULATORS` just gains two entries. `GROUPS` is not edited; the group name is `Photogrammetry, UAV & remote sensing`.
 
-In this workspace the stand-in `src/calculators/index.ts` has `export const CALCULATORS = [...PHOTO_B_CALCULATORS]`.
+In this environment the stand-in `src/calculators/index.ts` has `export const CALCULATORS = [...PHOTO_B_CALCULATORS]`.
 
 ## Reference copies (identical to the real project, do not merge)
 
@@ -39,7 +39,7 @@ In this workspace the stand-in `src/calculators/index.ts` has `export const CALC
 - `src/calculators/types.ts`
 - `src/calculators/helpers.ts`
 
-## Stand-ins for this workspace only (do not merge)
+## Stand-ins for this environment only (do not merge)
 
 - `src/calculators/index.ts` (stand-in registry)
 - `src/App.tsx` (small demo shell: form, results, Show working tab, CSV download, simple plot)

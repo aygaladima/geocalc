@@ -18,9 +18,9 @@ Add this import:
 
 and add `...PHOTO_B_CALCULATORS` after the existing entries (after `...PHOTO_CALCULATORS` if present) in the exported calculators array. Do not edit GROUPS.
 
-In this workspace the stand-in `src/calculators/index.ts` does exactly that and nothing else.
+In this environment the stand-in `src/calculators/index.ts` does exactly that and nothing else.
 
-## Reference copies created in this workspace (reference copy, identical to the real project, do not merge)
+## Reference copies created in this environment (reference copy, identical to the real project, do not merge)
 - src/lib/angles.ts
 - src/lib/parse.ts
 - src/lib/matrix.ts
@@ -28,7 +28,7 @@ In this workspace the stand-in `src/calculators/index.ts` does exactly that and 
 - src/calculators/types.ts
 - src/calculators/helpers.ts
 
-## Stand-ins for this workspace only (do not merge)
+## Stand-ins for this environment only (do not merge)
 - src/calculators/index.ts   (stand-in registry, see above)
 - src/App.tsx                (small viewer so the build serves something)
 - index.html title change; `vitest` dev dependency in package.json (the real project already has it)

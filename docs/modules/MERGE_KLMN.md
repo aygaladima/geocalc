@@ -2,7 +2,7 @@
 
 Status: Part K finished. Parts L, M, N not started (see docs/PROGRESS_KLMN.md).
 
-## Import mapping (the new files were built against src/compat because the real project was not in the workspace)
+## Import mapping (the new files were built against src/compat because the real project was not in the working environment)
 
 | In the new files | Change to, in the real project |
 |---|---|
@@ -52,4 +52,4 @@ Things to check in the real files (the real signature wins):
 Notes:
 * The file docs/sources.md here contains only the new section "Modules K to N": append it to the real file.
 * The existing tests/calculators.test.ts and tests/ui.test.tsx were not available; tests/klmn-registry.test.ts repeats their generic checks for the new calculators and can be dropped after the merge.
-* Vitest was installed as a dev dependency in this workspace only because it was missing; the real project already has it.
+* Vitest was installed as a dev dependency in this environment only because it was missing; the real project already has it.

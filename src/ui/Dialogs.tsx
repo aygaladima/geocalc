@@ -71,12 +71,12 @@ export function SettingsDialog({ settings, set, onClose }: { settings: Settings;
   );
 }
 
-export function ProjectsDialog({ projects, setProjects, onSave, onLoad, onClose }: {
+/** The saved-inputs list and its save / load / export / import controls. */
+export function SavedInputsPanel({ projects, setProjects, onSave, onLoad }: {
   projects: Project[];
   setProjects: (p: Project[]) => void;
   onSave: (name: string) => void;
   onLoad: (p: Project) => void;
-  onClose: () => void;
 }) {
   const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
@@ -97,8 +97,8 @@ export function ProjectsDialog({ projects, setProjects, onSave, onLoad, onClose 
     }
   };
   return (
-    <Modal title="Saved inputs" onClose={onClose}>
-      <p className="hint">This saves the numbers typed into every calculator under one name, in this browser only. It is separate from a workspace: a workspace also holds runs, datasets and work packages. Export to keep a copy or move it to another device.</p>
+    <>
+      <p className="hint">This saves the numbers typed into every calculator under one name, in this browser only. It is separate from a Project: a Project holds its Contracts, and each Contract keeps saved calculations and data files. Export to keep a copy or move it to another device.</p>
       <div className="row" style={{ marginTop: 0 }}>
         <input type="text" aria-label="Project name" placeholder="Project name, e.g. Plot 14 Garki" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
         <button className="btn" disabled={!name.trim()} onClick={() => { onSave(name.trim()); setMsg(`Saved "${name.trim()}".`); setName(""); }}>Save current work</button>
@@ -109,7 +109,7 @@ export function ProjectsDialog({ projects, setProjects, onSave, onLoad, onClose 
         {projects.map((p) => (
           <div className="proj" key={p.name}>
             <span className="name">{p.name} <small>{new Date(p.saved).toLocaleString()}</small></span>
-            <button className="btn small" onClick={() => { onLoad(p); onClose(); }}>Load</button>
+            <button className="btn small" onClick={() => onLoad(p)}>Load</button>
             <button className="btn ghost small" onClick={() => download(`${p.name.replace(/[^\w-]+/g, "_")}.geocalc.json`, JSON.stringify(p, null, 2), "application/json")}>Export</button>
             <button className="btn ghost small danger" onClick={() => setProjects(projects.filter((x) => x.name !== p.name))}>Delete</button>
           </div>
@@ -119,6 +119,26 @@ export function ProjectsDialog({ projects, setProjects, onSave, onLoad, onClose 
         <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ""; }} />
         <button className="btn ghost" onClick={() => fileRef.current?.click()}>Import project file…</button>
       </div>
+    </>
+  );
+}
+
+/** The saved-inputs feature on its own, kept for callers that open it directly. */
+export function ProjectsDialog({ projects, setProjects, onSave, onLoad, onClose }: {
+  projects: Project[];
+  setProjects: (p: Project[]) => void;
+  onSave: (name: string) => void;
+  onLoad: (p: Project) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal title="Saved inputs" onClose={onClose}>
+      <SavedInputsPanel
+        projects={projects}
+        setProjects={setProjects}
+        onSave={onSave}
+        onLoad={(p) => { onLoad(p); onClose(); }}
+      />
     </Modal>
   );
 }

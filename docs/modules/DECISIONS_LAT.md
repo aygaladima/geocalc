@@ -1,6 +1,6 @@
 # Decisions for astro-latitude (choices the prompt did not fix)
 
-- Workspace was empty: no angles/parse/matrix/helpers/types/cogo, no registry, no vitest. I created the Appendix B files and
+- Working environment was empty: no angles/parse/matrix/helpers/types/cogo, no registry, no vitest. I created the Appendix B files and
   installed `vitest` as a dev dependency (`npm install -D vitest`). This is the only package added; the real project already has it.
 - A stand-in `src/calculators/index.ts` and a small demo UI in `src/App.tsx` exist only so the tool can be seen. Do not merge them.
 - Units: observed altitude and declination are angles (parseAngle). Index error, semi-diameter and refraction are typed in plain

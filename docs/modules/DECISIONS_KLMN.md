@@ -2,8 +2,8 @@
 
 Every point the prompt did not fix is listed here, with the choice made.
 
-## Workspace
-- The existing SurveyCalc Pro project (modules A to J) was NOT in the workspace (it held only an empty Vite + React + Tailwind starter). Following section 0 of the prompt, compatibility files were written in `src/compat/` with the exact Appendix A/B signatures: `types.ts`, `angles.ts`, `parse.ts`, `matrix.ts`, plus the extra files `lsq.ts`, `geodesy.ts`, `helpers.ts`, `ctx.ts`, `registry.ts` and `ui.tsx`. All new code imports from `../compat/…`. At merge, change those imports to the real modules (table in `docs/MERGE_KLMN.md`).
+## Working environment
+- The existing SurveyCalc Pro project (modules A to J) was NOT in the working environment (it held only an empty Vite + React + Tailwind starter). Following section 0 of the prompt, compatibility files were written in `src/compat/` with the exact Appendix A/B signatures: `types.ts`, `angles.ts`, `parse.ts`, `matrix.ts`, plus the extra files `lsq.ts`, `geodesy.ts`, `helpers.ts`, `ctx.ts`, `registry.ts` and `ui.tsx`. All new code imports from `../compat/…`. At merge, change those imports to the real modules (table in `docs/MERGE_KLMN.md`).
 - `src/App.tsx` was replaced by a small stand-in shell (menu, search, form, result cards, working tab, CSV export, SVG plot) so the calculators can be used in the built page. It is not part of the merge.
 - Vitest was installed as a dev dependency (`npm install -D vitest`) because the project's tests need it; no runtime dependency was added.
 - tsconfig `include` covers `src` only, so tests are checked by Vitest, not by `tsc`.

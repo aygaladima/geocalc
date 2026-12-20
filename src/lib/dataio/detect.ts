@@ -235,7 +235,7 @@ export function detectFormat(text: string, encoding: TextEncoding): FormatGuess 
       const firstGood = sample.find((s) => countFields(s.text, chosen.separator) === chosen.m);
       if (firstGood) {
         skipLines = Math.min(20, Math.max(0, firstGood.line - 1));
-        if (skipLines > 0) notes.push(`The first ${skipLines} lines look like a title or job notes and are skipped.`);
+        if (skipLines > 0) notes.push(`The first ${skipLines} lines look like a title or notes and are skipped.`);
       }
     }
     choice.skipLines = skipLines;

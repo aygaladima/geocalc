@@ -2,14 +2,14 @@
 
 Choices the build prompt did not fix. Stage L-a is written; Stage L-b is added later.
 
-## Workspace
+## Working environment
 
-1. The workspace was a blank Vite + React template with no Vitest and none of the real project files. I created reference copies of `src/lib/angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `src/calculators/types.ts` and `helpers.ts` from Appendix B. I changed nothing in them.
+1. The working environment was a blank Vite + React template with no Vitest and none of the real project files. I created reference copies of `src/lib/angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `src/calculators/types.ts` and `helpers.ts` from Appendix B. I changed nothing in them.
 2. **Vitest was missing, so I installed it as a dev dependency** (`npm install -D vitest`, version 4.1.12). The real project already has Vitest, so this does not matter for the merge. No other package was added.
-3. The `GROUPS` array in the `types.ts` reference copy is unchanged (it does not contain the Module L group). I did not edit it. The workspace app takes the group names from the calculators themselves.
-4. The workspace had no registry, so I created a stand-in `src/calculators/index.ts` (exports `CALCULATORS`) and a stand-in host `src/App.tsx` so the calculators can be tried in a browser. Do not merge either of them.
+3. The `GROUPS` array in the `types.ts` reference copy is unchanged (it does not contain the Module L group). I did not edit it. The environment app takes the group names from the calculators themselves.
+4. The working environment had no registry, so I created a stand-in `src/calculators/index.ts` (exports `CALCULATORS`) and a stand-in host `src/App.tsx` so the calculators can be tried in a browser. Do not merge either of them.
 5. `tsconfig.json` only includes `src`, so `npx tsc --noEmit` does not check the test file. Vitest runs it.
-6. The workspace host does not implement the real app's CSV-import dialog; textareas with `importColumns` get a simple file picker that loads the file text. The `importColumns` data is set correctly for the real app.
+6. The environment host does not implement the real app's CSV-import dialog; textareas with `importColumns` get a simple file picker that loads the file text. The `importColumns` data is set correctly for the real app.
 
 ## uav-flight-plan
 

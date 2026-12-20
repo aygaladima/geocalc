@@ -63,7 +63,7 @@ Open, unchanged, and needing a human decision (carried from `SECURITY_REPORT.md`
 
 | Finding | What was done |
 | --- | --- |
-| Two different features were both called "project": **Projects** saved the numbers typed into calculators, while **Workspaces** held projects, work packages, runs and backups. A user could not tell which to open. | The inputs feature is now labelled **Saved inputs**, and its dialog says how it differs from a workspace. The workspace button gained a title listing what a workspace holds. |
+| Two different features were both called "project": the saved-inputs list saved the numbers typed into calculators, while another dialog held the larger records. A user could not tell which to open. | The inputs feature is labelled **Saved inputs**; the larger records are **Projects** and, inside them, **Contracts**. |
 | The top bar has six controls and did not fit a 360 px screen. | It wraps, the search field takes a full row, and paddings and fonts shrink below 400 px. Asserted by `tests/accessibility.test.tsx`. |
 | A visitor could keep using an old page for days after a deployment. | An update notice with a **Reload** button appears when a new service worker takes control, and says that saved projects and inputs are not affected. |
 | Every control must be usable without a mouse. | Every calculator control has an accessible name (tested). The stylesheet keeps a visible `:focus-visible` ring. Keyboard-only use in a real browser is still untested. |

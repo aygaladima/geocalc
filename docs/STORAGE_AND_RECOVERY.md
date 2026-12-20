@@ -6,7 +6,7 @@ How GeoCalc 2.0 stores work, what can go wrong, and what the user is told.
 
 | Data | Store | Why |
 | --- | --- | --- |
-| Workspaces, projects, work packages | IndexedDB `workspaces`, `projects`, `workPackages` | Structured, related, potentially large |
+| Projects, Contracts and the hidden default level | IndexedDB the Project store, the Contract store, the hidden default store | Structured, related, potentially large |
 | Datasets (raw imported cells) | IndexedDB `datasets` | Can exceed LocalStorage limits |
 | Calculation runs and provenance | IndexedDB `calculationRuns` | Grows with use; must be queryable per project |
 | Schema version and migration markers | IndexedDB `meta` | Needed before any other store is read |
@@ -31,7 +31,7 @@ A failed write never discards the user's in-memory changes. The app keeps workin
 
 - Every write is wrapped; a quota error or blocked database becomes a `StorageError` shown in plain words.
 - `putMany` writes a group of records in one transaction: either all are stored or none.
-- Deleting a workspace that still contains projects is refused, and so is deleting a project that still contains work packages. Nothing is removed silently.
+- Deleting from the Projects or Contracts screen removes the item and everything inside it, only after a confirmation. The repository guards still refuse to delete a non-empty record. Nothing is removed silently.
 - If IndexedDB cannot be opened (some `file://` contexts, private modes), the app falls back to an in-memory engine and says clearly that data will be lost when the page closes.
 
 ## Persistence
@@ -40,14 +40,14 @@ On first use the app asks the browser for persistent storage (`navigator.storage
 
 ## Backups
 
-Local saving is not a backup. The user is reminded to export a project package, and the workspace panel shows the last export time when known. Export and import run entirely in the browser and work offline.
+Local saving is not a backup. The user is reminded to export a backup, and the **Backup and import** tab shows the last export date. Export and import run entirely in the browser and work offline.
 
 ## Migrations
 
 - The database has a schema version. `MIGRATIONS` lists the steps that create or transform stores.
 - A migration only moves forward. A downgrade attempt is refused rather than risking data loss.
 - Migrations must never delete user data: they transform records and leave anything they do not recognise untouched.
-- GeoCalc 1.x projects stored in LocalStorage (`sc.projects`) are copied into the workspace model on first run. The copy is idempotent (a signature prevents duplicates) and the original key is left in place.
+- GeoCalc 1.x projects stored in LocalStorage (`sc.projects`) are copied into the stored Project model on first run. The copy is idempotent (a signature prevents duplicates) and the original key is left in place.
 
 ## Recovery
 

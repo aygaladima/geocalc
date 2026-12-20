@@ -12,8 +12,8 @@
 - src/lib/angles.ts, src/lib/parse.ts, src/lib/matrix.ts, src/lib/cogo.ts
 - src/calculators/types.ts, src/calculators/helpers.ts
 
-## Not for merging (workspace scaffolding)
-- src/calculators/index.ts: STAND-IN registry (workspace had none)
+## Not for merging (environment scaffolding)
+- src/calculators/index.ts: STAND-IN registry (working environment had none)
 - src/App.tsx: demo UI; index.html title change; the vitest dev dependency in package.json
 
 ## The one registration edit in the real src/calculators/index.ts

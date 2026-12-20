@@ -15,6 +15,13 @@ import { buildCalculationRun, buildDatasetRecord } from "../domain/provenance";
 import type { CalculationRunRecord, DatasetRecord } from "../domain/models";
 import type { CurrentProject } from "../storage/currentProject";
 import { APP_VERSION } from "../appVersion";
+import { LABELS } from "./labels";
+import { CalculatorWorkflows, bannerWorkflow } from "./CalculatorWorkflows";
+import { WorkflowDialog } from "./WorkflowDialog";
+import { calculatorWorkflowCount } from "../workflows/definitions";
+import { byId } from "../calculators";
+import { completeStageForCalculator } from "../workflows/state";
+import { browserStorage, saveWorkflowState } from "../workflows/storage";
 import type { ImportedDataset } from "../lib/dataio/types";
 import type { ImportedFile } from "./importWizardLogic";
 import { checkImportedDataset } from "../domain/quality";
@@ -56,16 +63,34 @@ interface Props {
   ctx: Ctx;
   fav: boolean;
   toggleFav: () => void;
-  /** When set, pressing Compute saves a provenance record into this project. */
+  /** When set, pressing Compute saves a provenance record into this contract. */
+  contract?: CurrentProject | null;
+  /** Also accepted under its previous prop name so existing callers keep working. */
   project?: CurrentProject | null;
   onRunSaved?: (run: CalculationRunRecord) => Promise<void>;
   /** When set, an imported data set is stored with the run that used it. */
   onDatasetSaved?: (dataset: DatasetRecord) => Promise<void>;
+  /**
+   * Called when the user presses Save with no contract open, so the app can
+   * open the guided two-step flow (create a Project, then a Contract).
+   */
+  onSaveRequest?: () => void;
+  /** Incremented by the app to save the current calculation after a contract is created. */
+  saveToken?: number;
+  /**
+   * Set when the inputs on screen were loaded from a saved calculation. It is
+   * only a notice: the saved calculation itself is never changed.
+   */
+  reopened?: { savedAt: string; contractName?: string } | null;
+  onDismissReopened?: () => void;
+  /** Opens another calculator from a workflow panel opened on this page. */
+  onOpenCalculator?: (id: string) => void;
 }
 
-export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, project, onRunSaved, onDatasetSaved }: Props) {
+export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, contract, project, onRunSaved, onDatasetSaved, onSaveRequest, saveToken = 0, reopened = null, onDismissReopened, onOpenCalculator }: Props) {
+  const activeContract = contract ?? project ?? null;
   const [out, setOut] = useState<{ result?: Result; error?: string }>({});
-  const [tab, setTab] = useState<"calc" | "working">("calc");
+  const [tab, setTab] = useState<"calc" | "working" | "workflows">("calc");
   const [dirty, setDirty] = useState(false);
   const [imp, setImp] = useState<Field | null>(null);
   const [copied, setCopied] = useState(false);
@@ -80,6 +105,11 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
   const [lastRun, setLastRun] = useState<CalculationRunRecord | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [about, setAbout] = useState(false);
+  /** The workflow whose panel is open from the Workflows tab, if any. */
+  const [wfPanel, setWfPanel] = useState<string | null>(null);
+  /** Bumped when a workflow stage is marked done, so the banner and the Workflows tab refresh. */
+  const [wfRevision, setWfRevision] = useState(0);
+  const wfProjectId = activeContract?.projectId ?? "";
   /** An import that would overwrite rows already in the field, waiting for an answer. */
   const [pending, setPending] = useState<{ field: Field; text: string; dataset?: ImportedDataset; file?: ImportedFile } | null>(null);
 
@@ -88,7 +118,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
       try {
         const result = calc.compute(v, ctx);
         setOut({ result });
-        if (saveToProject && project && onRunSaved) {
+        if (saveToProject && activeContract && onRunSaved) {
           // When the numbers came from an imported file, store that file's
           // original cells and link the run to them, so the observation can be
           // traced back to what the surveyor wrote.
@@ -99,8 +129,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
             reused ??
             (imported && onDatasetSaved
               ? buildDatasetRecord({
-                  projectId: project.projectId,
-                  workPackageId: project.workPackageId,
+                  projectId: activeContract.projectId,
+                  workPackageId: activeContract.workPackageId,
                   fileName: imported.dataset.source.fileName,
                   sha256: imported.dataset.source.sha256,
                   sourceBytes: imported.file?.bytes,
@@ -110,8 +140,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
                 })
               : undefined);
           const record = buildCalculationRun({
-            projectId: project.projectId,
-            workPackageId: project.workPackageId,
+            projectId: activeContract.projectId,
+            workPackageId: activeContract.workPackageId,
             calculatorId: calc.id,
             calculatorVersion: catalogueById(calc.id)?.version ?? 1,
             inputs: v,
@@ -145,7 +175,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
       }
       setDirty(false);
     },
-    [calc, ctx, project, onRunSaved, onDatasetSaved, imported]
+    [calc, ctx, activeContract, onRunSaved, onDatasetSaved, imported]
   );
 
   // Every calculator opens pre-filled and shows its result immediately.
@@ -153,6 +183,12 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
     run(values);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calc.id, ctx]);
+
+  // After the guided flow creates a contract, save the calculation into it.
+  useEffect(() => {
+    if (saveToken > 0 && activeContract && onRunSaved) run(values, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveToken]);
 
   /** Put imported rows into a field, remember where they came from, and compute. */
   const applyImport = (field: Field, text: string, dataset?: ImportedDataset, file?: ImportedFile) => {
@@ -199,6 +235,11 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
     setTimeout(() => setCopied(false), 1800);
   };
 
+  /** Save with no contract open asks the app for the guided flow. */
+  const requestSave = () => {
+    if (activeContract) run(values, true);
+    else onSaveRequest?.();
+  };
   const entry = catalogueById(calc.id);
   /** What this calculator's method rests on. Empty only if a page is missing. */
   const references = knowledgePage(calc.id)?.references ?? [];
@@ -210,6 +251,15 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
     if (f.group) seenGroups.add(f.group);
     return { field: f, groupStart: start };
   });
+
+  // Workflows relevant to this calculator, derived from the catalogue and definitions.
+  const wfDiscipline = entry?.discipline ?? "";
+  const wfCount = calculatorWorkflowCount(calc.id, wfDiscipline);
+  // The one-line banner above a result: only when a workflow is in progress and
+  // this calculator is its current stage, and only after a calculation.
+  const banner = out.result && !out.error ? bannerWorkflow(calc.id, wfDiscipline, wfProjectId) : null;
+  // Re-read workflow progress whenever a stage is marked done or the tab changes.
+  void wfRevision;
 
   return (
     <article>
@@ -234,14 +284,99 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         <button className="star no-print" aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} title="Favourite" onClick={toggleFav}>{fav ? "★" : "☆"}</button>
       </div>
 
-      <div className="tabs no-print" role="tablist">
-        <button role="tab" aria-selected={tab === "calc"} onClick={() => setTab("calc")}>Calculator</button>
-        <button role="tab" aria-selected={tab === "working"} onClick={() => setTab("working")}>Show working</button>
+      <div
+        className="tabs no-print"
+        role="tablist"
+        aria-label={LABELS.calculatorTab.tabsLabel}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
+          e.preventDefault();
+          const order: Array<"calc" | "working" | "workflows"> = ["calc", "working", "workflows"];
+          const at = order.indexOf(tab);
+          let next = at;
+          if (e.key === "ArrowRight") next = (at + 1) % order.length;
+          if (e.key === "ArrowLeft") next = (at - 1 + order.length) % order.length;
+          if (e.key === "Home") next = 0;
+          if (e.key === "End") next = order.length - 1;
+          setTab(order[next]);
+          const host = e.currentTarget as HTMLElement;
+          queueMicrotask(() => host.querySelector<HTMLButtonElement>(`[data-tab="${order[next]}"]`)?.focus());
+        }}
+      >
+        <button
+          role="tab"
+          id={`tab-calc-${calc.id}`}
+          data-tab="calc"
+          aria-controls="panel-calc"
+          aria-selected={tab === "calc"}
+          tabIndex={tab === "calc" ? 0 : -1}
+          onClick={() => setTab("calc")}
+        >
+          {LABELS.calculatorTab.calculator}
+        </button>
+        <button
+          role="tab"
+          id={`tab-working-${calc.id}`}
+          data-tab="working"
+          aria-controls="panel-working"
+          aria-selected={tab === "working"}
+          tabIndex={tab === "working" ? 0 : -1}
+          onClick={() => setTab("working")}
+        >
+          {LABELS.calculatorTab.working}
+        </button>
+        <button
+          role="tab"
+          id={`tab-workflows-${calc.id}`}
+          data-tab="workflows"
+          aria-controls="panel-workflows"
+          aria-selected={tab === "workflows"}
+          tabIndex={tab === "workflows" ? 0 : -1}
+          onClick={() => setTab("workflows")}
+        >
+          {LABELS.calculatorTab.workflows}
+          <span className="tab-count" aria-label={LABELS.calculatorTab.count(wfCount)}> {wfCount}</span>
+        </button>
       </div>
 
-      <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
+      {reopened && (
+        <div className="note info reopen-banner no-print" role="status" aria-live="polite" data-testid="reopen-banner">
+          <p>
+            <strong>{LABELS.reopen.bannerTitle}.</strong>{" "}
+            {LABELS.reopen.bannerDetail(reopened.savedAt, reopened.contractName)}
+          </p>
+          {onDismissReopened && (
+            <button type="button" className="btn ghost small" onClick={onDismissReopened}>
+              {LABELS.reopen.dismissed}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="save-bar no-print" role="status" aria-live="polite">
+        {activeContract ? (
+          <>
+            <span className="save-state">{LABELS.contract.savedTo}: <strong>{activeContract.projectName}</strong></span>
+            <button type="button" className="btn small" onClick={requestSave}>{LABELS.save}</button>
+          </>
+        ) : (
+          <>
+            <span className="save-state">{LABELS.notSaved}</span>
+            <button type="button" className="btn small" onClick={requestSave}>{LABELS.save}</button>
+          </>
+        )}
+      </div>
+
+      <div
+        id="panel-calc"
+        role="tabpanel"
+        aria-labelledby={`tab-calc-${calc.id}`}
+        hidden={tab !== "calc"}
+        style={{ display: tab === "calc" ? "block" : "none" }}
+        className="print-show"
+      >
         <div className="calc-grid">
-        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values, true); }}>
+        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); if (activeContract) run(values, true); else run(values); }}>
           <h2>Inputs</h2>
           <p className="sub">The example is already loaded. Paste into any cell, or use Import data… for a file. Nothing is rounded or reformatted: a value keeps the digits you type.</p>
           <div className="fields">
@@ -317,11 +452,11 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         </form>
 
         <div className="calc-results">
-        {saveError && <div className="error" role="alert">The result was computed but could not be saved to the project. Export it now if you need a copy.</div>}
-        {lastRun && project && (
+        {saveError && <div className="error" role="alert">The result was computed but could not be saved to the contract. Export it now if you need a copy.</div>}
+        {lastRun && activeContract && (
           <div className="hint iw-provenance" role="status">
             <p>
-              Saved to project “{project.projectName}” · {lastRun.calculatorId} v{lastRun.calculatorVersion} · GeoCalc {lastRun.appVersion} · {new Date(lastRun.createdAt).toLocaleString()}
+              {LABELS.contract.savedTo} “{activeContract.projectName}” · {lastRun.calculatorId} v{lastRun.calculatorVersion} · GeoCalc {lastRun.appVersion} · {new Date(lastRun.createdAt).toLocaleString()}
               {lastRun.warnings.length > 0 ? " · " + lastRun.warnings.length + " warning(s) recorded" : ""}
             </p>
             <p>
@@ -340,6 +475,25 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         )}
         {out.error && <div className="error" role="alert">{out.error}</div>}
         {!out.error && !out.result && <div className="note">Enter your data and press Compute.</div>}
+        {banner && (
+          <div className="note info wf-banner no-print" role="status" aria-label={LABELS.calculatorTab.bannerAria} data-testid="wf-banner">
+            <span>
+              <strong>{banner.workflow.title}</strong> ·{" "}
+              {LABELS.calculatorTab.stageOf(banner.stage.number, banner.stage.total, banner.stage.stage.title)}
+            </span>
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => {
+                // Marked by calculator id: stage ids repeat across workflows.
+                saveWorkflowState(browserStorage(), completeStageForCalculator(banner.state, calc.id));
+                setWfRevision((r) => r + 1);
+              }}
+            >
+              {LABELS.calculatorTab.markStageDone}
+            </button>
+          </div>
+        )}
         {out.result && !out.error && (
           <>
             <Results blocks={out.result.blocks} />
@@ -366,7 +520,13 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
-      <section className={`card working ${tab === "working" ? "open" : ""}`} aria-label="Working">
+      <section
+        id="panel-working"
+        role="tabpanel"
+        aria-labelledby={`tab-working-${calc.id}`}
+        className={`card working ${tab === "working" ? "open" : ""}`}
+        aria-label="Working"
+      >
         <h2 style={{ fontFamily: "var(--text)" }}>Working</h2>
         <p className="sub" style={{ fontFamily: "var(--text)", textIndent: 0, paddingLeft: 0 }}>Formulas with your numbers substituted.</p>
         {out.result?.working?.length ? out.result.working.map((w, i) => <p key={i}>{w}</p>) : <p style={{ paddingLeft: 0, textIndent: 0 }}>Compute a result first to see the working.</p>}
@@ -384,6 +544,43 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         <p className="hint">For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
+
+      <div
+        id="panel-workflows"
+        role="tabpanel"
+        aria-labelledby={`tab-workflows-${calc.id}`}
+        hidden={tab !== "workflows"}
+        className="no-print"
+        style={{ display: tab === "workflows" ? "block" : "none" }}
+      >
+        <CalculatorWorkflows
+          calculatorId={calc.id}
+          discipline={wfDiscipline}
+          projectId={wfProjectId}
+          revision={wfRevision}
+          onChanged={() => setWfRevision((r) => r + 1)}
+          onOpenPanel={(id) => setWfPanel(id)}
+        />
+      </div>
+
+      {wfPanel && (
+        <WorkflowDialog
+          project={activeContract}
+          initialWorkflowId={wfPanel}
+          onClose={() => {
+            setWfPanel(null);
+            setWfRevision((r) => r + 1);
+          }}
+          onOpenCalculator={(id) => {
+            setWfPanel(null);
+            if (byId(id) && id !== calc.id) {
+              location.hash = "/" + id;
+            } else if (onOpenCalculator) {
+              onOpenCalculator(id);
+            }
+          }}
+        />
+      )}
 
       {about && <KnowledgeDialog calculatorId={calc.id} onClose={() => setAbout(false)} />}
       {imp && (
