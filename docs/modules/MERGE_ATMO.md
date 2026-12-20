@@ -20,7 +20,7 @@ import { GNSS_ATMOSPHERE_CALCULATORS } from "./gnss-atmosphere";
 `src/lib/angles.ts`, `src/lib/parse.ts`, `src/lib/matrix.ts`, `src/lib/cogo.ts`,
 `src/calculators/types.ts`, `src/calculators/helpers.ts`
 
-## Stand-ins for this workspace only, do not merge
+## Stand-ins for this environment only, do not merge
 - `src/calculators/index.ts`: no registry existed, so I created one with `CALCULATORS = [...GNSS_ATMOSPHERE_CALCULATORS]`.
   In the real project, use the registration lines above instead.
 - `src/App.tsx`: small host page that draws fields, result cards, plots, CSV buttons and the working tab.

@@ -2,8 +2,8 @@
 
 Everything the prompt did not fix, and what I chose.
 
-## Workspace
-- The workspace was an empty Vite + React template. None of the Appendix B files existed, so I created all of them word for word (`src/lib/angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `src/calculators/types.ts`, `helpers.ts`). They are reference copies.
+## Working environment
+- The working environment was an empty Vite + React template. None of the Appendix B files existed, so I created all of them word for word (`src/lib/angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `src/calculators/types.ts`, `helpers.ts`). They are reference copies.
 - **Vitest was not installed**, so I ran `npm install -D vitest` (v4.1.12, a dev dependency only). The real project already has Vitest, so nothing needs merging for this. `package.json` and `package-lock.json` changed only because of this.
 - No registry or app existed. I made a **stand-in** `src/calculators/index.ts` (exports `CALCULATORS`) and a **stand-in** `src/App.tsx` (small viewer with inputs, results, Show working and CSV export) so that `npm run build` serves something usable. Neither is for merging.
 - `index.html` title changed to "SurveyCalc Pro – Photogrammetry, UAV & remote sensing (Stage L-b)".

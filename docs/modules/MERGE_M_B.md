@@ -13,7 +13,7 @@ No split lib files (the lib is about 340 lines).
 
 ## Reference copies (identical to the real project, do not merge)
 
-Created only because this workspace did not have them:
+Created only because this environment did not have them:
 
 - `src/lib/angles.ts`: reference copy, identical to the real project, do not merge
 - `src/lib/parse.ts`: reference copy, identical to the real project, do not merge
@@ -44,7 +44,7 @@ and add this after the existing entries of the exported array:
 
 Do not edit `GROUPS`. The group name is `Hydrographic surveying`. The reference `types.ts` has no such group in `GROUPS`, as the prompt says. The real app must list the group in its menu some other way (or the merge owner adds it).
 
-In this workspace the same two lines are in the stand-in `src/calculators/index.ts`.
+In this environment the same two lines are in the stand-in `src/calculators/index.ts`.
 
 ## Test count
 

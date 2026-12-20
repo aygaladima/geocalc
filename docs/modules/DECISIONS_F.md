@@ -4,7 +4,7 @@ Choices the prompt did not fix. Newest checkpoint at the bottom.
 
 ## Checkpoint F-1 (hydro-fix)
 
-1. **Workspace was empty.** It was a bare Vite + React template with no SurveyCalc Pro files. I created the six reference copies from Appendix B word for word (see MERGE_F.md) and a stand-in registry and viewer so the calculators can be run and the build checked.
+1. **Working environment was empty.** It was a bare Vite + React template with no SurveyCalc Pro files. I created the six reference copies from Appendix B word for word (see MERGE_F.md) and a stand-in registry and viewer so the calculators can be run and the build checked.
 2. **Vitest was not installed.** The stack names Vitest and the tests need it, so I ran `npm install -D vitest` (a dev dependency only; the real project already has it). No other package was added. `package.json` was changed only by that command.
 3. **Internet:** available during this checkpoint. Sources were checked for Tienstra's formula and the 30°–150° rule (see sources_F.md).
 4. **One calculator, one select.** `hydro-fix` has a `method` select (range-range, angle intersection, three-point resection). Each method has its own input fields that show only for that method. Every field key is in `example`.
@@ -18,5 +18,5 @@ Choices the prompt did not fix. Newest checkpoint at the bottom.
 12. **Back-check.** After solving, the angles are recomputed from the fix and compared with α and β. Shown as a pass/fail check.
 13. **Stations in a straight line** (resection) are refused with a plain sentence.
 14. **Example data.** Range-range and angle intersection use two beacons on the Lagos Lagoon (UTM zone 31N style numbers), resection uses three beacons near the Escravos channel. All three examples were generated from known boat positions (541800, 708300 and 743500, 618900) and rounded.
-15. **Viewer.** `src/App.tsx`, `src/standin/PlotView.tsx` and `src/calculators/index.ts` are workspace stand-ins so that the build gives a working page. They are not part of the merge.
-16. **tsc and test files.** The workspace `tsconfig.json` only includes `src`. I additionally type-checked the test file with the same strict flags (no errors).
+15. **Viewer.** `src/App.tsx`, `src/standin/PlotView.tsx` and `src/calculators/index.ts` are environment stand-ins so that the build gives a working page. They are not part of the merge.
+16. **tsc and test files.** The working environment `tsconfig.json` only includes `src`. I additionally type-checked the test file with the same strict flags (no errors).

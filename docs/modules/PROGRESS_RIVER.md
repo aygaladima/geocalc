@@ -24,4 +24,4 @@ scaling; refusal cases; warnings; smoke checks.
 ## Not done / out of scope
 - Edge-velocity estimates for vertical walls, reverse flow, unsteady-flow correction, uncertainty
   budget (ISO 748 Annex), one-point at 0.5 of the depth, three-point or velocity-profile integration.
-- Real-project merge not tested (this workspace had none). See docs/MERGE_RIVER.md.
+- Real-project merge not tested (this environment had none). See docs/MERGE_RIVER.md.

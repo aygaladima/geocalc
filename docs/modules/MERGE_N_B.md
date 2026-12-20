@@ -19,7 +19,7 @@
 ## Stand-ins (do not merge)
 - `src/calculators/index.ts` (stand-in registry)
 - `src/App.tsx` (stand-in viewer)
-- `index.html` (title changed for this workspace)
+- `index.html` (title changed for this environment)
 
 ## The registration lines for the real `src/calculators/index.ts`
 Add this import:
@@ -31,5 +31,5 @@ and add this after the existing entries of the exported array:
     ...MINING_ASTRO_CALCULATORS,
 
 ## Other notes
-- `vitest` was installed as a dev dependency in this workspace only, because it was missing. The real project already has it.
+- `vitest` was installed as a dev dependency in this environment only, because it was missing. The real project already has it.
 - The groups "Cadastral, construction & mining" and "Astronomy (optional)" are not in the stand-in `GROUPS` list. The prompt said not to edit `GROUPS`, so add them in the real project if its menu needs them.

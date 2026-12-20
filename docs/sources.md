@@ -183,7 +183,7 @@ I had internet access while building, but only the world-file convention could b
 
 Stage L-b2 only (map-accuracy, collinearity). The sources for Stage L-b1 (world-file, georef-fit, lidar-density) belong to the real L-b1 docs and are not repeated here.
 
-How these were checked: this workspace had internet search but could not open the FGDC PDF as text. The NSSDA text was read through search-engine extracts of the same FGDC document and of the NSSDA "Positional Accuracy Handbook" (FGDC, 1999). Items that were not read in a primary document are marked UNVERIFIED below.
+How these were checked: this environment had internet search but could not open the FGDC PDF as text. The NSSDA text was read through search-engine extracts of the same FGDC document and of the NSSDA "Positional Accuracy Handbook" (FGDC, 1999). Items that were not read in a primary document are marked UNVERIFIED below.
 
 #### map-accuracy
 

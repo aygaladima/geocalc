@@ -4,6 +4,7 @@
 // when it is empty.
 import { DOMAINS, catalogueById, domainGroups, searchCatalogue } from "../catalogue";
 import type { CurrentProject } from "../storage/currentProject";
+import { LABELS } from "./labels";
 
 interface Props {
   /** The same query as the top-bar search, so the two never disagree. */
@@ -107,23 +108,19 @@ export function HomeView({ query, setQuery, favs, recent, project, onOpen, onOpe
           )}
         </section>
 
-        <section className="card" aria-label="Current project">
-          <h2>Current project</h2>
+        <section className="card" aria-label={LABELS.home.currentCard}>
+          <h2>{LABELS.home.currentCard}</h2>
           {project ? (
             <>
               <p className="home-project">
                 <strong>{project.projectName}</strong>
-                {project.workPackageName && <span className="home-item-sub">Work package: {project.workPackageName}</span>}
               </p>
-              <button type="button" className="btn ghost small" onClick={onOpenWorkspaces}>Change project</button>
+              <button type="button" className="btn ghost small" onClick={onOpenWorkspaces}>{LABELS.home.change}</button>
             </>
           ) : (
             <>
-              <p className="home-empty">
-                No project open. A workspace holds projects, work packages, runs and backups, and records each computation
-                against them.
-              </p>
-              <button type="button" className="btn ghost small" onClick={onOpenWorkspaces}>Open Workspaces</button>
+              <p className="home-empty">{LABELS.home.empty}</p>
+              <button type="button" className="btn ghost small" onClick={onOpenWorkspaces}>{LABELS.home.open}</button>
             </>
           )}
         </section>

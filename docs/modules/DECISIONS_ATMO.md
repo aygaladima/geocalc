@@ -2,7 +2,7 @@
 
 Choices the prompt did not fix.
 
-1. **Vitest was missing** from the workspace (it only had a bare Vite starter). I ran `npm install -D vitest`
+1. **Vitest was missing** from the working environment (it only had a bare Vite starter). I ran `npm install -D vitest`
    (v4.1.12, devDependency only). The real project already has Vitest, so nothing to merge here.
 2. **Reference copies** of `angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `types.ts`, `helpers.ts` were created
    word for word from Appendix B because none existed. See MERGE_ATMO.md.

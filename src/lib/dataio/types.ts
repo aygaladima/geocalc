@@ -14,7 +14,7 @@ export interface FormatChoice {
   /** How thousands are written inside numbers; "none" means thousands separators are not used. */
   thousands: Thousands;
   hasHeader: boolean;
-  /** Physical lines to ignore at the top of the file (titles, job notes). */
+  /** Physical lines to ignore at the top of the file (titles, notes). */
   skipLines: number;
   /** A line that starts with one of these is ignored. Default ["#", "//"]. */
   commentPrefixes: string[];

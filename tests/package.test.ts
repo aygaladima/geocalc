@@ -146,7 +146,7 @@ describe("package export and import", () => {
     };
     const parsed = parsePackage(pkg);
     expect(parsed.ok).toBe(false);
-    if (!parsed.ok) expect(parsed.error).toMatch(/refers to a workspace that is not in this package/);
+    if (!parsed.ok) expect(parsed.error).toMatch(/belongs to a project that is not in this package/);
     expect(await counts(engine)).toEqual({ workspaces: 1, projects: 1, workPackages: 1, datasets: 1, calculationRuns: 1 });
   });
 

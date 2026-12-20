@@ -10,7 +10,7 @@ Not built:
 
 Marked UNVERIFIED (on screen and in docs/sources.md): NMEA fix-quality text (paid standard), minimum observation time planning aid, the EXAMPLE receiver specifications, the 10 ppm example loop tolerance, and my two calibration heuristics.
 
-Workspace note: the real project (modules A to J) was not present, so everything was built against `src/compat/` shims. See docs/MERGE_KLMN.md.
+Working environment note: the real project (modules A to J) was not present, so everything was built against `src/compat/` shims. See docs/MERGE_KLMN.md.
 
 ## Resume point
 Start Part L: write `src/lib/photo.ts` and `src/lib/remote.ts`, then `src/calculators/photo.ts` (export `PHOTO_CALCULATORS`), add it to `src/compat/registry.ts`, add `tests/klmn-photo.test.ts`. Order: uav-flight-plan, photo-scale-relief, band-indices, dn-reflectance, class-accuracy, world-file, georef-fit, map-accuracy, lidar-density, collinearity.

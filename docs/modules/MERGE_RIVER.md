@@ -14,7 +14,7 @@
 
 ## Stand-ins: do not merge
 - src/App.tsx, src/ui/Blocks.tsx (viewer only), index.html title
-- src/calculators/index.ts is a STAND-IN registry (only here because the workspace had none)
+- src/calculators/index.ts is a STAND-IN registry (only here because the working environment had none)
 
 ## The one registration edit in the real src/calculators/index.ts
 Add the import:

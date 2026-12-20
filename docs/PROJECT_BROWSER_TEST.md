@@ -6,7 +6,7 @@ What *is* verified without a browser, and what that does not prove:
 
 | Check | How it was done | What it does not show |
 | --- | --- | --- |
-| Saved calculator inputs survive a reload of the same in-memory store | `tests/workspace-storage.test.ts`, `tests/indexeddb.test.ts` (jsdom + `fake-indexeddb`) | that a real browser keeps the database after the tab or the browser is closed, or after a crash |
+| Saved calculator inputs survive a reload of the same in-memory store | `tests/projects-dialog.test.tsx`, `tests/indexeddb.test.ts` (jsdom + `fake-indexeddb`) | that a real browser keeps the database after the tab or the browser is closed, or after a crash |
 | The offline bundle is one self-contained file | `npm run build`: `dist/index.html` 910.59 kB, the only external URL inside it is React's error-message link; no script, style or font is fetched | that a service worker installs, caches and answers offline in a real browser |
 | The service worker and manifest are well formed | `dist/sw.js` and `dist/manifest.webmanifest` read by hand | any actual install or offline behaviour |
 
@@ -23,21 +23,24 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
 5. Try importing a file that is not a GeoCalc project (any `.txt` will do). **Expected:** a message saying it is not a GeoCalc project, and no change to the list.
 6. Try importing a file larger than 5 MB. **Expected:** a message refusing it.
 
-## B. Workspace, project and work package (the Workspaces dialog)
+## B. Projects and Contracts (the Projects dialog)
 
-7. Press **Workspaces**. **Expected:** a workspace exists (or you can add one), and the panel says that data stays in this browser.
-8. Add a project, for example `Browser test`, and a work package under it. **Expected:** both appear in the list.
-9. Select the project. **Expected:** the top bar shows `Project: Browser test`.
-10. Open a calculator, enter values, press **Compute**. **Expected:** the result appears, and a run is recorded under the open project (check the project's activity or run list if the interface shows one).
-   - Then press **Report** next to the project's name. **Expected:** a full-page report opens naming the project and its workspace, listing the runs newest first with date, method, result, warnings and source data, and listing the observation files with their SHA-256. Press **Print or save as PDF**: the print preview must show the report and nothing of the app behind it. Press **Close** (or Escape): the report goes away.
-11. Press the project name in the top bar and choose **Archive** on the project. **Expected:** it leaves the active list. Undo it if the interface allows, or create a new one for the rest of the test.
+7. Press **Projects**. **Expected:** the Projects list opens and says that data stays in this browser. With no projects yet it explains in one line that a Project is the whole undertaking and a Contract is a piece of work within it, and shows one **New project** button.
+8. Press **New project**, enter a name such as `Yola Complete`, and save. **Expected:** the new Project screen opens with its breadcrumbs `Projects / Yola Complete` and one **New contract** button.
+9. Press **New contract**, enter `FMC building`, and save. **Expected:** the Contract screen opens with breadcrumbs `Projects / Yola Complete / FMC building`, its saved calculations, data files and reports, and the top bar shows the current contract.
+10. Open a calculator with no contract open: it says `Not saved to a contract` with a **Save** button. Press **Save**. **Expected:** a two-step flow opens: Step 1 of 2 create a Project, Step 2 of 2 create the first Contract inside it; after **Create contract and save** the calculation is saved into the new contract and the top bar shows it.
+11. Press the contract name in the top bar. **Expected:** a switcher lists the contracts; choosing another switches the current contract.
+12. In a Project or Contract ⋯ menu try **Rename**, **Duplicate**, **Archive**, **Export** and **Delete**. **Expected:** Delete asks for confirmation first; Archive marks the item Archived without deleting it (it stays listed with an Archived badge, can be restored from the same menu, and an archived Contract is left out of the top-bar switcher); Export writes a file.
+13. On the Contract screen, save two calculations with different methods. **Expected:** the filter tabs show All and only the methods present; choosing one filters the list. **Data files** lists imported files, and **Reports → Open report** opens a full-page report naming the Project and Contract, listing the runs newest first with date, method, result, warnings and source data, and the observation files with their SHA-256. Press **Print or save as PDF**: the print preview must show the report and nothing of the app behind it. Press **Close** (or Escape): the report goes away.
+14. Open the **Backup and import** tab. **Expected:** **Export backup file** writes the backup and the tab shows the last export date; **Import backup file…** reads an old backup and the Projects and Contracts appear unchanged.
+15. Set the screen to 360 px wide, switch light and dark theme, and use only the keyboard (Tab, Enter, Space, Escape, arrow keys in the ⋯ menu). **Expected:** everything stays usable with a visible focus ring and no horizontal scrolling.
 
 ## C. Reload
 
 12. With a project open and a saved calculator input, press **F5** (or reload). **Expected:** the app loads, the open project is still named in the top bar, and the saved inputs are still in the Projects dialog.
 13. Close the tab, open a new tab and load the page again. **Expected:** the same.
 14. Close the browser completely, reopen it and load the page. **Expected:** the same. This is the step jsdom cannot stand in for.
-15. Open the browser's developer tools and look at **Application → IndexedDB** (Chrome) or **Storage → IndexedDB** (Firefox). **Expected:** a database named `geocalc` with the stores `workspaces`, `projects`, `workPackages`, `datasets`, `calculationRuns` and `meta`.
+16. Open the browser's developer tools and look at **Application → IndexedDB** (Chrome) or **Storage → IndexedDB** (Firefox). **Expected:** a database named `geocalc` with the stores the Project store, the Contract store, the hidden default store, `datasets`, `calculationRuns` and `meta` (the stored store names are unchanged).
 
 ## D. Offline
 
@@ -60,4 +63,4 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
 
 - **Activity history** (who changed what, when) is not recorded; the runs and the report are the audit trail today.
 - **Project-level CRS and unit overrides** are not applied to every calculator yet.
-- There is no sync, no account and no server, by design. Workspace and project backup files are the way data leaves this browser.
+- There is no sync, no account and no server, by design. Backup files are the way data leaves this browser.

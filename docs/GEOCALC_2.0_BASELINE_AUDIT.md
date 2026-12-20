@@ -15,7 +15,7 @@ Audit date: 2026-12-09. Auditor: coding agent (automated inspection and checks).
 | Working tree | Clean after the security commit; `IO1A_HANDOFF.md`, `IO1B_HANDOFF.md`, `IO1C_HANDOFF.md` remain untracked by design |
 | Licence | MIT (`LICENSE`, `README.md`); `package.json` has no `license` field |
 
-**Branch constraint (recorded, not hidden):** the hosting environment pins this session to `arena/fbb47878-geocalc` and forbids creating or switching branches. The requested `geocalc-2.0/local-workspace-architecture` branch therefore **could not be created**. All 2.0 work is committed to `arena/fbb47878-geocalc`, which already contains the merged 1.x work and is a descendant of the same content as `origin/main` (tree-identical at audit time). No commit is made to `main`.
+**Branch constraint (recorded, not hidden):** the hosting environment pins this session to `arena/fbb47878-geocalc` and forbids creating or switching branches. The requested feature branch therefore **could not be created**. All 2.0 work is committed to `arena/fbb47878-geocalc`, which already contains the merged 1.x work and is a descendant of the same content as `origin/main` (tree-identical at audit time). No commit is made to `main`.
 
 **History reconciliation performed:** the working tree held the 1.x data-import work as untracked files while the branch pointer was 14 commits behind its remote. The tree was stashed, the branch fast-forwarded to `0730832` (tree-identical to `origin/main`), the stash re-applied and one import conflict resolved by hand. No work was lost; the security fixes were then committed as `faa1eae`.
 
@@ -134,7 +134,7 @@ Production deployment is already restricted to `main`, so pushing a feature bran
 
 The README's module table matches the registry: all advertised modules exist and compute. The README's "Not built yet" list is accurate for: transition curves, mass haul diagrams, total-station rounds, Crandall adjustment, land resection and figure adjustment, 3D networks, Lambert/Mercator/stereographic projections, and the length-unit setting.
 
-**Missing 2.0 capabilities (none exist in code):** workspaces, projects with work packages, IndexedDB, `.geocalc` packages, calculation-run provenance, guided workflows, a tool/workflow/knowledge type system, implementation and evidence statuses in the UI, data-quality rules, report generation beyond CSV/text/print, knowledge pages, and accessibility testing.
+**Missing 2.0 capabilities (none exist in code):** project records with contracts, IndexedDB, `.geocalc` packages, calculation-run provenance, guided workflows, a tool/workflow/knowledge type system, implementation and evidence statuses in the UI, data-quality rules, report generation beyond CSV/text/print, knowledge pages, and accessibility testing.
 
 ## 6. Risk register
 

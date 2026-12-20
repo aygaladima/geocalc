@@ -506,3 +506,103 @@ table.ti td.bad input { border-color: var(--error); background: color-mix(in srg
   .home-grid { grid-template-columns: 1fr; }
   .home-domains { grid-template-columns: 1fr; }
 }
+
+/* ---------- simplified projects and contracts screens ---------- */
+.save-bar {
+  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+  margin: 0 0 var(--space-4); padding: var(--space-2) var(--space-3);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-md);
+}
+.save-state { color: var(--muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.save-state strong { color: var(--ink); }
+
+.tb-contract { position: relative; }
+.tb-contract-btn { display: inline-flex; align-items: center; gap: 4px; max-width: 240px; }
+.tb-contract-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.tb-contract-project { color: var(--muted); font-weight: var(--w-regular); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+
+.menu-wrap { position: relative; flex: none; }
+.menu-btn-dots { min-width: 36px; padding: var(--space-1) 6px; font-weight: var(--w-bold); letter-spacing: 0.05em; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 70;
+  min-width: 170px; display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); padding: var(--space-1);
+}
+.menu button {
+  background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+  text-align: left; padding: var(--space-2) var(--space-3); min-height: 40px;
+  font-size: var(--fs-small); line-height: var(--lh-small); color: var(--ink);
+  display: flex; flex-direction: column; gap: 1px;
+}
+.menu button:hover, .menu button:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.menu button[aria-current="true"] { font-weight: var(--w-semibold); }
+.menu button.danger { color: var(--error); }
+.menu-sub { color: var(--muted); font-size: var(--fs-min); line-height: 1.4; }
+.tb-switcher { right: auto; left: 0; max-height: 60vh; overflow-y: auto; }
+.menu button:focus-visible { outline: 3px solid var(--accent); outline-offset: -2px; }
+
+.screen-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.screen-head h2 { margin: 0; }
+.breadcrumbs { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-3); font-size: var(--fs-small); line-height: var(--lh-small); color: var(--muted); }
+.crumb-link { background: none; border: 0; padding: 0; cursor: pointer; color: var(--accent); text-decoration: underline; font: inherit; }
+.breadcrumbs [aria-current="page"] { color: var(--ink); font-weight: var(--w-medium); }
+
+.item-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.item-row, .contract-card, .run-row {
+  display: flex; align-items: flex-start; gap: var(--space-2);
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--panel);
+  padding: var(--space-2) var(--space-3);
+}
+.item-main, .card-main {
+  flex: 1; min-width: 0; background: none; border: 0; text-align: left; cursor: pointer; color: var(--ink);
+  display: flex; flex-direction: column; gap: 2px; padding: 0;
+}
+.item-main:hover .item-name, .card-main:hover .item-name { text-decoration: underline; }
+.item-name { font-weight: var(--w-semibold); font-size: var(--fs-body); line-height: var(--lh-body); overflow-wrap: anywhere; }
+.item-sub { color: var(--muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.card-grid { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
+.contract-card { flex-direction: row; }
+.badge.current { border-color: var(--accent); color: var(--accent); }
+
+.new-row, .switcher-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-3) 0; }
+.new-row input { flex: 1; min-width: 160px; }
+.switcher-row select { max-width: 320px; }
+.switcher-row .lbl { margin: 0; }
+
+.section-title { margin: var(--space-5) 0 var(--space-2); font-family: var(--font-display); font-size: var(--fs-section); line-height: var(--lh-section); font-weight: var(--w-bold); }
+.filter-tabs { flex-wrap: wrap; }
+.filter-tabs button { padding: 6px 10px; min-height: 40px; }
+.run-row { flex-direction: column; gap: 2px; }
+.run-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.run-summary { font-family: var(--font-mono); font-size: var(--fs-small); line-height: 1.45; overflow-wrap: anywhere; }
+.run-hash { overflow-wrap: anywhere; }
+
+.dialog-foot { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+
+.inline-panel {
+  margin-top: var(--space-4); padding: var(--space-3);
+  border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg);
+}
+.inline-panel h3 { margin: 0 0 var(--space-2); }
+.inline-panel.danger-panel { border-color: var(--error); }
+.btn.danger-solid { background: var(--error); border-color: var(--error); color: var(--accent-ink); }
+
+.gs-steps { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.gs-steps li { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--muted); }
+.gs-steps li.done { border-color: var(--success); color: var(--success); }
+.gs-steps li.active { border-color: var(--accent); color: var(--ink); font-weight: var(--w-bold); }
+
+@media (max-width: 760px) {
+  .tb-contract-btn { max-width: 180px; }
+  .tb-contract-name { max-width: 110px; }
+  .tb-contract-project { display: none; }
+}
+@media (max-width: 400px) {
+  .card-grid { grid-template-columns: 1fr; }
+  .item-row, .contract-card, .run-row { padding: var(--space-2); }
+  .tb-contract-btn { max-width: 140px; }
+  .tb-contract-name { max-width: 84px; }
+  .menu { min-width: 150px; }
+  .tb-switcher { position: fixed; left: 8px; right: 8px; top: 96px; max-height: 60vh; }
+}

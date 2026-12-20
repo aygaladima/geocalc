@@ -446,25 +446,25 @@ function checkReferences(pkg: GeoCalcPackage): void {
   const packages = new Set(pkg.workPackages.map((p) => p.id));
   pkg.projects.forEach((p, i) => {
     if (!workspaces.has((p as { workspaceId: string }).workspaceId))
-      throw new PackageError(`projects[${i}] ("${(p as { name: string }).name}") refers to a workspace that is not in this package.`);
+      throw new PackageError(`projects[${i}] ("${(p as { name: string }).name}") belongs to a project that is not in this package.`);
   });
   pkg.workPackages.forEach((p, i) => {
     if (!projects.has((p as { projectId: string }).projectId))
-      throw new PackageError(`workPackages[${i}] ("${(p as { name: string }).name}") refers to a project that is not in this package.`);
+      throw new PackageError(`workPackages[${i}] ("${(p as { name: string }).name}") belongs to a contract that is not in this package.`);
   });
   pkg.datasets.forEach((d, i) => {
     if (!projects.has((d as { projectId: string }).projectId))
-      throw new PackageError(`datasets[${i}] ("${(d as { name: string }).name}") refers to a project that is not in this package.`);
+      throw new PackageError(`datasets[${i}] ("${(d as { name: string }).name}") belongs to a contract that is not in this package.`);
     const wp = (d as { workPackageId?: string }).workPackageId;
     if (wp !== undefined && !packages.has(wp))
-      throw new PackageError(`datasets[${i}] ("${(d as { name: string }).name}") refers to a work package that is not in this package.`);
+      throw new PackageError(`datasets[${i}] ("${(d as { name: string }).name}") refers to a hidden default record that is not in this package.`);
   });
   pkg.calculationRuns.forEach((r, i) => {
     if (!projects.has((r as { projectId: string }).projectId))
-      throw new PackageError(`calculationRuns[${i}] refers to a project that is not in this package.`);
+      throw new PackageError(`calculationRuns[${i}] belongs to a contract that is not in this package.`);
     const wp = (r as { workPackageId?: string }).workPackageId;
     if (wp !== undefined && !packages.has(wp))
-      throw new PackageError(`calculationRuns[${i}] refers to a work package that is not in this package.`);
+      throw new PackageError(`calculationRuns[${i}] refers to a hidden default record that is not in this package.`);
   });
 }
 

@@ -43,9 +43,9 @@ Every calculator shows two independent badges: **implementation** status (`plann
 | Cadastral, construction & mining | Deed bearings and distances to coordinates with Bowditch; plot subdivision and beacon list; tolerance check with editable profiles; plumb and verticality check; deformation monitoring (two epochs, chi-square tests); Weisbach triangle for shaft azimuth transfer; dip and strike |
 | Astronomy (optional) | Astronomical azimuth by the hour-angle method; astronomical latitude from a meridian altitude |
 
-### Working through a job
+### Working through a Project
 
-* **Projects** keep runs, datasets and work packages together in your browser and export or import as one JSON file.
+* A **Project** is the whole undertaking, and a **Contract** is a piece of work within it, such as a contract, assignment or engagement. Each Contract keeps its saved calculations and data files in your browser. Work without a Contract for a quick check, or press **Save** to create a Project and its first Contract. Backup and import live on the **Backup and import** tab, with the last export date.
 * **Workflows** are guided sequences for a traverse, levelling, GNSS, a total station and setting out. Each stage names the calculator to open and shows its progress; a finished workflow prints a project report.
 * **About** on any calculator opens a knowledge page: what it needs, what it assumes, the formula and method it uses, the worked example, and the source of each value with its evidence status.
 * **Export** gives CSV, text or JSON for any result.

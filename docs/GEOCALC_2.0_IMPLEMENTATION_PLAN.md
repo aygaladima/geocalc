@@ -28,10 +28,10 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 - [ ] Keep maths free of React/DOM (test by import boundary).
 - Gate: all calculators compute as before; typecheck passes.
 
-## Phase 3 — Workspace and project data foundation
+## Phase 3 — Project and contract data foundation
 - [ ] IndexedDB schema v1 and repositories.
-- [ ] Default workspace; workspace and project CRUD.
-- [ ] Work packages; links to datasets and calculations.
+- [ ] Default Project; Project and Contract create, read, update, delete.
+- [ ] Hidden per-contract default level; links to data files and calculations.
 - [ ] Debounced autosave, transactions, truthful save state, quota handling.
 - [ ] Persistence request and usage display where supported.
 - [ ] Migrations with fixtures.
@@ -47,13 +47,13 @@ Phases follow the master prompt. Each phase lists tasks, the gate that must pass
 
 ## Phase 5 — Portable packages
 - [x] Export/import of the whole store and of a single project — one JSON file, not a zip archive (decision D-010).
-- [x] Workspace backup package.
+- [x] Backup package for a Project.
 - [x] Size, duplicate and malformed-JSON validation before any write; paths do not apply to a single file.
 - [x] Conflict handling: a taken id is copied under a new id and its children re-pointed; a copy already made from the same file is recognised and not written again. "New project" and "replace with backup" are not offered (D-010 explains why).
 - [x] Round-trip, corruption and malicious-file tests (`tests/package.test.ts`).
 - [x] `docs/PROJECT_FORMAT.md`.
 - [x] Gate: export → clean database → import restores equivalent data (tested with a fresh store).
-- [x] A printed report of a project's runs: Workspaces → **Report** opens a full-page report naming the project and workspace, listing each run newest first with date, method, result, warnings and source data, and the observation files with their SHA-256, with the standard disclaimer. **Print or save as PDF** prints the report and nothing else.
+- [x] A printed report of a contract's saved calculations: from a Contract screen, **Open report** opens a full-page report naming the Project and Contract, listing each saved calculation newest first with date, method, result, warnings and source data, and the observation files with their SHA-256, with the standard disclaimer. **Print or save as PDF** prints the report and nothing else.
 - [x] Carry the original observation files in a package, with their checksums. A file read through the import wizard is stored with its data set as base64 `sourceBytes` with `mediaType`, beside the SHA-256 of those bytes; the package is refused when the two disagree. Data pasted into the wizard has no file to carry, so only its cells and the hash of the pasted text are kept.
 
 ## Phase 6 — Scientific verification and data quality

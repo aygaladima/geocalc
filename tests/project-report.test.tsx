@@ -96,13 +96,15 @@ async function render(ui: React.ReactElement) {
 }
 
 describe("project report", () => {
-  it("names the project, workspace, version and the runs with their method, result and warnings", async () => {
+  it("names the project, contract, version and the runs with their method, result and warnings", async () => {
     const { host } = await render(<ProjectReport data={data} />);
     const text = host.textContent ?? "";
     expect(text).toContain("Yola Industrial Layout");
     expect(text).toContain("Yola Survey Office");
     expect(text).toContain("GeoCalc 2.0.0");
-    expect(text).toContain("Levelling");
+    // The hidden stored level is never shown to the user.
+    expect(text).not.toMatch(/work package|workspace/i);
+    expect(text).toContain("contract report: Yola Industrial Layout");
     expect(text).toContain("Bowditch adjustment");
     expect(text).toContain("Linear misclosure 0.012 m");
     expect(text).toContain("The angular misclosure is at the tolerance.");
@@ -124,7 +126,7 @@ describe("project report", () => {
 
   it("says plainly when a project has no runs", async () => {
     const { host } = await render(<ProjectReport data={{ ...data, runs: [] }} />);
-    expect(host.textContent).toContain("No calculations have been saved for this project yet.");
+    expect(host.textContent).toContain("No calculations have been saved for this contract yet.");
   });
 
   it("shows the inputs of a run that has no imported data set", async () => {

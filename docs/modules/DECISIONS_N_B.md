@@ -1,7 +1,7 @@
 # Decisions for Stage N-b (things the prompt did not fix)
 
-## Workspace
-- The workspace had only the empty Vite template. I created the reference copies of `angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `types.ts` and `helpers.ts` from Appendix B, word for word.
+## Working environment
+- The working environment had only the empty Vite template. I created the reference copies of `angles.ts`, `parse.ts`, `matrix.ts`, `cogo.ts`, `types.ts` and `helpers.ts` from Appendix B, word for word.
 - Vitest was not installed. The stack requires it, so I ran `npm install -D vitest`. That is the only package added, and it is a test tool only. Nothing is added to the app itself.
 - `src/App.tsx` and `src/calculators/index.ts` are stand-ins so you can see the calculators in a browser. They are not for merging.
 - `tsconfig.json` only includes `src`, so `npx tsc --noEmit` does not type-check `tests/`. I left that file alone. The tests are run by Vitest, which does not check types.

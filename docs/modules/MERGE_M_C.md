@@ -20,7 +20,7 @@ and after the existing entries in the exported array add:
 Do not edit `GROUPS`. The group name is exactly `Hydrographic surveying`. (If the real app builds its menu only from `GROUPS`, the group must be shown there by whoever merges; this stage does not edit it.)
 
 ## Reference copies (reference copy, identical to the real project, do not merge)
-Created because they were missing in this workspace:
+Created because they were missing in this environment:
 - `src/lib/angles.ts`
 - `src/lib/parse.ts`
 - `src/lib/matrix.ts`
@@ -28,9 +28,9 @@ Created because they were missing in this workspace:
 - `src/calculators/types.ts`
 - `src/calculators/helpers.ts`
 
-## Stand-ins for this workspace only (do not merge)
+## Stand-ins for this environment only (do not merge)
 - `src/calculators/index.ts` (stand-in registry, marked inside the file)
 - `src/standin/Viewer.tsx`
 - `src/App.tsx` (replaced the template placeholder)
 - `index.html` (title only)
-- `package.json`, `package-lock.json` (Vitest added as a dev dependency in this workspace)
+- `package.json`, `package-lock.json` (Vitest added as a dev dependency in this environment)

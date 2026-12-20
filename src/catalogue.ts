@@ -37,7 +37,7 @@ export const DOMAINS: Domain[] = [
   {
     id: "D",
     name: "Data Tools & Project Management",
-    description: "Import, inspection, validation, decoding, workspaces, projects, reports and package exchange.",
+    description: "Import, inspection, validation, decoding, projects, contracts, reports and package exchange.",
   },
 ];
 

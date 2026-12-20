@@ -15,6 +15,7 @@ import { buildCalculationRun, buildDatasetRecord } from "../domain/provenance";
 import type { CalculationRunRecord, DatasetRecord } from "../domain/models";
 import type { CurrentProject } from "../storage/currentProject";
 import { APP_VERSION } from "../appVersion";
+import { LABELS } from "./labels";
 import type { ImportedDataset } from "../lib/dataio/types";
 import type { ImportedFile } from "./importWizardLogic";
 import { checkImportedDataset } from "../domain/quality";
@@ -56,14 +57,24 @@ interface Props {
   ctx: Ctx;
   fav: boolean;
   toggleFav: () => void;
-  /** When set, pressing Compute saves a provenance record into this project. */
+  /** When set, pressing Compute saves a provenance record into this contract. */
+  contract?: CurrentProject | null;
+  /** Also accepted under its previous prop name so existing callers keep working. */
   project?: CurrentProject | null;
   onRunSaved?: (run: CalculationRunRecord) => Promise<void>;
   /** When set, an imported data set is stored with the run that used it. */
   onDatasetSaved?: (dataset: DatasetRecord) => Promise<void>;
+  /**
+   * Called when the user presses Save with no contract open, so the app can
+   * open the guided two-step flow (create a Project, then a Contract).
+   */
+  onSaveRequest?: () => void;
+  /** Incremented by the app to save the current calculation after a contract is created. */
+  saveToken?: number;
 }
 
-export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, project, onRunSaved, onDatasetSaved }: Props) {
+export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, contract, project, onRunSaved, onDatasetSaved, onSaveRequest, saveToken = 0 }: Props) {
+  const activeContract = contract ?? project ?? null;
   const [out, setOut] = useState<{ result?: Result; error?: string }>({});
   const [tab, setTab] = useState<"calc" | "working">("calc");
   const [dirty, setDirty] = useState(false);
@@ -88,7 +99,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
       try {
         const result = calc.compute(v, ctx);
         setOut({ result });
-        if (saveToProject && project && onRunSaved) {
+        if (saveToProject && activeContract && onRunSaved) {
           // When the numbers came from an imported file, store that file's
           // original cells and link the run to them, so the observation can be
           // traced back to what the surveyor wrote.
@@ -99,8 +110,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
             reused ??
             (imported && onDatasetSaved
               ? buildDatasetRecord({
-                  projectId: project.projectId,
-                  workPackageId: project.workPackageId,
+                  projectId: activeContract.projectId,
+                  workPackageId: activeContract.workPackageId,
                   fileName: imported.dataset.source.fileName,
                   sha256: imported.dataset.source.sha256,
                   sourceBytes: imported.file?.bytes,
@@ -110,8 +121,8 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
                 })
               : undefined);
           const record = buildCalculationRun({
-            projectId: project.projectId,
-            workPackageId: project.workPackageId,
+            projectId: activeContract.projectId,
+            workPackageId: activeContract.workPackageId,
             calculatorId: calc.id,
             calculatorVersion: catalogueById(calc.id)?.version ?? 1,
             inputs: v,
@@ -145,7 +156,7 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
       }
       setDirty(false);
     },
-    [calc, ctx, project, onRunSaved, onDatasetSaved, imported]
+    [calc, ctx, activeContract, onRunSaved, onDatasetSaved, imported]
   );
 
   // Every calculator opens pre-filled and shows its result immediately.
@@ -153,6 +164,12 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
     run(values);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calc.id, ctx]);
+
+  // After the guided flow creates a contract, save the calculation into it.
+  useEffect(() => {
+    if (saveToken > 0 && activeContract && onRunSaved) run(values, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveToken]);
 
   /** Put imported rows into a field, remember where they came from, and compute. */
   const applyImport = (field: Field, text: string, dataset?: ImportedDataset, file?: ImportedFile) => {
@@ -199,6 +216,11 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
     setTimeout(() => setCopied(false), 1800);
   };
 
+  /** Save with no contract open asks the app for the guided flow. */
+  const requestSave = () => {
+    if (activeContract) run(values, true);
+    else onSaveRequest?.();
+  };
   const entry = catalogueById(calc.id);
   /** What this calculator's method rests on. Empty only if a page is missing. */
   const references = knowledgePage(calc.id)?.references ?? [];
@@ -239,9 +261,23 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         <button role="tab" aria-selected={tab === "working"} onClick={() => setTab("working")}>Show working</button>
       </div>
 
+      <div className="save-bar no-print" role="status" aria-live="polite">
+        {activeContract ? (
+          <>
+            <span className="save-state">{LABELS.contract.savedTo}: <strong>{activeContract.projectName}</strong></span>
+            <button type="button" className="btn small" onClick={requestSave}>{LABELS.save}</button>
+          </>
+        ) : (
+          <>
+            <span className="save-state">{LABELS.notSaved}</span>
+            <button type="button" className="btn small" onClick={requestSave}>{LABELS.save}</button>
+          </>
+        )}
+      </div>
+
       <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
         <div className="calc-grid">
-        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); run(values, true); }}>
+        <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); if (activeContract) run(values, true); else run(values); }}>
           <h2>Inputs</h2>
           <p className="sub">The example is already loaded. Paste into any cell, or use Import data… for a file. Nothing is rounded or reformatted: a value keeps the digits you type.</p>
           <div className="fields">
@@ -317,11 +353,11 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, p
         </form>
 
         <div className="calc-results">
-        {saveError && <div className="error" role="alert">The result was computed but could not be saved to the project. Export it now if you need a copy.</div>}
-        {lastRun && project && (
+        {saveError && <div className="error" role="alert">The result was computed but could not be saved to the contract. Export it now if you need a copy.</div>}
+        {lastRun && activeContract && (
           <div className="hint iw-provenance" role="status">
             <p>
-              Saved to project “{project.projectName}” · {lastRun.calculatorId} v{lastRun.calculatorVersion} · GeoCalc {lastRun.appVersion} · {new Date(lastRun.createdAt).toLocaleString()}
+              {LABELS.contract.savedTo} “{activeContract.projectName}” · {lastRun.calculatorId} v{lastRun.calculatorVersion} · GeoCalc {lastRun.appVersion} · {new Date(lastRun.createdAt).toLocaleString()}
               {lastRun.warnings.length > 0 ? " · " + lastRun.warnings.length + " warning(s) recorded" : ""}
             </p>
             <p>

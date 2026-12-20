@@ -48,7 +48,7 @@ describe("workspace repository", () => {
     await projects.create(w.id, "Yola Industrial Layout");
     const result = await workspaces.remove(w.id);
     expect(result.ok).toBe(false);
-    expect(result.reason).toMatch(/still contains projects/i);
+    expect(result.reason).toMatch(/still contains contracts/i);
   });
 
   it("deletes an empty workspace", async () => {
@@ -86,7 +86,7 @@ describe("project and work-package repositories", () => {
     await packages.create(p.id, "Levelling", "Levelling");
     const result = await projects.remove(p.id);
     expect(result.ok).toBe(false);
-    expect(result.reason).toMatch(/work packages/i);
+    expect(result.reason).toMatch(/still contains saved records/i);
   });
 
   it("keeps the project relationship when a work package is renamed", async () => {
