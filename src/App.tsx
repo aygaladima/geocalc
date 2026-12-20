@@ -4,12 +4,13 @@ import { catalogueById, domainGroups, menuLabel, searchCatalogue } from "./catal
 import type { Values } from "./calculators/types";
 import { CalculatorView } from "./ui/CalculatorView";
 import { HomeView } from "./ui/HomeView";
-import { ProjectsDialog as SavedInputsDialog, SettingsDialog } from "./ui/Dialogs";
+import { SettingsDialog } from "./ui/Dialogs";
 import { ProjectsDialog } from "./ui/ProjectsDialog";
 import { GuidedSaveDialog } from "./ui/GuidedSave";
+import { ProjectMenu } from "./ui/ProjectMenu";
+import { calculatorGoneMessage, reopenInputs } from "./ui/reopenRun";
 import { WorkflowDialog } from "./ui/WorkflowDialog";
 import { UpdateNotice } from "./ui/UpdateNotice";
-import { LABELS } from "./ui/labels";
 import { getCurrentProject, setCurrentProject, type CurrentProject } from "./storage/currentProject";
 import { openStorage } from "./storage/engine";
 import { CalculationRunRepository, DatasetRepository, ProjectRepository, WorkspaceRepository } from "./storage/repositories";
@@ -42,16 +43,21 @@ export default function App() {
   });
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
-  const [dialog, setDialog] = useState<null | "settings" | "projects" | "workspace" | "workflows">(null);
+  const [dialog, setDialog] = useState<null | "settings" | "workspace" | "workflows">(null);
   /** Which tab the Projects dialog opens on. */
-  const [projectsTab, setProjectsTab] = useState<"projects" | "backup">("projects");
+  const [projectsTab, setProjectsTab] = useState<"projects" | "savedInputs" | "backup">("projects");
+  /** A calculator opened from a saved calculation, so the inputs are shown as such. */
+  const [reopened, setReopened] = useState<{ savedAt: string; contractName?: string } | null>(null);
+  /** Why a saved calculation could not be reopened, in plain words. */
+  const [reopenError, setReopenError] = useState("");
   /** The guided two-step flow (create a Project, then its first Contract). */
   const [guided, setGuided] = useState(false);
   /** Bumped after the guided flow creates a contract, so the calculator saves into it. */
   const [saveToken, setSaveToken] = useState(0);
   /** Known projects and contracts, for the top-bar switcher. */
   const [tree, setTree] = useState<{ projects: WorkspaceRecord[]; contracts: ProjectRecord[] }>({ projects: [], contracts: [] });
-  const [switchOpen, setSwitchOpen] = useState(false);
+  /** Projects used most recently, newest first; a small preference only. */
+  const [recentProjects, setRecentProjects] = useStored<string[]>("sc.recentProjects", []);
   /** Pick the contract in the guided flow: 0 = none. */
   const [refreshTree, setRefreshTree] = useState(0);
   /** A domain chosen on the home page, opened in the menu. */
@@ -166,26 +172,17 @@ export default function App() {
     ) : null;
   };
 
-  /** Make a stored contract (a stored project record) the current one. */
-  // Escape closes the top-bar contract switcher; it also closes on outside click.
-  useEffect(() => {
-    if (!switchOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSwitchOpen(false);
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        const items = Array.from(document.querySelectorAll<HTMLButtonElement>('.tb-switcher [role="menuitem"]'));
-        const i = items.indexOf(document.activeElement as HTMLButtonElement);
-        if (items.length) {
-          e.preventDefault();
-          items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [switchOpen]);
+  /** Remember that a project was used, for the five recent ones in the top bar. */
+  const touchRecentProject = useCallback(
+    (projectId: string) => {
+      if (!projectId) return;
+      setRecentProjects((ids) => [projectId, ...ids.filter((id) => id !== projectId)].slice(0, 5));
+    },
+    [setRecentProjects],
+  );
 
   const openContract = (project: WorkspaceRecord, contract: ProjectRecord) => {
+    touchRecentProject(project.id);
     const next: CurrentProject = {
       projectId: contract.id,
       projectName: contract.name,
@@ -217,22 +214,49 @@ export default function App() {
   };
 
   const actions = [
-    { id: "workspace", label: LABELS.topbar.projectsButton, title: LABELS.topbar.projectTitle, run: () => { setProjectsTab("projects"); setDialog("workspace"); } },
-    { id: "workflows", label: "Workflows", title: "Guided sequences of calculators for a whole task", run: () => setDialog("workflows") },
-    { id: "inputs", label: "Saved inputs", title: "Save or load the numbers typed into every calculator", run: () => setDialog("projects") },
+    { id: "workflows", label: "Workflows", title: "Guided checklists of calculators for a whole task", run: () => setDialog("workflows") },
     { id: "settings", label: "Settings", title: "Decimals, angle format and theme", run: () => setDialog("settings") },
   ];
 
-  /** Switch the current contract without opening the dialog. */
-  const switchToContract = (id: string) => {
-    const contract = tree.contracts.find((c) => c.id === id);
-    if (!contract) return;
-    const proj = tree.projects.find((p) => p.id === contract.workspaceId);
-    const next: CurrentProject = { projectId: contract.id, projectName: contract.name };
-    setProject(next);
-    setCurrentProject(next);
-    if (proj) setProjName(proj.name);
-    setSwitchOpen(false);
+  const browseProjects = () => { setProjectsTab("projects"); setDialog("workspace"); };
+
+  /** The Project that holds the current Contract, read from stored records when known. */
+  const currentProjectName = useMemo(() => {
+    const ct = project ? tree.contracts.find((c) => c.id === project.projectId) : undefined;
+    const fromTree = ct ? tree.projects.find((p) => p.id === ct.workspaceId)?.name : undefined;
+    return fromTree || projName || "";
+  }, [project, tree, projName]);
+
+  /** Go to a calculator, clearing any reopened notice. */
+  const goCalc = useCallback((id: string) => {
+    setReopened(null);
+    setReopenError("");
+    go(id);
+  }, [go]);
+
+  /**
+   * Open a saved calculation in its calculator with the saved inputs filled in.
+   * Only the working inputs are loaded; the stored calculation is never changed.
+   */
+  const reopenRun = (run: { calculatorId: string; inputs: unknown; createdAt: string }, contractName: string) => {
+    setReopenError("");
+    const calc = byId(run.calculatorId);
+    if (!calc) {
+      setReopened(null);
+      setReopenError(calculatorGoneMessage());
+      return;
+    }
+    const loaded = reopenInputs(calc, run.inputs);
+    if (!loaded.ok) {
+      setReopened(null);
+      setReopenError(loaded.message);
+      return;
+    }
+    setAll((a) => ({ ...a, [calc.id]: loaded.values }));
+    setRev((r) => r + 1);
+    setReopenError("");
+    setReopened({ savedAt: new Date(run.createdAt).toLocaleString(), contractName });
+    go(calc.id);
   };
 
   return (
@@ -244,57 +268,18 @@ export default function App() {
         <div className="search">
           <input type="search" aria-label="Search calculators and tools" placeholder="Search: bowditch, curve, UTM, RL…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <div className="tb-contract">
-          <button
-            type="button"
-            className="btn ghost small tb-contract-btn"
-            aria-haspopup="menu"
-            aria-expanded={switchOpen}
-            aria-label={LABELS.topbar.contractButtonLabel}
-            title={LABELS.topbar.switcherTitle}
-            onClick={() => setSwitchOpen((v) => !v)}
-          >
-            <span className="tb-contract-name">{project ? project.projectName : LABELS.topbar.noContract}</span>
-            {project && projName && <span className="tb-contract-project">{projName}</span>}
-            <span aria-hidden="true"> ▾</span>
-          </button>
-          {switchOpen && (
-            <div className="menu tb-switcher" role="menu" aria-label={LABELS.topbar.switcherTitle}>
-              {tree.contracts.length === 0 && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => { setSwitchOpen(false); setProjectsTab("projects"); setDialog("workspace"); }}
-                >
-                  {LABELS.topbar.createFirst}
-                </button>
-              )}
-              {tree.contracts
-                .filter((c) => c.status !== "archived")
-                .map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    role="menuitem"
-                    aria-current={c.id === project?.projectId ? "true" : undefined}
-                    onClick={() => switchToContract(c.id)}
-                  >
-                    {c.name}
-                    <span className="menu-sub">
-                      {tree.projects.find((p) => p.id === c.workspaceId)?.name ?? ""}
-                    </span>
-                  </button>
-                ))}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => { setSwitchOpen(false); setProjectsTab("projects"); setDialog("workspace"); }}
-              >
-                {LABELS.topbar.browse}
-              </button>
-            </div>
-          )}
-        </div>
+        <ProjectMenu
+          projects={tree.projects.filter((p) => !p.archived)}
+          contracts={tree.contracts}
+          recentProjectIds={recentProjects}
+          current={project}
+          currentProjectName={currentProjectName}
+          onChooseContract={(proj, ct) => {
+            openContract(proj, ct);
+          }}
+          onBrowse={browseProjects}
+          onStartGuided={() => setGuided(true)}
+        />
         <div className="tb-actions">
           {actions.map((a) => (
             <button key={a.id} className="btn ghost small" title={a.title} onClick={a.run}>{a.label}</button>
@@ -351,6 +336,11 @@ export default function App() {
         {menu && <div className="no-print" style={{ position: "fixed", inset: 0, zIndex: 35 }} onClick={() => setMenu(false)} aria-hidden="true" />}
 
         <main id="main" className="main" tabIndex={-1}>
+          {reopenError && (
+            <p className="note warn reopen-error no-print" role="alert" data-testid="reopen-error">
+              {reopenError}
+            </p>
+          )}
           {calc === null ? (
             <HomeView
               query={query}
@@ -358,8 +348,8 @@ export default function App() {
               favs={favs}
               recent={recent}
               project={project}
-              onOpen={go}
-              onOpenWorkspaces={() => { setProjectsTab("projects"); setDialog("workspace"); }}
+              onOpen={goCalc}
+              onOpenWorkspaces={browseProjects}
               onOpenDomain={(id) => { setFocusDomain(id); setMenu(true); }}
             />
           ) : (
@@ -373,6 +363,8 @@ export default function App() {
             toggleFav={() => setFavs((f) => (f.includes(calc.id) ? f.filter((x) => x !== calc.id) : [...f, calc.id]))}
             contract={project}
             saveToken={saveToken}
+            reopened={reopened}
+            onDismissReopened={() => setReopened(null)}
             onSaveRequest={() => setGuided(true)}
             onRunSaved={async (record) => {
               const engine = await openStorage();
@@ -402,6 +394,16 @@ export default function App() {
           onOpenContract={openContract}
           currentContractId={project?.projectId ?? null}
           initialTab={projectsTab}
+          savedInputs={{
+            projects,
+            setProjects,
+            onSave: saveProject,
+            onLoad: loadProject,
+          }}
+          onReopenRun={(r, name) => {
+            reopenRun(r, name);
+            setDialog(null);
+          }}
         />
       )}
       {guided && (
@@ -419,7 +421,6 @@ export default function App() {
         <WorkflowDialog project={project} onClose={() => setDialog(null)} onOpenCalculator={(id) => { setDialog(null); go(id); }} />
       )}
       {dialog === "settings" && <SettingsDialog settings={settings} set={setSettings} onClose={() => setDialog(null)} />}
-      {dialog === "projects" && <SavedInputsDialog projects={projects} setProjects={setProjects} onSave={saveProject} onLoad={loadProject} onClose={() => setDialog(null)} />}
     </>
   );
 }

@@ -611,3 +611,29 @@ table.ti td.bad input { border-color: var(--error); background: color-mix(in srg
 .delete-counts-title { margin: var(--space-2) 0 0; font-weight: 600; }
 .delete-counts { margin: 0 0 var(--space-2); padding-left: 1.2em; }
 .delete-counts li { margin: 0.1em 0; }
+
+/* The one top-bar Project control: "Project · Contract", truncated with an ellipsis. */
+.tb-control-label { display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.menu-heading { margin: 0; padding: var(--space-1) var(--space-2); color: var(--muted); font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--w-semibold); }
+.menu-note { margin: 0; padding: var(--space-1) var(--space-2); color: var(--muted); font-size: var(--fs-small); line-height: var(--lh-small); }
+.menu-divider { border: 0; border-top: 1px solid var(--line); margin: var(--space-1) 0; }
+.menu-group { display: flex; flex-direction: column; }
+.menu-title { display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; vertical-align: bottom; }
+.menu-subgroup { display: flex; flex-direction: column; }
+.menu-subgroup button { padding-left: 24px; }
+.menu-group > button { text-align: left; }
+
+/* A saved calculation reopened in its calculator: say plainly where the numbers came from. */
+.reopen-banner { margin: 0 0 var(--space-3); }
+.reopen-banner p { margin: 0 0 var(--space-2); }
+.reopen-error { margin: 0 0 var(--space-3); }
+.run-actions { margin-top: var(--space-1); }
+
+@media (max-width: 760px) {
+  .tb-control-label { max-width: 150px; }
+}
+@media (max-width: 400px) {
+  .tb-control-label { max-width: 112px; }
+  .tb-contract-btn { max-width: 164px; }
+  .tb-switcher { max-height: 70vh; }
+}

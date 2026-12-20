@@ -71,9 +71,15 @@ interface Props {
   onSaveRequest?: () => void;
   /** Incremented by the app to save the current calculation after a contract is created. */
   saveToken?: number;
+  /**
+   * Set when the inputs on screen were loaded from a saved calculation. It is
+   * only a notice: the saved calculation itself is never changed.
+   */
+  reopened?: { savedAt: string; contractName?: string } | null;
+  onDismissReopened?: () => void;
 }
 
-export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, contract, project, onRunSaved, onDatasetSaved, onSaveRequest, saveToken = 0 }: Props) {
+export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, contract, project, onRunSaved, onDatasetSaved, onSaveRequest, saveToken = 0, reopened = null, onDismissReopened }: Props) {
   const activeContract = contract ?? project ?? null;
   const [out, setOut] = useState<{ result?: Result; error?: string }>({});
   const [tab, setTab] = useState<"calc" | "working">("calc");
@@ -260,6 +266,20 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, c
         <button role="tab" aria-selected={tab === "calc"} onClick={() => setTab("calc")}>Calculator</button>
         <button role="tab" aria-selected={tab === "working"} onClick={() => setTab("working")}>Show working</button>
       </div>
+
+      {reopened && (
+        <div className="note info reopen-banner no-print" role="status" aria-live="polite" data-testid="reopen-banner">
+          <p>
+            <strong>{LABELS.reopen.bannerTitle}.</strong>{" "}
+            {LABELS.reopen.bannerDetail(reopened.savedAt, reopened.contractName)}
+          </p>
+          {onDismissReopened && (
+            <button type="button" className="btn ghost small" onClick={onDismissReopened}>
+              {LABELS.reopen.dismissed}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="save-bar no-print" role="status" aria-live="polite">
         {activeContract ? (

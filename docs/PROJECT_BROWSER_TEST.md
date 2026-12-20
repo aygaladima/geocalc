@@ -40,7 +40,9 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
 12. With a project open and a saved calculator input, press **F5** (or reload). **Expected:** the app loads, the open project is still named in the top bar, and the saved inputs are still in the Projects dialog.
 13. Close the tab, open a new tab and load the page again. **Expected:** the same.
 14. Close the browser completely, reopen it and load the page. **Expected:** the same. This is the step jsdom cannot stand in for.
-16. Open the browser's developer tools and look at **Application → IndexedDB** (Chrome) or **Storage → IndexedDB** (Firefox). **Expected:** a database named `geocalc` with the stores the Project store, the Contract store, the hidden default store, `datasets`, `calculationRuns` and `meta` (the stored store names are unchanged).
+16. From a Contract screen, choose **Reopen in calculator** on a saved calculation. **Expected:** its calculator opens with the saved inputs filled in and a note saying the numbers came from a saved calculation, which is not changed. A saved calculation whose calculator no longer exists says so plainly instead.
+17. Open the Projects manager and switch to the **Saved inputs** tab. **Expected:** the older save/load list of typed calculator inputs is there unchanged, with Save current work, Load, Export, Delete and Import project file….
+18. Open the browser's developer tools and look at **Application → IndexedDB** (Chrome) or **Storage → IndexedDB** (Firefox). **Expected:** a database named `geocalc` with the stores the Project store, the Contract store, the hidden default store, `datasets`, `calculationRuns` and `meta` (the stored store names are unchanged).
 
 ## D. Offline
 

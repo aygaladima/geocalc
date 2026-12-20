@@ -45,8 +45,8 @@ Every calculator shows two independent badges: **implementation** status (`plann
 
 ### Working through a Project
 
-* A **Project** is the whole undertaking, and a **Contract** is a piece of work within it, such as a contract, assignment or engagement. Each Contract keeps its saved calculations and data files in your browser. Work without a Contract for a quick check, or press **Save** to create a Project and its first Contract. Backup and import live on the **Backup and import** tab, with the last export date.
-* **Workflows** are guided sequences for a traverse, levelling, GNSS, a total station and setting out. Each stage names the calculator to open and shows its progress; a finished workflow prints a project report.
+* A **Project** is the whole undertaking, and a **Contract** is a piece of work within it, such as a contract, assignment or engagement. Each Contract keeps its saved calculations and data files in your browser. Work without a Contract for a quick check, or press **Save** to create a Project and its first Contract. One top-bar control reads **Project · Contract** (or **Projects** when nothing is open): it lists your recent projects, opens the full manager with **Browse projects…**, and the manager has the **Projects**, **Saved inputs** and **Backup and import** tabs. On a Contract screen, **Reopen in calculator** opens a saved calculation's calculator with its saved inputs filled in, without changing the saved calculation.
+* **Workflows** are guided checklists of calculators for a traverse, levelling, GNSS, a total station and setting out. Each discipline's page in the left menu lists its own workflows; each stage names the calculator to open and shows its progress; a finished workflow prints a project report. A planned variant has no Start button. Workflows do not read instrument files or raw formats.
 * **About** on any calculator opens a knowledge page: what it needs, what it assumes, the formula and method it uses, the worked example, and the source of each value with its evidence status.
 * **Export** gives CSV, text or JSON for any result.
 

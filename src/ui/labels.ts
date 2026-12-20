@@ -47,16 +47,40 @@ export const LABELS = {
   topbar: {
     projectsButton: "Projects",
     projectTitle: "Projects and their contracts",
-    contractButtonLabel: "Current contract",
-    noContract: "No contract",
-    switcherTitle: "Switch contract",
-    switcherEmpty: "No contracts yet. Create one with New project.",
-    createFirst: "New project and contract",
+    contractButtonLabel: "Project and contract",
+    /** What the one top-bar control reads: "Project · Contract", or "Projects". */
+    controlLabel: (projectName: string, contractName: string) =>
+      projectName && contractName ? `${projectName} · ${contractName}` : contractName || projectName || "Projects",
+    controlLabelWithContract: (projectName: string, contractName: string) =>
+      `${projectName} · ${contractName}`,
+    noContract: "Projects",
+    switcherTitle: "Project and contract",
+    recentProjects: "Recent projects",
+    noProjects: "No projects yet",
+    createFirst: "Create your first project",
     browse: "Browse projects…",
+    dividerLabel: "More",
+    contractsOf: (name: string) => `Contracts in ${name}`,
+    noContractsInProject: "No contracts in this project yet.",
   },
   tabs: {
     projects: "Projects",
+    savedInputs: "Saved inputs",
     backup: "Backup and import",
+  },
+  savedInputs: {
+    heading: "Saved inputs",
+  },
+  reopen: {
+    action: "Reopen in calculator",
+    bannerTitle: "Opened from a saved calculation",
+    bannerDetail: (when: string, contractName?: string) =>
+      `Inputs loaded from the saved calculation of ${when}${contractName ? ` in ${contractName}` : ""}. The saved calculation itself is not changed; press Compute and Save to store a new one.`,
+    dismissed: "Dismiss",
+    failed: "The saved inputs could not be loaded",
+    failedNoCalculator: "The calculator this was saved from is no longer available.",
+    failedBadInputs: "This saved calculation does not hold any inputs that can be loaded.",
+    failedRead: "The saved calculation could not be read from this browser.",
   },
   backup: {
     heading: "Backup and import",

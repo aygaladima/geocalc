@@ -9,7 +9,9 @@
 //   Projects screen  -> list of projects, one "New project" button
 //   Project screen   -> its contracts as cards, one "New contract" button
 //   Contract screen  -> saved calculations (filter tabs by method), data files, reports
-// Backup and import live on their own tab, with the last export date.
+// Backup and import live on their own tab, with the last export date, and the
+// older "Saved inputs" feature (numbers typed into calculators) lives on a
+// third tab, unchanged.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "./Modal";
 import { LABELS } from "./labels";
@@ -44,7 +46,8 @@ import {
   duplicateContract,
   duplicateProject,
 } from "../storage/tree";
-import { download } from "./storage";
+import { download, type Project as SavedInput } from "./storage";
+import { SavedInputsPanel } from "./Dialogs";
 import { APP_VERSION } from "../appVersion";
 import { ProjectReportDialog, type ProjectReportData } from "./ProjectReport";
 import { catalogueById } from "../catalogue";
@@ -60,7 +63,19 @@ interface Props {
   /** The contract currently open, so the dialog can mark it. */
   currentContractId?: string | null;
   /** The tab to open on. */
-  initialTab?: "projects" | "backup";
+  initialTab?: "projects" | "savedInputs" | "backup";
+  /** The existing saved-inputs feature, shown on its own tab unchanged. */
+  savedInputs?: {
+    projects: SavedInput[];
+    setProjects: (p: SavedInput[]) => void;
+    onSave: (name: string) => void;
+    onLoad: (p: SavedInput) => void;
+  };
+  /**
+   * Reopens a saved calculation in its calculator with the saved inputs
+   * filled in. The stored calculation is not changed.
+   */
+  onReopenRun?: (run: CalculationRunRecord, contractName: string) => void;
 }
 
 const IDLE: SaveState = { status: "idle", message: "" };
@@ -191,9 +206,11 @@ export function ProjectsDialog({
   engineFactory = openStorage,
   currentContractId = null,
   initialTab = "projects",
+  savedInputs,
+  onReopenRun,
 }: Props) {
   const [engine, setEngine] = useState<StorageEngine | null>(null);
-  const [tab, setTab] = useState<"projects" | "backup">(initialTab);
+  const [tab, setTab] = useState<"projects" | "savedInputs" | "backup">(initialTab);
   const [data, setData] = useState<Data>(EMPTY);
   /** Which screen is open: the list, a project, or one of its contracts. */
   const [projectId, setProjectId] = useState<string>("");
@@ -539,6 +556,15 @@ export function ProjectsDialog({
         >
           {LABELS.tabs.projects}
         </button>
+        {savedInputs && (
+          <button
+            role="tab"
+            aria-selected={tab === "savedInputs"}
+            onClick={() => setTab("savedInputs")}
+          >
+            {LABELS.tabs.savedInputs}
+          </button>
+        )}
         <button
           role="tab"
           aria-selected={tab === "backup"}
@@ -554,6 +580,21 @@ export function ProjectsDialog({
       {error && <p className="error" role="alert">{error}</p>}
       {!engine && <p className="hint">{LABELS.storage.loading}</p>}
       {message && <p className="hint" role="status" aria-live="polite">{message}</p>}
+
+      {tab === "savedInputs" && savedInputs && (
+        <section aria-labelledby="saved-inputs-heading">
+          <h2 id="saved-inputs-heading">{LABELS.savedInputs.heading}</h2>
+          <SavedInputsPanel
+            projects={savedInputs.projects}
+            setProjects={savedInputs.setProjects}
+            onSave={savedInputs.onSave}
+            onLoad={(p) => {
+              savedInputs.onLoad(p);
+              onClose();
+            }}
+          />
+        </section>
+      )}
 
       {engine && tab === "backup" && (
         <section aria-labelledby="backup-heading">
@@ -797,6 +838,20 @@ export function ProjectsDialog({
                     <div className="run-summary">{r.resultSummary}</div>
                     {r.warnings.length > 0 && (
                       <div className="item-sub">{LABELS.contractScreen.warnings(r.warnings.length)}</div>
+                    )}
+                    {onReopenRun && (
+                      <div className="row run-actions">
+                        <button
+                          type="button"
+                          className="btn ghost small"
+                          onClick={() => {
+                            onClose();
+                            onReopenRun(r, contract.name);
+                          }}
+                        >
+                          {LABELS.reopen.action}
+                        </button>
+                      </div>
                     )}
                   </li>
                 ))}

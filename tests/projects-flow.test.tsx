@@ -84,14 +84,17 @@ describe("app with the simplified vocabulary", () => {
     location.hash = "/angles";
     const { host, root } = await render();
     expect(host.textContent).toContain("Not saved to a contract");
-    expect(host.querySelector("[aria-label='Current contract']")).toBeTruthy();
-    expect(host.querySelector("[aria-label='Current contract']")?.textContent).toContain("No contract");
+    // One top-bar control: it reads "Projects" when nothing is open.
+    const control = host.querySelector("[aria-label='Project and contract']");
+    expect(control).toBeTruthy();
+    expect(control?.textContent).toContain("Projects");
+    expect(host.querySelector(".tb-control-label")?.textContent).toBe("Projects");
     // No retired word anywhere in the chrome.
     expect(host.querySelector(".topbar")?.textContent).not.toMatch(banned);
     expect(host.querySelector(".save-bar")?.textContent).not.toMatch(banned);
-    // The menu shows "Projects", not "Workspaces".
+    // The top bar has no separate Projects button and no Saved inputs button.
     const navSheet = Array.from(host.querySelectorAll<HTMLButtonElement>(".tb-actions button")).map((b) => b.textContent);
-    expect(navSheet).toContain("Projects");
+    expect(navSheet).toEqual(["Workflows", "Settings"]);
     expect(navSheet.join(" ")).not.toMatch(banned);
     root.unmount();
   });
@@ -112,8 +115,7 @@ describe("app with the simplified vocabulary", () => {
     await clickButton(host, "Create contract and save");
 
     // Back on the calculation, now saved into the new contract.
-    await waitFor(() => Boolean(host.querySelector(".tb-contract-name")?.textContent?.includes("FMC building")), "top bar contract");
-    await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
+    await waitFor(() => Boolean(host.querySelector(".tb-control-label")?.textContent?.includes("FMC building")), "top bar contract");
     expect(host.textContent).toContain("Saved to contract");
     expect(host.querySelector(".save-bar")?.textContent).toContain("FMC building");
 
@@ -132,7 +134,7 @@ describe("app with the simplified vocabulary", () => {
     root.unmount();
   });
 
-  it("shows the current contract in the top bar and switches to another from it", async () => {
+  it("shows Project · Contract in the one top-bar control and switches to another contract from it", async () => {
     const engine = await freshDb();
     await engine.put<WorkspaceRecord>("workspaces", {
       schemaVersion: SCHEMA_VERSION, kind: "workspace", id: "w1", name: "Yola Complete", archived: false, createdAt: t, updatedAt: t,
@@ -148,19 +150,29 @@ describe("app with the simplified vocabulary", () => {
     location.hash = "/angles";
     const { host, root } = await render();
 
+    // The dropdown lists recent projects; clicking a project opens its contract list.
     await act(async () => host.querySelector<HTMLButtonElement>(".tb-contract-btn")!.click());
     await waitFor(() => Boolean(host.querySelector(".tb-switcher")), "switcher");
-    expect(host.querySelector(".tb-switcher")?.textContent).toContain("FMC building");
-    expect(host.querySelector(".tb-switcher")?.textContent).not.toMatch(banned);
+    const menu = host.querySelector(".tb-switcher")!;
+    expect(menu.textContent).toContain("Recent projects");
+    expect(menu.textContent).toContain("Yola Complete");
+    expect(menu.textContent).toContain("Browse projects…");
+    expect(menu.textContent).not.toMatch(banned);
+    const projectItem = Array.from(menu.querySelectorAll<HTMLButtonElement>("[role='menuitem']")).find((b) => b.textContent?.includes("Yola Complete"))!;
+    await act(async () => projectItem.click());
+    await waitFor(() => Boolean(Array.from(host.querySelectorAll<HTMLButtonElement>(".tb-switcher [role='menuitem']")).find((b) => b.textContent?.includes("FMC building"))), "contract list");
     const item = Array.from(host.querySelectorAll<HTMLButtonElement>(".tb-switcher [role='menuitem']")).find((b) => b.textContent?.includes("FMC building"))!;
     await act(async () => item.click());
-    expect(host.querySelector(".tb-contract-name")?.textContent).toContain("FMC building");
+    // Choosing a contract makes it current and closes the menu.
+    expect(host.querySelector(".tb-switcher")).toBeNull();
+    expect(host.querySelector(".tb-control-label")?.textContent).toBe("Yola Complete · FMC building");
     expect(host.querySelector(".save-bar")?.textContent).toContain("FMC building");
-    // Switching to another contract from the same menu.
+    // Switching to another contract from the same menu: the current project opens expanded.
     await act(async () => host.querySelector<HTMLButtonElement>(".tb-contract-btn")!.click());
+    await waitFor(() => Boolean(Array.from(host.querySelectorAll<HTMLButtonElement>(".tb-switcher [role='menuitem']")).find((b) => b.textContent?.includes("Second site"))), "second contract");
     const other = Array.from(host.querySelectorAll<HTMLButtonElement>(".tb-switcher [role='menuitem']")).find((b) => b.textContent?.includes("Second site"))!;
     await act(async () => other.click());
-    expect(host.querySelector(".tb-contract-name")?.textContent).toContain("Second site");
+    expect(host.querySelector(".tb-control-label")?.textContent).toBe("Yola Complete · Second site");
     root.unmount();
   });
 
@@ -193,16 +205,17 @@ describe("app with the simplified vocabulary", () => {
     const { host, root } = await render();
     // The old current contract loads as the current contract, and its hidden
     // stored level is never shown.
-    await waitFor(() => Boolean(host.querySelector(".tb-contract-name")?.textContent?.includes("FMC building")), "old contract in top bar");
+    await waitFor(() => Boolean(host.querySelector(".tb-control-label")?.textContent?.includes("FMC building")), "old contract in top bar");
     expect(host.querySelector(".topbar")?.textContent).not.toMatch(banned);
     expect(host.querySelector(".save-bar")?.textContent).toContain("FMC building");
     expect(host.querySelector(".save-bar")?.textContent).not.toMatch(banned);
 
-    // Open the Projects screen: old project and its contract are found.
+    // Open the Projects screen from the menu: old project and its contract are found.
     await act(async () => host.querySelector<HTMLButtonElement>(".tb-contract-btn")!.click());
     const browse = Array.from(host.querySelectorAll<HTMLButtonElement>(".tb-switcher [role='menuitem']")).find((b) => b.textContent?.trim() === "Browse projects…")!;
     await act(async () => browse.click());
-    await waitFor(() => Boolean(host.textContent?.includes("Yola Survey Office")), "old project listed");
+    await waitFor(() => Boolean(host.querySelector(".item-main")), "old project listed");
+    expect(host.querySelector(".item-main")?.textContent).toContain("Yola Survey Office");
     expect(host.textContent).not.toMatch(banned);
     await act(async () => host.querySelector<HTMLButtonElement>(".item-main")!.click());
     await waitFor(() => Boolean(host.querySelector(".contract-card")), "old contract card");
