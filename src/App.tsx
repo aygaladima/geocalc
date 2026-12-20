@@ -424,6 +424,7 @@ export default function App() {
             saveToken={saveToken}
             reopened={reopened}
             onDismissReopened={() => setReopened(null)}
+            onOpenCalculator={goCalc}
             onSaveRequest={() => setGuided(true)}
             onRunSaved={async (record) => {
               const engine = await openStorage();

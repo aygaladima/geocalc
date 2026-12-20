@@ -16,6 +16,12 @@ import type { CalculationRunRecord, DatasetRecord } from "../domain/models";
 import type { CurrentProject } from "../storage/currentProject";
 import { APP_VERSION } from "../appVersion";
 import { LABELS } from "./labels";
+import { CalculatorWorkflows, bannerWorkflow } from "./CalculatorWorkflows";
+import { WorkflowDialog } from "./WorkflowDialog";
+import { calculatorWorkflowCount } from "../workflows/definitions";
+import { byId } from "../calculators";
+import { completeStageForCalculator } from "../workflows/state";
+import { browserStorage, saveWorkflowState } from "../workflows/storage";
 import type { ImportedDataset } from "../lib/dataio/types";
 import type { ImportedFile } from "./importWizardLogic";
 import { checkImportedDataset } from "../domain/quality";
@@ -77,12 +83,14 @@ interface Props {
    */
   reopened?: { savedAt: string; contractName?: string } | null;
   onDismissReopened?: () => void;
+  /** Opens another calculator from a workflow panel opened on this page. */
+  onOpenCalculator?: (id: string) => void;
 }
 
-export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, contract, project, onRunSaved, onDatasetSaved, onSaveRequest, saveToken = 0, reopened = null, onDismissReopened }: Props) {
+export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, contract, project, onRunSaved, onDatasetSaved, onSaveRequest, saveToken = 0, reopened = null, onDismissReopened, onOpenCalculator }: Props) {
   const activeContract = contract ?? project ?? null;
   const [out, setOut] = useState<{ result?: Result; error?: string }>({});
-  const [tab, setTab] = useState<"calc" | "working">("calc");
+  const [tab, setTab] = useState<"calc" | "working" | "workflows">("calc");
   const [dirty, setDirty] = useState(false);
   const [imp, setImp] = useState<Field | null>(null);
   const [copied, setCopied] = useState(false);
@@ -97,6 +105,11 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, c
   const [lastRun, setLastRun] = useState<CalculationRunRecord | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [about, setAbout] = useState(false);
+  /** The workflow whose panel is open from the Workflows tab, if any. */
+  const [wfPanel, setWfPanel] = useState<string | null>(null);
+  /** Bumped when a workflow stage is marked done, so the banner and the Workflows tab refresh. */
+  const [wfRevision, setWfRevision] = useState(0);
+  const wfProjectId = activeContract?.projectId ?? "";
   /** An import that would overwrite rows already in the field, waiting for an answer. */
   const [pending, setPending] = useState<{ field: Field; text: string; dataset?: ImportedDataset; file?: ImportedFile } | null>(null);
 
@@ -239,6 +252,15 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, c
     return { field: f, groupStart: start };
   });
 
+  // Workflows relevant to this calculator, derived from the catalogue and definitions.
+  const wfDiscipline = entry?.discipline ?? "";
+  const wfCount = calculatorWorkflowCount(calc.id, wfDiscipline);
+  // The one-line banner above a result: only when a workflow is in progress and
+  // this calculator is its current stage, and only after a calculation.
+  const banner = out.result && !out.error ? bannerWorkflow(calc.id, wfDiscipline, wfProjectId) : null;
+  // Re-read workflow progress whenever a stage is marked done or the tab changes.
+  void wfRevision;
+
   return (
     <article>
       <div className="titlebar">
@@ -262,9 +284,59 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, c
         <button className="star no-print" aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} title="Favourite" onClick={toggleFav}>{fav ? "★" : "☆"}</button>
       </div>
 
-      <div className="tabs no-print" role="tablist">
-        <button role="tab" aria-selected={tab === "calc"} onClick={() => setTab("calc")}>Calculator</button>
-        <button role="tab" aria-selected={tab === "working"} onClick={() => setTab("working")}>Show working</button>
+      <div
+        className="tabs no-print"
+        role="tablist"
+        aria-label={LABELS.calculatorTab.tabsLabel}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
+          e.preventDefault();
+          const order: Array<"calc" | "working" | "workflows"> = ["calc", "working", "workflows"];
+          const at = order.indexOf(tab);
+          let next = at;
+          if (e.key === "ArrowRight") next = (at + 1) % order.length;
+          if (e.key === "ArrowLeft") next = (at - 1 + order.length) % order.length;
+          if (e.key === "Home") next = 0;
+          if (e.key === "End") next = order.length - 1;
+          setTab(order[next]);
+          const host = e.currentTarget as HTMLElement;
+          queueMicrotask(() => host.querySelector<HTMLButtonElement>(`[data-tab="${order[next]}"]`)?.focus());
+        }}
+      >
+        <button
+          role="tab"
+          id={`tab-calc-${calc.id}`}
+          data-tab="calc"
+          aria-controls="panel-calc"
+          aria-selected={tab === "calc"}
+          tabIndex={tab === "calc" ? 0 : -1}
+          onClick={() => setTab("calc")}
+        >
+          {LABELS.calculatorTab.calculator}
+        </button>
+        <button
+          role="tab"
+          id={`tab-working-${calc.id}`}
+          data-tab="working"
+          aria-controls="panel-working"
+          aria-selected={tab === "working"}
+          tabIndex={tab === "working" ? 0 : -1}
+          onClick={() => setTab("working")}
+        >
+          {LABELS.calculatorTab.working}
+        </button>
+        <button
+          role="tab"
+          id={`tab-workflows-${calc.id}`}
+          data-tab="workflows"
+          aria-controls="panel-workflows"
+          aria-selected={tab === "workflows"}
+          tabIndex={tab === "workflows" ? 0 : -1}
+          onClick={() => setTab("workflows")}
+        >
+          {LABELS.calculatorTab.workflows}
+          <span className="tab-count" aria-label={LABELS.calculatorTab.count(wfCount)}> {wfCount}</span>
+        </button>
       </div>
 
       {reopened && (
@@ -295,7 +367,14 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, c
         )}
       </div>
 
-      <div style={{ display: tab === "calc" ? "block" : "none" }} className="print-show">
+      <div
+        id="panel-calc"
+        role="tabpanel"
+        aria-labelledby={`tab-calc-${calc.id}`}
+        hidden={tab !== "calc"}
+        style={{ display: tab === "calc" ? "block" : "none" }}
+        className="print-show"
+      >
         <div className="calc-grid">
         <form className="card no-print-card" onSubmit={(e) => { e.preventDefault(); if (activeContract) run(values, true); else run(values); }}>
           <h2>Inputs</h2>
@@ -396,6 +475,25 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, c
         )}
         {out.error && <div className="error" role="alert">{out.error}</div>}
         {!out.error && !out.result && <div className="note">Enter your data and press Compute.</div>}
+        {banner && (
+          <div className="note info wf-banner no-print" role="status" aria-label={LABELS.calculatorTab.bannerAria} data-testid="wf-banner">
+            <span>
+              <strong>{banner.workflow.title}</strong> ·{" "}
+              {LABELS.calculatorTab.stageOf(banner.stage.number, banner.stage.total, banner.stage.stage.title)}
+            </span>
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => {
+                // Marked by calculator id: stage ids repeat across workflows.
+                saveWorkflowState(browserStorage(), completeStageForCalculator(banner.state, calc.id));
+                setWfRevision((r) => r + 1);
+              }}
+            >
+              {LABELS.calculatorTab.markStageDone}
+            </button>
+          </div>
+        )}
         {out.result && !out.error && (
           <>
             <Results blocks={out.result.blocks} />
@@ -422,7 +520,13 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, c
         <p style={{ color: "var(--muted)" }}>Printed {new Date().toLocaleString()}. For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
-      <section className={`card working ${tab === "working" ? "open" : ""}`} aria-label="Working">
+      <section
+        id="panel-working"
+        role="tabpanel"
+        aria-labelledby={`tab-working-${calc.id}`}
+        className={`card working ${tab === "working" ? "open" : ""}`}
+        aria-label="Working"
+      >
         <h2 style={{ fontFamily: "var(--text)" }}>Working</h2>
         <p className="sub" style={{ fontFamily: "var(--text)", textIndent: 0, paddingLeft: 0 }}>Formulas with your numbers substituted.</p>
         {out.result?.working?.length ? out.result.working.map((w, i) => <p key={i}>{w}</p>) : <p style={{ paddingLeft: 0, textIndent: 0 }}>Compute a result first to see the working.</p>}
@@ -440,6 +544,43 @@ export function CalculatorView({ calc, values, setValues, ctx, fav, toggleFav, c
         <p className="hint">For education and checking; professional or legal work must be verified by a licensed surveyor.</p>
       </section>
 
+
+      <div
+        id="panel-workflows"
+        role="tabpanel"
+        aria-labelledby={`tab-workflows-${calc.id}`}
+        hidden={tab !== "workflows"}
+        className="no-print"
+        style={{ display: tab === "workflows" ? "block" : "none" }}
+      >
+        <CalculatorWorkflows
+          calculatorId={calc.id}
+          discipline={wfDiscipline}
+          projectId={wfProjectId}
+          revision={wfRevision}
+          onChanged={() => setWfRevision((r) => r + 1)}
+          onOpenPanel={(id) => setWfPanel(id)}
+        />
+      </div>
+
+      {wfPanel && (
+        <WorkflowDialog
+          project={activeContract}
+          initialWorkflowId={wfPanel}
+          onClose={() => {
+            setWfPanel(null);
+            setWfRevision((r) => r + 1);
+          }}
+          onOpenCalculator={(id) => {
+            setWfPanel(null);
+            if (byId(id) && id !== calc.id) {
+              location.hash = "/" + id;
+            } else if (onOpenCalculator) {
+              onOpenCalculator(id);
+            }
+          }}
+        />
+      )}
 
       {about && <KnowledgeDialog calculatorId={calc.id} onClose={() => setAbout(false)} />}
       {imp && (

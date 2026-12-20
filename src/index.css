@@ -665,3 +665,24 @@ table.ti td.bad input { border-color: var(--error); background: color-mix(in srg
 @media (max-width: 400px) {
   .wf-card { padding: var(--space-2); }
 }
+
+/* Calculator Workflows tab, count badge and the one-line banner above a result. */
+.tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.tabs button { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.tabs button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.tab-count {
+  display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted);
+  font-size: var(--fs-small); line-height: var(--lh-small); font-weight: var(--w-semibold); text-align: center;
+}
+.tabs button[aria-selected="true"] .tab-count { background: var(--accent); color: var(--accent-ink); }
+.wf-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+.wf-stage-here { margin-top: var(--space-2); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.calc-wf .wf-cards { margin-top: var(--space-3); }
+@media (max-width: 400px) {
+  .tabs button { padding: 8px 10px 6px; }
+  .wf-banner { flex-direction: column; align-items: flex-start; }
+}

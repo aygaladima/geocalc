@@ -154,7 +154,7 @@ export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
     kind: "workflow",
     implementation: "planned",
     discipline: "Setting out",
-    home: { domain: "A", discipline: "Setting out", instrument: "total station, free station (resection)" },
+    home: { domain: "A", discipline: "Setting out", instrument: "total station" },
     title: "Setting out from a free station",
     description: "Resect the instrument from two or more known points, then stake from it. No resection calculator exists yet.",
     keywords: ["setting out", "resection", "free station", "total station"],
@@ -169,4 +169,60 @@ export function workflowById(id: string): WorkflowDefinition | undefined {
 /** True when the workflow is a planned variant: listed, but with no Start button. */
 export function isPlannedWorkflow(workflow: { implementation: string }): boolean {
   return workflow.implementation === "planned";
+}
+
+/** A stage that names a calculator, with the stage's position in its workflow. */
+export interface CalculatorStage {
+  workflow: WorkflowDefinition;
+  stage: WorkflowStage;
+  /** Zero-based position of the stage in its workflow. */
+  index: number;
+  /** One-based position, for "Stage 2 of 3". */
+  number: number;
+  total: number;
+}
+
+/**
+ * The built workflows that belong to a calculator, derived from the catalogue
+ * data alone: a workflow qualifies when its home discipline is the calculator's
+ * discipline, or when any stage uses the calculator id. Nothing is copied or
+ * listed by hand, so a setting-out workflow that uses a level or GNSS
+ * calculator appears on those calculators automatically.
+ */
+export function workflowsForCalculator(calculatorId: string, discipline: string): WorkflowDefinition[] {
+  const built = WORKFLOW_DEFINITIONS.filter((w) => !isPlannedWorkflow(w));
+  const serves = (w: WorkflowDefinition) =>
+    w.stages.some((stage) => stage.uses.includes(calculatorId)) ||
+    w.home.discipline === discipline;
+  // A planned variant has no stages, so it is offered where a built sibling for
+  // the same discipline and method is relevant: the method's calculators are
+  // exactly the ones that variant would use once it is built.
+  const plannedRelevant = (w: WorkflowDefinition) =>
+    built.some(
+      (b) =>
+        b.home.discipline === w.home.discipline &&
+        w.home.instrument !== undefined &&
+        b.home.instrument !== undefined &&
+        b.home.instrument.toLowerCase() === w.home.instrument.toLowerCase() &&
+        b.stages.some((stage) => stage.uses.includes(calculatorId)),
+    );
+  return WORKFLOW_DEFINITIONS.filter((w) => (isPlannedWorkflow(w) ? plannedRelevant(w) : serves(w)));
+}
+
+/** How many workflows the calculator's page shows, for the tab badge. */
+export function calculatorWorkflowCount(calculatorId: string, discipline: string): number {
+  return workflowsForCalculator(calculatorId, discipline).length;
+}
+
+/** Every place a calculator appears as a stage, across the built workflows. */
+export function stagesUsingCalculator(calculatorId: string): CalculatorStage[] {
+  const found: CalculatorStage[] = [];
+  for (const workflow of WORKFLOW_DEFINITIONS) {
+    if (isPlannedWorkflow(workflow)) continue;
+    workflow.stages.forEach((stage, index) => {
+      if (!stage.uses.includes(calculatorId)) return;
+      found.push({ workflow, stage, index, number: index + 1, total: workflow.stages.length });
+    });
+  }
+  return found;
 }

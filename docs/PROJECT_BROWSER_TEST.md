@@ -83,3 +83,22 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
 24. Type `setting out` in search. The results include the setting-out workflows, each with its discipline shown; clicking one
     opens the `Setting out` discipline page.
 25. Progress saved by an earlier version still loads: the keys are the same (`sc.workflow.v1.*`) and no saved data changed.
+
+## Calculator Workflows tab
+
+26. Open any calculator, for example `Traverse`. The tabs read `Calculator | Show working | Workflows` with a number badge
+    on Workflows. With the mouse, and with the keyboard (Tab to the tabs, then Left and Right arrows, Home and End), the
+    selected tab follows focus and has a visible outline.
+27. Narrow the window to 360px: the tabs stay on one line and scroll sideways rather than wrapping.
+28. Click the Workflows tab. In-progress workflows come first, then the rest. Each card shows the title, stage count,
+    progress when started, and Start, Resume or Review.
+29. On `transform-2d` (Transform 2D) the Workflows tab includes "Setting out with a total station"; on `gnss-calibration`
+    "Setting out with GNSS"; on `level-book` "Setting out with a level (heights)". A planned variant is greyed, says no
+    calculator exists for the method yet, and has no Start button.
+30. On `level-book`, the level-book card says "Stage 1 of 3: Book the readings". Press Start: the existing workflow panel
+    opens. Mark a stage done there, close it, and the card and badge area reflect the new progress.
+31. Back on the Calculator tab with `level-book` preselected as the current stage of an in-progress workflow, press Compute:
+    one line appears above the result with the workflow name, the stage and **Mark stage done**. Nothing is marked until
+    that button is pressed; pressing it updates the same record the discipline page and the Workflows index read.
+32. Open the discipline page and the top-bar Workflows index: the progress shown there is the same as the tab's. Progress
+    saved by an earlier version still loads.
