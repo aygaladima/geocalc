@@ -7,7 +7,7 @@ What *is* verified without a browser, and what that does not prove:
 | Check | How it was done | What it does not show |
 | --- | --- | --- |
 | Saved calculator inputs survive a reload of the same in-memory store | `tests/projects-dialog.test.tsx`, `tests/indexeddb.test.ts` (jsdom + `fake-indexeddb`) | that a real browser keeps the database after the tab or the browser is closed, or after a crash |
-| The offline bundle is one self-contained file | `npm run build`: `dist/index.html` 910.59 kB, the only external URL inside it is React's error-message link; no script, style or font is fetched | that a service worker installs, caches and answers offline in a real browser |
+| The offline bundle is one self-contained file | `npm run bundle`: `dist/index.html` 1,205.41 kB, the only external URL inside it is React's error-message link; no script, style or font is fetched | that a service worker installs, caches and answers offline in a real browser |
 | The service worker and manifest are well formed | `dist/sw.js` and `dist/manifest.webmanifest` read by hand | any actual install or offline behaviour |
 
 ## Before you start
@@ -78,8 +78,9 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
     variant is greyed, marked **Planned**, says "no stages yet" and has no Start button.
 22. Mark one stage done in the workflow panel and close it. The card now shows `1 of N` / the percentage and a **Resume** button.
     Reload the page: the card still shows the saved progress, and **Resume** reopens the same panel where you left it.
-23. Click **Workflows** in the top bar. The dialog is a read-only index grouped by discipline; each entry shows its discipline and
-    opens that discipline page. There is no Start button in the index.
+23. Look at the top bar. It holds only the search box, the **Project · Contract** control and **Settings** — there is no
+    **Workflows** button and no Workflows dialog. At 760 px and below the actions fold into **More**, whose sheet holds
+    only **Settings**.
 24. Type `setting out` in search. The results include the setting-out workflows, each with its discipline shown; clicking one
     opens the `Setting out` discipline page.
 25. Progress saved by an earlier version still loads: the keys are the same (`sc.workflow.v1.*`) and no saved data changed.
@@ -99,6 +100,6 @@ Use two different browsers if you can (for example Chrome and Firefox), and a pr
     opens. Mark a stage done there, close it, and the card and badge area reflect the new progress.
 31. Back on the Calculator tab with `level-book` preselected as the current stage of an in-progress workflow, press Compute:
     one line appears above the result with the workflow name, the stage and **Mark stage done**. Nothing is marked until
-    that button is pressed; pressing it updates the same record the discipline page and the Workflows index read.
-32. Open the discipline page and the top-bar Workflows index: the progress shown there is the same as the tab's. Progress
+    that button is pressed; pressing it updates the same record the discipline page and the Workflows tab read.
+32. Open the discipline page: the progress shown in its Workflows section is the same as the tab's. Progress
     saved by an earlier version still loads.

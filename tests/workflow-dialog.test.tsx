@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-// The Workflows dialog and the workflow panel. Opened from the top bar, the
-// dialog is a read-only index grouped by discipline, each entry linking to its
-// discipline page. Opened from a workflow card on that page, it shows the
-// existing panel: stages, progress, mark done, resume and the project report.
+// The workflow panel. Opened from a workflow card on a discipline page or from
+// a card on a calculator's Workflows tab, it shows the existing panel:
+// stages, progress, mark done, resume and the project report. There is no
+// separate read-only index any more.
 import { describe, expect, it } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,40 +27,6 @@ async function click(host: HTMLElement, text: string) {
   expect(button, text).toBeTruthy();
   await act(async () => button!.click());
 }
-
-describe("workflow dialog: read-only index by discipline", () => {
-  it("groups every workflow by its discipline and links each entry to its discipline page", async () => {
-    localStorage.clear();
-    const opened: string[] = [];
-    const { host } = await render(
-      <WorkflowDialog project={null} onClose={() => undefined} onOpenDiscipline={(d) => opened.push(d)} />,
-    );
-    // Every workflow is listed under its own discipline heading.
-    for (const title of ["Traverse: observe", "Levelling: book", "GNSS control", "Total station", "Setting out"]) {
-      expect(host.textContent).toContain(title);
-    }
-    const groups = Array.from(host.querySelectorAll<HTMLElement>(".wf-index-group"));
-    const groupOf = (title: string) => groups.find((g) => g.textContent?.includes(title))!;
-    expect(groupOf("Traverse: observe").querySelector("h3")?.textContent).toContain("Traverse computation");
-    expect(groupOf("Setting out with a level").querySelector("h3")?.textContent).toContain("Setting out");
-    // Every entry links to its discipline page.
-    const links = Array.from(host.querySelectorAll<HTMLButtonElement>(".wf-index-link"));
-    expect(links.length).toBe(WORKFLOW_DEFINITIONS.length);
-    const settingOut = links.find((b) => b.textContent?.includes("Setting out with GNSS"))!;
-    expect(settingOut.textContent).toContain("Setting out");
-    await act(async () => settingOut.click());
-    expect(opened).toEqual(["Setting out"]);
-    // The index is read-only: no Start, Resume or Mark done button.
-    for (const b of Array.from(host.querySelectorAll<HTMLButtonElement>("button"))) {
-      expect(["Start", "Resume", "Review", "Mark done"]).not.toContain(b.textContent?.trim());
-    }
-    // Planned variants are marked in the index too.
-    expect(host.textContent).toMatch(/Planned/);
-    // Plain wording: workflows are checklists of calculators and do not read instrument files.
-    expect(host.textContent).toContain("guided checklist of calculators");
-    expect(host.textContent).toContain("do not read instrument files");
-  });
-});
 
 describe("workflow panel (opened from a discipline page card)", () => {
   it("starts a workflow and shows its stages", async () => {
@@ -175,8 +141,8 @@ describe("workflow panel (opened from a discipline page card)", () => {
     const { host } = await render(
       <WorkflowDialog project={null} onClose={() => undefined} initialWorkflowId={planned.id} />,
     );
-    // Falls back to the read-only index, with no stages and no Start button.
-    expect(host.querySelector(".wf-index")).toBeTruthy();
-    expect(Array.from(host.querySelectorAll<HTMLButtonElement>("button")).some((b) => b.textContent?.trim() === "Start")).toBe(false);
+    // A planned workflow has no stages, so no panel opens at all.
+    expect(host.querySelector(".dialog")).toBeNull();
+    expect(host.textContent).not.toContain("Mark done");
   });
 });

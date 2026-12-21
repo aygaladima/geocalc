@@ -130,7 +130,18 @@ describe("layout", () => {
     await act(async () => more.click());
     const sheet = host.querySelector("nav.tb-sheet")!;
     const labels = Array.from(sheet.querySelectorAll("button")).map((b) => b.textContent);
-    expect(labels).toEqual(["Workflows", "Settings"]);
+    // Only what is left in the bar: Settings.
+    expect(labels).toEqual(["Settings"]);
+    root.unmount();
+  });
+
+  it("shows only search, the Project · Contract control and Settings in the bar", async () => {
+    const { host, root } = await open("/traverse");
+    const bar = host.querySelector(".topbar")!;
+    expect(bar.querySelector(".search input")).toBeTruthy();
+    expect(bar.querySelector("[aria-label='Project and contract']")).toBeTruthy();
+    expect(Array.from(bar.querySelectorAll(".tb-actions button")).map((b) => b.textContent)).toEqual(["Settings"]);
+    expect(bar.textContent).not.toContain("Workflows");
     root.unmount();
   });
 });

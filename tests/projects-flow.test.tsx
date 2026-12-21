@@ -94,7 +94,7 @@ describe("app with the simplified vocabulary", () => {
     expect(host.querySelector(".save-bar")?.textContent).not.toMatch(banned);
     // The top bar has no separate Projects button and no Saved inputs button.
     const navSheet = Array.from(host.querySelectorAll<HTMLButtonElement>(".tb-actions button")).map((b) => b.textContent);
-    expect(navSheet).toEqual(["Workflows", "Settings"]);
+    expect(navSheet).toEqual(["Settings"]);
     expect(navSheet.join(" ")).not.toMatch(banned);
     root.unmount();
   });

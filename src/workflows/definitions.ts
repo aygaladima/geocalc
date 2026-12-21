@@ -40,7 +40,7 @@ const common = {
   version: 1,
 };
 
-/** The workflows offered on their discipline pages and in the Workflows index. */
+/** The workflows offered on their discipline pages, from search and on a calculator's Workflows tab. */
 export const WORKFLOW_DEFINITIONS: WorkflowDefinition[] = [
   {
     ...common,

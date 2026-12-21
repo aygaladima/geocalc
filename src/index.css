@@ -657,10 +657,6 @@ table.ti td.bad input { border-color: var(--error); background: color-mix(in srg
 .wf-card.planned { opacity: 0.7; background: color-mix(in srgb, var(--muted) 6%, var(--bg)); }
 .badge.planned { border-color: var(--muted); color: var(--muted); }
 .wf-progress { width: 100%; max-width: 260px; height: 8px; }
-.wf-index { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-3); }
-.wf-index-group h3 { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--fs-body); line-height: var(--lh-body); font-weight: var(--w-bold); }
-.wf-index-domain { color: var(--muted); font-weight: var(--w-regular); font-size: var(--fs-small); }
-.wf-index-link { text-align: left; }
 
 @media (max-width: 400px) {
   .wf-card { padding: var(--space-2); }
