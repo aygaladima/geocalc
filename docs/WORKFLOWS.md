@@ -8,9 +8,9 @@ done. Workflows are checklists of calculators and do not read instrument files o
 
 Each workflow has a `home: { domain, discipline, instrument? }` in `src/workflows/definitions.ts`. The discipline must be
 one of the catalogue's own discipline names, listed in `DISCIPLINES` in `src/catalogue.ts`. The workflow is shown on that
-discipline's page: click the discipline name in the left menu (the arrow still expands its calculator list), or open the
-read-only Workflows index in the top bar and follow an entry. `validateItems` in `src/catalogue.ts` checks the home
-discipline, the stage calculator ids, duplicate ids, and that a planned workflow has no stages and vice versa.
+discipline's page: click the discipline name in the left menu (the arrow still expands its calculator list), or search for
+the workflow — a search result shows its discipline and opens that page. `validateItems` in `src/catalogue.ts` checks the
+home discipline, the stage calculator ids, duplicate ids, and that a planned workflow has no stages and vice versa.
 
 ## The workflows
 
@@ -115,8 +115,8 @@ banner even on its first stage's calculator.
 
 ### One record everywhere
 
-The discipline page Workflows section, the top-bar Workflows index, the calculator Workflows tab and the banner all read
-and write the same key, `sc.workflow.v1.<project>.<workflow>`, through `src/workflows/storage.ts`. Stage ids are only
+The discipline page Workflows section, the calculator Workflows tab, the workflow panel they open and the banner all
+read and write the same key, `sc.workflow.v1.<project>.<workflow>`, through `src/workflows/storage.ts`. Stage ids are only
 unique within a workflow (several workflows share `setup`), so a stage marked from a calculator page is found by the
 calculator it uses (`completeStageForCalculator`), never by a bare id that might belong to another workflow. Progress
 written by an earlier version still loads: the workflow ids, stage ids and JSON shape are unchanged.

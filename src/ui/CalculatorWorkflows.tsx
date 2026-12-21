@@ -5,7 +5,7 @@
 // this calculator. That set is derived from the catalogue and the workflow
 // definitions, never copied into a list here.
 //
-// Progress is the same record the discipline page and the Workflows index use:
+// Progress is the same record the discipline page and the workflow panel use:
 // sc.workflow.v1.<project>.<workflow> in local storage. A stage is only ever
 // marked done by an explicit press; nothing is marked automatically.
 import { useEffect, useState } from "react";

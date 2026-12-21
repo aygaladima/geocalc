@@ -93,8 +93,8 @@ describe("Saved inputs moved into the Projects manager", () => {
     const topbar = host.querySelector(".topbar")!;
     expect(topbar.textContent).not.toContain("Saved inputs");
     expect(topbar.textContent).not.toContain("Projects and their contracts");
-    // Only the one Project control and Workflows, Settings remain.
-    expect(Array.from(topbar.querySelectorAll(".tb-actions button")).map((b) => b.textContent)).toEqual(["Workflows", "Settings"]);
+    // Only the one Project control and Settings remain.
+    expect(Array.from(topbar.querySelectorAll(".tb-actions button")).map((b) => b.textContent)).toEqual(["Settings"]);
     const sheet = host.querySelector(".tb-actions")!;
     expect(sheet.textContent).not.toContain("Saved inputs");
     root.unmount();

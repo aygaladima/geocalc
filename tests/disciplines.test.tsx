@@ -153,7 +153,7 @@ describe("discipline page", () => {
   });
 });
 
-describe("search and the Workflows index", () => {
+describe("search", () => {
   it("finds workflows in search with their discipline shown", async () => {
     const hits = searchItems("setting out");
     expect(hits.some((r) => r.kind === "workflow")).toBe(true);
@@ -171,13 +171,14 @@ describe("search and the Workflows index", () => {
     root.unmount();
   });
 
-  it("opens the discipline page from the global Workflows index", async () => {
+  it("keeps no Workflows button in the top bar: workflows are found in search and on their discipline page", async () => {
     const { host, root } = await open("/angles");
-    const wfButton = Array.from(host.querySelectorAll<HTMLButtonElement>(".tb-actions button")).find((b) => b.textContent?.trim() === "Workflows")!;
-    await act(async () => wfButton.click());
-    const link = Array.from(host.querySelectorAll<HTMLButtonElement>(".wf-index-link")).find((b) => b.textContent?.includes("GNSS control"))!;
-    await act(async () => link.click());
-    expect(host.querySelector("h1.page")?.textContent).toBe("GNSS and positioning");
+    const topbar = host.querySelector(".topbar")!;
+    expect(topbar.textContent).not.toContain("Workflows");
+    // The bar still holds the search box, the Project · Contract control and Settings.
+    expect(topbar.querySelector(".search input")).toBeTruthy();
+    expect(topbar.querySelector("[aria-label='Project and contract']")).toBeTruthy();
+    expect(Array.from(topbar.querySelectorAll(".tb-actions button")).map((b) => b.textContent)).toEqual(["Settings"]);
     root.unmount();
   });
 });

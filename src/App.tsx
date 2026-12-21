@@ -9,7 +9,6 @@ import { ProjectsDialog } from "./ui/ProjectsDialog";
 import { GuidedSaveDialog } from "./ui/GuidedSave";
 import { ProjectMenu } from "./ui/ProjectMenu";
 import { calculatorGoneMessage, reopenInputs } from "./ui/reopenRun";
-import { WorkflowDialog } from "./ui/WorkflowDialog";
 import { DisciplineView } from "./ui/DisciplineView";
 import { DisciplineLink } from "./ui/DisciplineLink";
 import { UpdateNotice } from "./ui/UpdateNotice";
@@ -50,7 +49,7 @@ export default function App() {
   });
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
-  const [dialog, setDialog] = useState<null | "settings" | "workspace" | "workflows">(null);
+  const [dialog, setDialog] = useState<null | "settings" | "workspace">(null);
   /** Which tab the Projects dialog opens on. */
   const [projectsTab, setProjectsTab] = useState<"projects" | "savedInputs" | "backup">("projects");
   /** A calculator opened from a saved calculation, so the inputs are shown as such. */
@@ -249,7 +248,6 @@ export default function App() {
   };
 
   const actions = [
-    { id: "workflows", label: "Workflows", title: "Guided checklists of calculators for a whole task", run: () => setDialog("workflows") },
     { id: "settings", label: "Settings", title: "Decimals, angle format and theme", run: () => setDialog("settings") },
   ];
 
@@ -475,17 +473,6 @@ export default function App() {
             // Return to the calculation and save it into the new contract.
             setSaveToken((n) => n + 1);
           }}
-        />
-      )}
-      {dialog === "workflows" && (
-        <WorkflowDialog
-          project={project}
-          onClose={() => setDialog(null)}
-          onOpenDiscipline={(name) => {
-            setDialog(null);
-            goDiscipline(name);
-          }}
-          onOpenCalculator={(id) => { setDialog(null); goCalc(id); }}
         />
       )}
       {dialog === "settings" && <SettingsDialog settings={settings} set={setSettings} onClose={() => setDialog(null)} />}
